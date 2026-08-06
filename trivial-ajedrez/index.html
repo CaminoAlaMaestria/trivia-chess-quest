@@ -94,7 +94,7 @@ const S = {
   enRadio:null,       // {sector, paso} cuando el peón entra por un radio al centro
   quesitos:new Set(),
   aciertos:0, intentos:0, racha:0,
-  esperando:false,
+  esperando:false, enCentro:false,
 };
 const ANILLO = 42;          // 6 sectores x 7 casillas
 const PASOS_RADIO = 5;      // casillas de cada radio hacia el centro
@@ -231,7 +231,7 @@ async function mover(n){
   for(let k=0;k<n;k++){
     if(S.enRadio){
       if(S.enRadio.paso < PASOS_RADIO) S.enRadio.paso++;
-      else { S.enRadio=null; } // llega al centro: prueba final
+      else S.enCentro=true; // llega al centro: prueba final de Maestría
     } else {
       // entrada al radio si el peón tiene los 6 quesitos y pisa una sede
       if(esSede(S.pos) && S.quesitos.size===6 && k===0){ S.enRadio={sector:sectorAnillo(S.pos),paso:1}; }
@@ -247,6 +247,7 @@ async function mover(n){
 }
 
 function catActual(){
+  if(S.enCentro) return CATS[Math.floor(Math.random()*6)];
   if(S.enRadio) return CATS[(S.enRadio.sector+S.enRadio.paso)%6];
   return catDeCasilla(S.pos);
 }
@@ -265,8 +266,11 @@ function siguientePregunta(cat){
 
 function preguntar(){
   const cat=catActual(), q=siguientePregunta(cat);
+  window.__catRonda=cat;
   const modal=document.getElementById("modal");
-  document.getElementById("mCat").textContent=cat.nombre + (esSede(S.pos)&&!S.enRadio?" · SEDE (quesito)":"");
+  document.getElementById("mCat").textContent = S.enCentro
+    ? "PREGUNTA FINAL · " + cat.nombre
+    : cat.nombre + (esSede(S.pos)&&!S.enRadio?" · SEDE (quesito)":"");
   document.getElementById("mCat").style.color=cat.hex;
   document.getElementById("mPreg").textContent=q.pregunta;
   document.getElementById("mFin").textContent="";
@@ -293,8 +297,10 @@ function responder(btn,bien,cat,q){
   if(bien){
     btn.classList.add("ok"); S.aciertos++; S.racha++; bip(880,150);
     if(!S.enRadio && esSede(S.pos)){ S.quesitos.add(cat.id); bip(1100,220); }
-    document.getElementById("mFin").textContent =
-      (!S.enRadio && esSede(S.pos)) ? "¡Quesito conseguido! Tiras otra vez." : "¡Correcto! Tiras otra vez.";
+    if(S.enCentro) centroSuperado=true;
+    document.getElementById("mFin").textContent = S.enCentro
+      ? "¡Pregunta final superada!"
+      : ((!S.enRadio && esSede(S.pos)) ? "¡Quesito conseguido! Tiras otra vez." : "¡Correcto! Tiras otra vez.");
   } else {
     btn.classList.add("no"); S.racha=0; bip(180,260);
     const okBtn=[...document.getElementById("mOps").children].find(b=>b.textContent===q.opciones[q.correcta]);
@@ -305,8 +311,6 @@ function responder(btn,bien,cat,q){
   setTimeout(()=>{
     document.getElementById("modal").classList.remove("on");
     S.esperando=false;
-    if(S.quesitos.size===6 && S.enRadio===null && bien && !esSede(S.pos)) {}
-    if(S.quesitos.size===6 && !S.enRadio && S.aciertos>0 && S.pos%7===0) {}
     if(victoria()) ganar();
     else aviso(bien?"¡Bien! Pulsa la ruleta.":"Pulsa la ruleta para seguir.");
   }, bien?900:1600);
@@ -314,8 +318,8 @@ function responder(btn,bien,cat,q){
 
 let centroSuperado=false;
 function victoria(){
-  // se gana cuando, con los 6 quesitos, se completa el camino central y se acierta la pregunta final
-  return S.quesitos.size===6 && S.enRadio===null && centroSuperado;
+  // se gana con los 6 quesitos, llegando al centro y acertando la pregunta final
+  return S.quesitos.size===6 && S.enCentro && centroSuperado;
 }
 function ganar(){
   aviso("🏆 ¡Has llegado a la Maestría! Reinicia para jugar otra partida.");
@@ -343,7 +347,7 @@ document.getElementById("btnSonido").onclick=e=>{
 };
 document.getElementById("btnReset").onclick=()=>{
   S.pos=0;S.enRadio=null;S.quesitos=new Set();S.aciertos=0;S.intentos=0;S.racha=0;S.esperando=false;
-  centroSuperado=false; usadas.clear(); colocarPeon(); pintarHUD(); aviso("Partida reiniciada. Pulsa la ruleta.");
+  centroSuperado=false; S.enCentro=false; usadas.clear(); colocarPeon(); pintarHUD(); aviso("Partida reiniciada. Pulsa la ruleta.");
 };
 document.getElementById("btnNivel").onclick=e=>{
   S.nivel = S.nivel==="iniciacion" ? "avanzado" : "iniciacion";
