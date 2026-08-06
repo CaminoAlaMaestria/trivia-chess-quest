@@ -42,10 +42,12 @@ function Index() {
           Camino a la Maestría
         </h1>
         <p className="mt-3 max-w-2xl text-[#f4ead8]/80">
-          Tablero circular con ruleta, 6 quesitos por categoría, casillas sede y camino
-          central hacia la pregunta final. 120 preguntas, niveles Iniciación y Avanzado
-          (con diagramas de Lichess) y actualización automática a las 21:00 (hora de España).
+          Tablero circular con ruleta, 6 quesitos por categoría y casillas sede. Juega de
+          1 a 4 jugadores: gana quien consigue los 6 quesitos antes (en modo un jugador
+          se mide el tiempo). 120 preguntas, niveles Iniciación y Avanzado (con diagramas
+          de Lichess) y actualización automática a las 21:00 (hora de España).
         </p>
+
 
         <div className="mt-6 flex flex-wrap gap-3">
           <a
