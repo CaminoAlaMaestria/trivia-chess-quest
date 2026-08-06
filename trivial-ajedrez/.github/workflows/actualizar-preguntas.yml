@@ -1,0 +1,26 @@
+name: Actualizar preguntas
+# 21:00 hora de España (20:00 UTC) todos los días
+on:
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validar y rotar el banco de preguntas
+        run: node scripts/actualizar_preguntas.mjs
+      - name: Publicar cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/preguntas.json
+          git diff --staged --quiet || git commit -m "chore: actualización automática de preguntas ($(TZ=Europe/Madrid date '+%Y-%m-%d %H:%M'))"
+          git push
