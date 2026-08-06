@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#0d3b3f" />
+<title>Camino a la Maestría — Trivial de Ajedrez</title>
+<style>
+  :root{
+    --historia:#a855f7; --actuales:#f97316; --historicos:#3b82f6;
+    --reglas:#22c55e; --teoria:#eab308; --problemas:#ef4444;
+    --tablero:#0e4a50; --tablero-2:#0a3236; --hueso:#f4ead8; --tinta:#10201f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#071b1d;color:var(--hueso);
+    font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column}
+  header.barra{display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;
+    background:linear-gradient(#0a2b2e,#071b1d);border-bottom:1px solid #ffffff22}
+  button{font:inherit;color:var(--hueso);background:#1d4b50;border:1px solid #ffffff33;
+    border-radius:10px;padding:8px 12px;font-weight:700}
+  button:active{transform:translateY(1px)}
+  button.primario{background:linear-gradient(#e0a63c,#b9782a);color:#25150a;border-color:#ffdca0}
+  .aviso{flex:1;min-width:140px;font-size:13px;opacity:.9}
+  #tableroWrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 40%,#12545b,#06181a 70%)}
+  svg{width:100%;height:100%;touch-action:manipulation}
+  footer.hud{background:#08181aee;border-top:1px solid #ffffff22;padding:8px 10px;font-size:14px}
+  .quesitos{display:flex;gap:8px;align-items:center;margin-top:6px}
+  .q{width:16px;height:16px;border-radius:50%;border:2px solid #ffffff66}
+  .leyenda{position:absolute;top:8px;right:8px;background:#0a1d1fdd;border:1px solid #ffffff22;
+    border-radius:12px;padding:8px 10px;font-size:13px;max-width:56%}
+  .leyenda div{display:flex;gap:8px;align-items:center;margin:3px 0}
+  .leyenda i{width:14px;height:14px;border-radius:3px;display:inline-block}
+  #modal{position:fixed;inset:0;background:#02100fcc;display:none;align-items:center;
+    justify-content:center;padding:14px;z-index:9}
+  #modal.on{display:flex}
+  .carta{background:linear-gradient(#12363a,#0b2528);border:2px solid #ffffff33;border-radius:18px;
+    max-width:520px;width:100%;padding:16px;box-shadow:0 20px 60px #000a}
+  .cat{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+  .preg{font-size:19px;margin:10px 0 12px;line-height:1.3}
+  .ops{display:grid;gap:8px}
+  .ops button{text-align:left;background:#14464b}
+  .ops button.ok{background:#14803f;border-color:#7ff0ac}
+  .ops button.no{background:#8f2020;border-color:#ffb4b4}
+  .diag{width:100%;border-radius:10px;border:1px solid #ffffff33;margin-bottom:10px;background:#fff}
+  .fin{font-size:13px;opacity:.85;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="barra">
+    <button id="btnSonido">🔊 Sonido</button>
+    <button id="btnReset">Reiniciar</button>
+    <button id="btnNivel">Nivel: Iniciación</button>
+    <button id="btnLeyenda">Leyenda</button>
+    <span class="aviso" id="aviso">Pulsa la ruleta para tirar.</span>
+  </header>
+  <div id="tableroWrap">
+    <svg id="tablero" viewBox="0 0 1000 1000" aria-label="Tablero Camino a la Maestría"></svg>
+    <div class="leyenda" id="leyenda"></div>
+  </div>
+  <footer class="hud">
+    <div id="estado">Casilla: — · Aciertos: 0/0 · Racha: 0/3</div>
+    <div class="quesitos" id="quesitos"></div>
+  </footer>
+</div>
+
+<div id="modal"><div class="carta">
+  <div class="cat" id="mCat"></div>
+  <img class="diag" id="mDiag" alt="Diagrama de ajedrez" hidden />
+  <div class="preg" id="mPreg"></div>
+  <div class="ops" id="mOps"></div>
+  <div class="fin" id="mFin"></div>
+</div></div>
+
+<script>
+/* ====================== DATOS ====================== */
+const CATS = [
+  {id:"historia",   nombre:"Historia del ajedrez",  color:"var(--historia)",  hex:"#a855f7"},
+  {id:"actuales",   nombre:"Jugadores actuales",    color:"var(--actuales)",  hex:"#f97316"},
+  {id:"historicos", nombre:"Jugadores históricos",  color:"var(--historicos)",hex:"#3b82f6"},
+  {id:"reglas",     nombre:"Reglas del ajedrez",    color:"var(--reglas)",    hex:"#22c55e"},
+  {id:"teoria",     nombre:"Teoría de ajedrez",     color:"var(--teoria)",    hex:"#eab308"},
+  {id:"problemas",  nombre:"Problemas de ajedrez",  color:"var(--problemas)", hex:"#ef4444"},
+];
+let BANCO = [];
+const usadas = new Set();
+
+/* ====================== ESTADO ====================== */
+const S = {
+  nivel:"iniciacion", sonido:true,
+  pos:0,              // índice en el anillo (0..41)
+  enRadio:null,       // {sector, paso} cuando el peón entra por un radio al centro
+  quesitos:new Set(),
+  aciertos:0, intentos:0, racha:0,
+  esperando:false, enCentro:false,
+};
+const ANILLO = 42;          // 6 sectores x 7 casillas
+const PASOS_RADIO = 5;      // casillas de cada radio hacia el centro
+
+function catDeCasilla(i){
+  // cada 7 casillas hay una "sede" de categoría; el resto rota
+  if(i % 7 === 0) return CATS[(i/7)|0];
+  return CATS[(i*5 + 1) % 6];
+}
+const esSede = i => i % 7 === 0;
+
+/* ====================== TABLERO SVG ====================== */
+const svg = document.getElementById("tablero");
+const CX=500, CY=520, R_OUT=430, R_IN=300, HUB=78;
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
+const pol=(cx,cy,r,ang)=>[cx+r*Math.cos(ang), cy+r*Math.sin(ang)];
+
+function sectorAnillo(i){ return Math.floor(i/7); }
+
+function casillaAnilloPath(i){
+  const paso = (Math.PI*2)/ANILLO, a0 = -Math.PI/2 + i*paso + paso*0.08, a1 = -Math.PI/2 + (i+1)*paso - paso*0.08;
+  const [x0,y0]=pol(CX,CY,R_OUT,a0), [x1,y1]=pol(CX,CY,R_OUT,a1);
+  const [x2,y2]=pol(CX,CY,R_IN,a1),  [x3,y3]=pol(CX,CY,R_IN,a0);
+  return `M${x0},${y0} A${R_OUT},${R_OUT} 0 0 1 ${x1},${y1} L${x2},${y2} A${R_IN},${R_IN} 0 0 0 ${x3},${y3} Z`;
+}
+function centroAnillo(i){
+  const paso=(Math.PI*2)/ANILLO, a=-Math.PI/2+(i+0.5)*paso;
+  return pol(CX,CY,(R_OUT+R_IN)/2,a);
+}
+function centroRadio(sector,paso){ // paso 1..5 hacia el centro
+  const ang=-Math.PI/2 + (sector*7+0.5)*((Math.PI*2)/ANILLO);
+  const r = R_IN - (paso)*((R_IN-HUB-20)/(PASOS_RADIO+0.2));
+  return pol(CX,CY,r,ang);
+}
+
+function dibujarTablero(){
+  svg.innerHTML="";
+  const fondo=el("circle",{cx:CX,cy:CY,r:R_OUT+34,fill:"var(--tablero-2)",stroke:"#f4ead855","stroke-width":3});
+  svg.appendChild(fondo);
+  svg.appendChild(el("circle",{cx:CX,cy:CY,r:R_OUT+10,fill:"var(--tablero)"}));
+
+  // radios (caminos al centro)
+  for(let s=0;s<6;s++){
+    for(let p=1;p<=PASOS_RADIO;p++){
+      const [x,y]=centroRadio(s,p);
+      const cat=CATS[(s+p)%6];
+      svg.appendChild(el("rect",{x:x-26,y:y-26,width:52,height:52,rx:7,
+        transform:`rotate(${(s*60)} ${x} ${y})`,fill:cat.hex,stroke:"#f4ead8aa","stroke-width":2,
+        "data-tipo":"radio","data-sector":s,"data-paso":p}));
+    }
+  }
+
+  // anillo
+  for(let i=0;i<ANILLO;i++){
+    const cat=catDeCasilla(i);
+    const p=el("path",{d:casillaAnilloPath(i),fill:cat.hex,
+      stroke:esSede(i)?"#fff":"#f4ead8aa","stroke-width":esSede(i)?5:2,"data-casilla":i});
+    svg.appendChild(p);
+    if(esSede(i)){
+      const [x,y]=centroAnillo(i);
+      svg.appendChild(el("circle",{cx:x,cy:y,r:16,fill:"#ffffffcc",stroke:cat.hex,"stroke-width":5}));
+    }
+  }
+
+  // hub / ruleta
+  const g=el("g",{id:"ruleta",style:"cursor:pointer"});
+  const gr=el("g",{id:"ruletaGiro"});
+  for(let s=0;s<6;s++){
+    const a0=-Math.PI/2+s*(Math.PI/3), a1=a0+Math.PI/3;
+    const [x0,y0]=pol(CX,CY,HUB,a0),[x1,y1]=pol(CX,CY,HUB,a1);
+    gr.appendChild(el("path",{d:`M${CX},${CY} L${x0},${y0} A${HUB},${HUB} 0 0 1 ${x1},${y1} Z`,
+      fill:CATS[s].hex,stroke:"#fff","stroke-width":2}));
+    const [tx,ty]=pol(CX,CY,HUB*0.66,(a0+a1)/2);
+    const t=el("text",{x:tx,y:ty+6,"text-anchor":"middle","font-size":22,"font-weight":"800",fill:"#12201f"});
+    t.textContent=String(s+1); gr.appendChild(t);
+  }
+  g.appendChild(gr);
+  g.appendChild(el("circle",{cx:CX,cy:CY,r:30,fill:"#0b2b2c",stroke:"#fff","stroke-width":3}));
+  const go=el("text",{x:CX,y:CY+7,"text-anchor":"middle","font-size":20,"font-weight":"800",fill:"#f4ead8"});
+  go.textContent="GO"; g.appendChild(go);
+  svg.appendChild(g);
+  svg.appendChild(el("path",{d:`M${CX-16},${CY-HUB-6} L${CX+16},${CY-HUB-6} L${CX},${CY-HUB+22} Z`,fill:"#fff"}));
+  g.addEventListener("click",tirar);
+
+  // título curvo
+  const tit=el("text",{x:CX,y:CY+R_OUT+2,"text-anchor":"middle","font-size":30,
+    "font-weight":"800",fill:"#f4ead855","letter-spacing":"6"});
+  tit.textContent="CAMINO A LA MAESTRÍA"; svg.appendChild(tit);
+
+  // peón
+  const peon=el("g",{id:"peon"});
+  peon.appendChild(el("circle",{cx:0,cy:0,r:17,fill:"#f6d372",stroke:"#fff","stroke-width":4}));
+  svg.appendChild(peon);
+  colocarPeon();
+}
+
+function colocarPeon(){
+  const [x,y]= S.enRadio ? centroRadio(S.enRadio.sector,S.enRadio.paso) : centroAnillo(S.pos);
+  const p=document.getElementById("peon");
+  p.setAttribute("transform",`translate(${x},${y})`);
+  p.style.transition="transform .25s ease";
+}
+
+/* ====================== SONIDO ====================== */
+let ac;
+function bip(f=440,ms=110){
+  if(!S.sonido) return;
+  try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=f;o.type="triangle";o.connect(g);g.connect(ac.destination);
+    g.gain.setValueAtTime(.14,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+ms/1000);
+    o.start();o.stop(ac.currentTime+ms/1000);
+  }catch(e){}
+}
+
+/* ====================== JUEGO ====================== */
+function tirar(){
+  if(S.esperando) return;
+  S.esperando=true;
+  const n=1+Math.floor(Math.random()*6);
+  const giro=720+ (n-1)*60 + 30;
+  const gr=document.getElementById("ruletaGiro");
+  gr.style.transition="transform 1s cubic-bezier(.2,.8,.2,1)";
+  gr.style.transformOrigin=`${CX}px ${CY}px`;
+  gr.style.transform=`rotate(${giro}deg)`;
+  bip(660,90);
+  aviso(`Ruleta: ${n}. Avanzando…`);
+  setTimeout(()=>{ gr.style.transition="none"; gr.style.transform="none"; mover(n); },1000);
+}
+
+async function mover(n){
+  for(let k=0;k<n;k++){
+    if(S.enRadio){
+      if(S.enRadio.paso < PASOS_RADIO) S.enRadio.paso++;
+      else S.enCentro=true; // llega al centro: prueba final de Maestría
+    } else {
+      // entrada al radio si el peón tiene los 6 quesitos y pisa una sede
+      if(esSede(S.pos) && S.quesitos.size===6 && k===0){ S.enRadio={sector:sectorAnillo(S.pos),paso:1}; }
+      else S.pos=(S.pos+1)%ANILLO;
+    }
+    colocarPeon(); bip(520,50);
+    await new Promise(r=>setTimeout(r,180));
+  }
+  if(!S.enRadio && S.quesitos.size===6 && esSede(S.pos)){
+    aviso("¡Estás en la sede! Vuelve a tirar para entrar al camino central.");
+  }
+  preguntar();
+}
+
+function catActual(){
+  if(S.enCentro) return CATS[Math.floor(Math.random()*6)];
+  if(S.enRadio) return CATS[(S.enRadio.sector+S.enRadio.paso)%6];
+  return catDeCasilla(S.pos);
+}
+
+function siguientePregunta(cat){
+  let pool=BANCO.filter(q=>q.categoria===cat.id && q.nivel===S.nivel && !usadas.has(q.pregunta));
+  if(!pool.length){
+    BANCO.filter(q=>q.categoria===cat.id).forEach(q=>usadas.delete(q.pregunta));
+    pool=BANCO.filter(q=>q.categoria===cat.id && q.nivel===S.nivel);
+  }
+  if(!pool.length) pool=BANCO.filter(q=>q.categoria===cat.id);
+  const q=pool[Math.floor(Math.random()*pool.length)];
+  usadas.add(q.pregunta);
+  return q;
+}
+
+function preguntar(){
+  const cat=catActual(), q=siguientePregunta(cat);
+  window.__catRonda=cat;
+  const modal=document.getElementById("modal");
+  document.getElementById("mCat").textContent = S.enCentro
+    ? "PREGUNTA FINAL · " + cat.nombre
+    : cat.nombre + (esSede(S.pos)&&!S.enRadio?" · SEDE (quesito)":"");
+  document.getElementById("mCat").style.color=cat.hex;
+  document.getElementById("mPreg").textContent=q.pregunta;
+  document.getElementById("mFin").textContent="";
+  const diag=document.getElementById("mDiag");
+  if(q.fen && S.nivel==="avanzado"){
+    diag.src="https://lichess1.org/export/fen.gif?fen="+encodeURIComponent(q.fen)+"&color=white";
+    diag.hidden=false;
+  } else diag.hidden=true;
+
+  const ops=document.getElementById("mOps"); ops.innerHTML="";
+  const idx=q.opciones.map((_,i)=>i).sort(()=>Math.random()-.5);
+  idx.forEach(i=>{
+    const b=document.createElement("button");
+    b.textContent=q.opciones[i];
+    b.onclick=()=>responder(b,i===q.correcta,cat,q);
+    ops.appendChild(b);
+  });
+  modal.classList.add("on");
+}
+
+function responder(btn,bien,cat,q){
+  [...document.getElementById("mOps").children].forEach(b=>b.disabled=true);
+  S.intentos++;
+  if(bien){
+    btn.classList.add("ok"); S.aciertos++; S.racha++; bip(880,150);
+    if(!S.enRadio && esSede(S.pos)){ S.quesitos.add(cat.id); bip(1100,220); }
+    if(S.enCentro) centroSuperado=true;
+    document.getElementById("mFin").textContent = S.enCentro
+      ? "¡Pregunta final superada!"
+      : ((!S.enRadio && esSede(S.pos)) ? "¡Quesito conseguido! Tiras otra vez." : "¡Correcto! Tiras otra vez.");
+  } else {
+    btn.classList.add("no"); S.racha=0; bip(180,260);
+    const okBtn=[...document.getElementById("mOps").children].find(b=>b.textContent===q.opciones[q.correcta]);
+    if(okBtn) okBtn.classList.add("ok");
+    document.getElementById("mFin").textContent="Fallo. Pasa el turno (vuelve a tirar cuando quieras).";
+  }
+  pintarHUD();
+  setTimeout(()=>{
+    document.getElementById("modal").classList.remove("on");
+    S.esperando=false;
+    if(victoria()) ganar();
+    else aviso(bien?"¡Bien! Pulsa la ruleta.":"Pulsa la ruleta para seguir.");
+  }, bien?900:1600);
+}
+
+let centroSuperado=false;
+function victoria(){
+  // se gana con los 6 quesitos, llegando al centro y acertando la pregunta final
+  return S.quesitos.size===6 && S.enCentro && centroSuperado;
+}
+function ganar(){
+  aviso("🏆 ¡Has llegado a la Maestría! Reinicia para jugar otra partida.");
+  bip(990,200); setTimeout(()=>bip(1320,300),220);
+}
+
+function aviso(t){ document.getElementById("aviso").textContent=t; }
+function pintarHUD(){
+  const cat=catActual();
+  document.getElementById("estado").innerHTML =
+    `Casilla: <b>${cat.nombre}</b> · Aciertos: <b>${S.aciertos}/${S.intentos}</b> · Racha: <b>${S.racha}</b> · Quesitos: <b>${S.quesitos.size}/6</b>`;
+  const box=document.getElementById("quesitos"); box.innerHTML="";
+  CATS.forEach(c=>{
+    const d=document.createElement("div"); d.className="q";
+    d.style.background=S.quesitos.has(c.id)?c.hex:"transparent";
+    d.style.borderColor=c.hex; box.appendChild(d);
+  });
+  const t=document.createElement("span"); t.style.opacity=".85";
+  t.textContent=` ${S.quesitos.size}/6 quesitos`; box.appendChild(t);
+}
+
+/* ====================== UI ====================== */
+document.getElementById("btnSonido").onclick=e=>{
+  S.sonido=!S.sonido; e.target.textContent=S.sonido?"🔊 Sonido":"🔇 Silencio";
+};
+document.getElementById("btnReset").onclick=()=>{
+  S.pos=0;S.enRadio=null;S.quesitos=new Set();S.aciertos=0;S.intentos=0;S.racha=0;S.esperando=false;
+  centroSuperado=false; S.enCentro=false; usadas.clear(); colocarPeon(); pintarHUD(); aviso("Partida reiniciada. Pulsa la ruleta.");
+};
+document.getElementById("btnNivel").onclick=e=>{
+  S.nivel = S.nivel==="iniciacion" ? "avanzado" : "iniciacion";
+  e.target.textContent = "Nivel: " + (S.nivel==="iniciacion"?"Iniciación":"Avanzado");
+};
+document.getElementById("btnLeyenda").onclick=()=>{
+  const l=document.getElementById("leyenda");
+  l.style.display = l.style.display==="none" ? "block":"none";
+};
+function pintarLeyenda(){
+  const l=document.getElementById("leyenda");
+  l.innerHTML="<b>Leyenda (categorías)</b>"+CATS.map(c=>
+    `<div><i style="background:${c.hex}"></i>${c.nombre}</div>`).join("");
+}
+
+/* ====================== CARGA ====================== */
+async function init(){
+  pintarLeyenda(); dibujarTablero();
+  try{
+    const r=await fetch("data/preguntas.json",{cache:"no-store"});
+    BANCO=(await r.json()).preguntas;
+  }catch(e){
+    try{ BANCO=(window.PREGUNTAS_EMBEBIDAS||{preguntas:[]}).preguntas; }catch(_){ BANCO=[]; }
+  }
+  if(!BANCO.length){ aviso("No se pudo cargar el banco de preguntas."); return; }
+  pintarHUD(); aviso(`Listo · ${BANCO.length} preguntas. Pulsa la ruleta.`);
+}
+init();
+</script>
+</body>
+</html>
