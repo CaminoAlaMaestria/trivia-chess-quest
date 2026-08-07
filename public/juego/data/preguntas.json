@@ -1449,6 +1449,438 @@
     "Mate ahogado"
    ],
    "correcta": 0
+  },
+  {
+   "categoria": "historia",
+   "nivel": "medio",
+   "pregunta": "¿En qué año se fundó la FIDE?",
+   "opciones": [
+    "1924",
+    "1886",
+    "1948",
+    "1900"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historia",
+   "nivel": "avanzado",
+   "pregunta": "¿Qué torneo de 1851 en Londres fue el primer gran torneo internacional?",
+   "opciones": [
+    "Torneo de Londres 1851",
+    "Hastings 1895",
+    "Ostende 1907",
+    "Nueva York 1924"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historia",
+   "nivel": "experto",
+   "pregunta": "¿Quién ganó el torneo de candidatos de Curazao 1962?",
+   "opciones": [
+    "Tigran Petrosian",
+    "Paul Keres",
+    "Efim Geller",
+    "Bobby Fischer"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historia",
+   "nivel": "experto",
+   "pregunta": "¿Cómo se llamaba el autómata ajedrecista presentado por Von Kempelen en 1770?",
+   "opciones": [
+    "El Turco",
+    "El Autómata de Viena",
+    "Ajeeb",
+    "Mephisto"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historia",
+   "nivel": "avanzado",
+   "pregunta": "¿En qué ciudad se disputó el match Kasparov–Deep Blue de 1997?",
+   "opciones": [
+    "Nueva York",
+    "Filadelfia",
+    "Londres",
+    "Moscú"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historia",
+   "nivel": "medio",
+   "pregunta": "¿Qué campeón mundial murió sin haber perdido nunca su título en un match?",
+   "opciones": [
+    "Alexander Alekhine",
+    "José Raúl Capablanca",
+    "Emanuel Lasker",
+    "Max Euwe"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historicos",
+   "nivel": "medio",
+   "pregunta": "¿De qué país era el campeón mundial Max Euwe?",
+   "opciones": [
+    "Países Bajos",
+    "Bélgica",
+    "Alemania",
+    "Austria"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historicos",
+   "nivel": "avanzado",
+   "pregunta": "¿Quién escribió 'Mi sistema'?",
+   "opciones": [
+    "Aron Nimzowitsch",
+    "Siegbert Tarrasch",
+    "Richard Réti",
+    "Rudolf Spielmann"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historicos",
+   "nivel": "experto",
+   "pregunta": "¿Quién fue apodado 'el jugador de las combinaciones', maestro letón campeón en 1960?",
+   "opciones": [
+    "Mijaíl Tal",
+    "Vasili Smyslov",
+    "Boris Spassky",
+    "Paul Keres"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historicos",
+   "nivel": "experto",
+   "pregunta": "¿Qué gran maestro soviético fue conocido como 'el Patriarca' de la escuela soviética?",
+   "opciones": [
+    "Mijaíl Botvínnik",
+    "Tigran Petrosian",
+    "Efim Geller",
+    "Salo Flohr"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historicos",
+   "nivel": "avanzado",
+   "pregunta": "¿Contra quién jugó Adolf Anderssen la 'Partida Inmortal' de 1851?",
+   "opciones": [
+    "Lionel Kieseritzky",
+    "Jean Dufresne",
+    "Howard Staunton",
+    "Paul Morphy"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "historicos",
+   "nivel": "medio",
+   "pregunta": "¿Quién ganó el Campeonato del Mundo de 1948?",
+   "opciones": [
+    "Mijaíl Botvínnik",
+    "Paul Keres",
+    "Samuel Reshevsky",
+    "Vasili Smyslov"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "actuales",
+   "nivel": "medio",
+   "pregunta": "¿Qué jugador noruego alcanzó el récord de Elo de 2882?",
+   "opciones": [
+    "Magnus Carlsen",
+    "Aryan Tari",
+    "Jon Ludvig Hammer",
+    "Simen Agdestein"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "actuales",
+   "nivel": "avanzado",
+   "pregunta": "¿Quién ganó el Campeonato del Mundo de 2023 en Astaná?",
+   "opciones": [
+    "Ding Liren",
+    "Ian Nepomniachtchi",
+    "Fabiano Caruana",
+    "Nodirbek Abdusattorov"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "actuales",
+   "nivel": "experto",
+   "pregunta": "¿Quién ganó el Torneo de Candidatos de 2024 en Toronto?",
+   "opciones": [
+    "Gukesh Dommaraju",
+    "Fabiano Caruana",
+    "Hikaru Nakamura",
+    "Ian Nepomniachtchi"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "actuales",
+   "nivel": "experto",
+   "pregunta": "¿Qué jugadora es la mujer con mayor Elo en activo en los últimos años?",
+   "opciones": [
+    "Hou Yifan",
+    "Ju Wenjun",
+    "Aleksandra Goryachkina",
+    "Humpy Koneru"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "actuales",
+   "nivel": "avanzado",
+   "pregunta": "¿De qué país es el gran maestro Nodirbek Abdusattorov?",
+   "opciones": [
+    "Uzbekistán",
+    "Kazajistán",
+    "Azerbaiyán",
+    "Irán"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "actuales",
+   "nivel": "medio",
+   "pregunta": "¿Qué jugador estadounidense es conocido por su dominio del ajedrez rápido online y el streaming?",
+   "opciones": [
+    "Hikaru Nakamura",
+    "Wesley So",
+    "Levon Aronian",
+    "Sam Shankland"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "reglas",
+   "nivel": "medio",
+   "pregunta": "¿Cuántos movimientos sin captura ni movimiento de peón activan la regla de tablas?",
+   "opciones": [
+    "50",
+    "40",
+    "30",
+    "75"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "reglas",
+   "nivel": "avanzado",
+   "pregunta": "¿Cuándo puede reclamarse tablas automáticas por repetición sin petición de los jugadores?",
+   "opciones": [
+    "Tras cinco repeticiones de la misma posición",
+    "Tras tres repeticiones",
+    "Nunca",
+    "Tras dos repeticiones"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "reglas",
+   "nivel": "experto",
+   "pregunta": "En la regla de los 75 movimientos, ¿qué ocurre al cumplirse?",
+   "opciones": [
+    "El árbitro declara tablas sin reclamación",
+    "Se pierde por tiempo",
+    "Se repite la partida",
+    "Gana el que tenga más material"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "reglas",
+   "nivel": "experto",
+   "pregunta": "¿Es legal capturar al paso si el peón enemigo avanzó dos casillas hace dos jugadas?",
+   "opciones": [
+    "No, solo inmediatamente después",
+    "Sí, siempre",
+    "Sí, si hay jaque",
+    "Solo en rápidas"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "reglas",
+   "nivel": "avanzado",
+   "pregunta": "Si un jugador toca una pieza propia que no tiene jugada legal, ¿qué sucede?",
+   "opciones": [
+    "No hay sanción, juega otra pieza",
+    "Pierde la partida",
+    "Debe mover el rey",
+    "Pierde un tiempo de reloj"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "reglas",
+   "nivel": "medio",
+   "pregunta": "¿Puede coronarse un peón en caballo?",
+   "opciones": [
+    "Sí, en dama, torre, alfil o caballo",
+    "No, solo dama",
+    "Solo si hay jaque",
+    "Solo en partidas rápidas"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "teoria",
+   "nivel": "medio",
+   "pregunta": "¿Qué apertura empieza 1.e4 c5?",
+   "opciones": [
+    "Defensa Siciliana",
+    "Defensa Francesa",
+    "Defensa Caro-Kann",
+    "Apertura Italiana"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "teoria",
+   "nivel": "avanzado",
+   "pregunta": "¿Cuál es la idea principal de la Defensa Grünfeld?",
+   "opciones": [
+    "Atacar el centro blanco desde los flancos con piezas",
+    "Cerrar el centro con peones",
+    "Cambiar todas las piezas",
+    "Enrocar largo rápido"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "teoria",
+   "nivel": "experto",
+   "pregunta": "En el final de rey y peón, ¿qué concepto describe las casillas clave que garantizan la coronación?",
+   "opciones": [
+    "Casillas críticas",
+    "Zugzwang",
+    "Triangulación inversa",
+    "Corresponsalía nula"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "teoria",
+   "nivel": "experto",
+   "pregunta": "¿Qué maniobra de espera en finales permite ceder el turno al rival?",
+   "opciones": [
+    "Triangulación",
+    "Fianchetto",
+    "Sacrificio de calidad",
+    "Enroque artificial"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "teoria",
+   "nivel": "avanzado",
+   "pregunta": "¿Cómo se llama el peón que no tiene peones enemigos en su columna ni en las adyacentes?",
+   "opciones": [
+    "Peón pasado",
+    "Peón doblado",
+    "Peón retrasado",
+    "Peón colgante"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "teoria",
+   "nivel": "medio",
+   "pregunta": "¿Qué apertura se produce tras 1.d4 d5 2.c4?",
+   "opciones": [
+    "Gambito de Dama",
+    "Apertura Inglesa",
+    "Defensa Eslava inmediata",
+    "Apertura Catalana"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "problemas",
+   "nivel": "medio",
+   "pregunta": "Con solo rey y dama contra rey, ¿en cuántas jugadas como máximo se da mate desde cualquier posición?",
+   "opciones": [
+    "10",
+    "20",
+    "30",
+    "5"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "problemas",
+   "nivel": "avanzado",
+   "pregunta": "¿Con qué pareja de piezas menores NO se puede forzar el mate?",
+   "opciones": [
+    "Dos caballos",
+    "Dos alfiles",
+    "Alfil y caballo",
+    "Torre y rey"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "problemas",
+   "nivel": "experto",
+   "pregunta": "¿Cuántas jugadas puede requerir el mate de alfil y caballo con juego óptimo?",
+   "opciones": [
+    "Hasta 33",
+    "Hasta 17",
+    "Hasta 50",
+    "Hasta 12"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "problemas",
+   "nivel": "experto",
+   "pregunta": "En un estudio de Réti, el rey blanco alcanza dos objetivos a la vez. ¿Cómo se llama esa idea?",
+   "opciones": [
+    "Maniobra geométrica de Réti",
+    "Zugzwang doble",
+    "Mate de Anastasia",
+    "Batería Alekhine"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "problemas",
+   "nivel": "avanzado",
+   "pregunta": "¿Cómo se llama el mate con dama y caballo en el que el rey queda ahogado en h7?",
+   "opciones": [
+    "Mate de Anastasia",
+    "Mate del pastor",
+    "Mate de Boden",
+    "Mate de Legal"
+   ],
+   "correcta": 0
+  },
+  {
+   "categoria": "problemas",
+   "nivel": "medio",
+   "pregunta": "¿Cómo se llama el mate dado con dos alfiles cruzados sobre un rey enrocado?",
+   "opciones": [
+    "Mate de Boden",
+    "Mate del loco",
+    "Mate de Damiano",
+    "Mate de Greco"
+   ],
+   "correcta": 0
   }
  ]
 }
