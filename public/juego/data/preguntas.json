@@ -53,7 +53,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿En qué ciudad se celebró el primer torneo internacional moderno (1851)?",
    "opciones": [
     "Londres",
@@ -65,7 +65,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Quién fue el primer campeón del mundo oficial (1886)?",
    "opciones": [
     "Wilhelm Steinitz",
@@ -77,7 +77,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué obra española de 1561 sistematizó las aperturas?",
    "opciones": [
     "El libro de Ruy López",
@@ -89,7 +89,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué máquina derrotó a Kaspárov en 1997?",
    "opciones": [
     "Deep Blue",
@@ -101,7 +101,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué organismo rige el ajedrez mundial?",
    "opciones": [
     "FIDE",
@@ -113,7 +113,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿En qué año se fundó la FIDE?",
    "opciones": [
     "1924",
@@ -125,7 +125,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Cómo se llama el manuscrito valenciano de 1475 con la dama moderna?",
    "opciones": [
     "Scachs d'amor",
@@ -137,7 +137,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué torneo de 1948 decidió el campeonato tras la muerte de Alekhine?",
    "opciones": [
     "Torneo de La Haya-Moscú",
@@ -149,7 +149,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué campeón murió siendo campeón del mundo?",
    "opciones": [
     "Alexander Alekhine",
@@ -161,7 +161,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué match de 1972 se conoció como 'el match del siglo'?",
    "opciones": [
     "Fischer-Spassky",
@@ -209,7 +209,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué campeón renunció al título en 2023 sin defenderlo?",
    "opciones": [
     "Magnus Carlsen",
@@ -221,7 +221,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué ciudad acogió la primera Olimpiada de Ajedrez oficial (1927)?",
    "opciones": [
     "Londres",
@@ -233,7 +233,7 @@
   },
   {
    "categoria": "historia",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Quién escribió 'Mi sistema', pilar del hipermodernismo?",
    "opciones": [
     "Aron Nimzowitsch",
@@ -293,7 +293,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué campeón era apodado 'el tigre de Madrás'?",
    "opciones": [
     "Vishy Anand",
@@ -305,7 +305,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué jugadora fue la primera mujer en entrar al top 10 absoluto?",
    "opciones": [
     "Judit Polgár",
@@ -317,7 +317,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Quién fue la primera campeona del mundo femenina?",
    "opciones": [
     "Vera Menchik",
@@ -329,7 +329,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué campeón soviético fue ingeniero eléctrico y 'patriarca' de la escuela soviética?",
    "opciones": [
     "Mijaíl Botvinnik",
@@ -341,7 +341,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Quién ganó el título en 1985 con 22 años?",
    "opciones": [
     "Garry Kasparov",
@@ -353,7 +353,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué jugador estadounidense del siglo XIX dominó Europa en 1858?",
    "opciones": [
     "Paul Morphy",
@@ -365,7 +365,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué campeón desarrolló la teoría del juego posicional moderno?",
    "opciones": [
     "Wilhelm Steinitz",
@@ -377,7 +377,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Quién fue apodado 'el maestro del profiláctico' por su estilo defensivo?",
    "opciones": [
     "Tigran Petrosián",
@@ -389,7 +389,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué jugador soviético fue eterno aspirante y desertó en 1976?",
    "opciones": [
     "Víktor Korchnói",
@@ -401,7 +401,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué campeón perdió el título en 2000 ante Kramnik?",
    "opciones": [
     "Kasparov",
@@ -449,7 +449,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué gran maestro español fue campeón de España y candidato en los 70?",
    "opciones": [
     "Arturo Pomar",
@@ -461,7 +461,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué jugador es autor de la 'Partida Inmortal' de 1851 con blancas?",
    "opciones": [
     "Adolf Anderssen",
@@ -473,7 +473,7 @@
   },
   {
    "categoria": "historicos",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué campeón mundial también fue campeón de la URSS siete veces?",
    "opciones": [
     "Botvinnik",
@@ -533,7 +533,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué streamer y GM estadounidense popularizó el ajedrez en Twitch?",
    "opciones": [
     "Hikaru Nakamura",
@@ -545,7 +545,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué jugadora china fue campeona mundial femenina múltiples veces?",
    "opciones": [
     "Hou Yifan",
@@ -557,7 +557,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿De qué país es Fabiano Caruana actualmente?",
    "opciones": [
     "Estados Unidos",
@@ -569,7 +569,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué plataforma online organiza el Titled Tuesday?",
    "opciones": [
     "Chess.com",
@@ -581,7 +581,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué jugador español es el número 1 del país durante los últimos años?",
    "opciones": [
     "Francisco Vallejo",
@@ -593,7 +593,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué torneo anual se celebra en Wijk aan Zee?",
    "opciones": [
     "Tata Steel",
@@ -605,7 +605,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Quién ganó el Campeonato del Mundo de 2024 convirtiéndose en el más joven?",
    "opciones": [
     "Gukesh Dommaraju",
@@ -617,7 +617,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué jugador ruso disputó dos matches mundiales consecutivos (2021 y 2023)?",
    "opciones": [
     "Ian Nepomniachtchi",
@@ -629,7 +629,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué circuito creado por Carlsen agrupa torneos online de élite?",
    "opciones": [
     "Champions Chess Tour",
@@ -641,7 +641,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué variante rápida promovió Carlsen como alternativa moderna?",
    "opciones": [
     "Freestyle / Ajedrez 960",
@@ -689,7 +689,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué GM neerlandés es célebre por su humor en redes?",
    "opciones": [
     "Anish Giri",
@@ -701,7 +701,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué torneo se disputa en San Luis (Misuri) cada verano?",
    "opciones": [
     "Sinquefield Cup",
@@ -713,7 +713,7 @@
   },
   {
    "categoria": "actuales",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué sistema de clasificación complementa al Elo en la FIDE actual?",
    "opciones": [
     "El FIDE Circuit",
@@ -773,7 +773,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Cuántos peones tiene cada bando al inicio?",
    "opciones": [
     "8",
@@ -785,7 +785,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué ocurre cuando un peón llega a la última fila?",
    "opciones": [
     "Promociona",
@@ -797,7 +797,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué significa 'jaque mate'?",
    "opciones": [
     "El rey está atacado y no puede salvarse",
@@ -809,7 +809,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué color mueve siempre primero?",
    "opciones": [
     "Blancas",
@@ -821,7 +821,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Cómo se llama el empate en el que el jugador no tiene jugadas legales y no está en jaque?",
    "opciones": [
     "Ahogado",
@@ -833,7 +833,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿La dama puede moverse en diagonal y en línea recta?",
    "opciones": [
     "Sí",
@@ -845,7 +845,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Cuántas jugadas sin captura ni movimiento de peón permiten reclamar tablas?",
    "opciones": [
     "50",
@@ -857,7 +857,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Cuándo es legal la captura al paso?",
    "opciones": [
     "Inmediatamente después del avance doble del peón rival",
@@ -869,7 +869,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Se puede enrocar si la torre ha sido atacada pero no movida?",
    "opciones": [
     "Sí",
@@ -881,7 +881,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Se puede enrocar estando el rey en jaque?",
    "opciones": [
     "No",
@@ -929,7 +929,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Rey y alfil contra rey es mate forzado?",
    "opciones": [
     "No, es material insuficiente",
@@ -941,7 +941,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué ocurre si se realiza una jugada ilegal en partida clásica FIDE?",
    "opciones": [
     "Se corrige y hay sanción de tiempo; a la segunda se pierde",
@@ -953,7 +953,7 @@
   },
   {
    "categoria": "reglas",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Puede promocionarse un peón a una segunda dama?",
    "opciones": [
     "Sí, a cualquier pieza salvo rey",
@@ -1013,7 +1013,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Cuánto vale una torre en la escala clásica?",
    "opciones": [
     "5",
@@ -1025,7 +1025,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué defensa responde 1.e4 e6?",
    "opciones": [
     "Francesa",
@@ -1037,7 +1037,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué es un peón pasado?",
    "opciones": [
     "Un peón sin peones rivales que lo frenen",
@@ -1049,7 +1049,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué apertura es 1.d4 d5 2.c4?",
    "opciones": [
     "Gambito de dama",
@@ -1061,7 +1061,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué pieza suele ser mejor en posiciones cerradas?",
    "opciones": [
     "El caballo",
@@ -1073,7 +1073,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué es el desarrollo?",
    "opciones": [
     "Sacar las piezas a casillas activas",
@@ -1085,7 +1085,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué estructura de peones surge de la Siciliana Najdorf tras d4 cxd4?",
    "opciones": [
     "Estructura Scheveningen/Najdorf con peón semi-abierto en c",
@@ -1097,7 +1097,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué es la estructura de Carlsbad?",
    "opciones": [
     "Típica del Gambito de Dama con avance de minorías",
@@ -1109,7 +1109,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué plan es típico contra un peón dama aislado?",
    "opciones": [
     "Cambiar piezas y bloquear el peón",
@@ -1121,7 +1121,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "¿Qué es la 'ligadura' o clavada absoluta?",
    "opciones": [
     "Cuando la pieza clavada oculta al rey y no puede moverse",
@@ -1169,7 +1169,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Y la posición de Philidor?",
    "opciones": [
     "Defensa de tablas en torre y peón contra torre",
@@ -1181,7 +1181,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué es un zugzwang?",
    "opciones": [
     "Estar obligado a mover empeorando la posición",
@@ -1193,7 +1193,7 @@
   },
   {
    "categoria": "teoria",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué compensación típica se busca al sacrificar la calidad?",
    "opciones": [
     "Actividad, casillas fuertes y estructura",
@@ -1256,7 +1256,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "Rey y dama contra rey solo: ¿cómo se da mate?",
    "opciones": [
     "Empujando al rey al borde y acercando el propio rey",
@@ -1268,7 +1268,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "¿Qué es un 'tenedor' de caballo?",
    "opciones": [
     "Un ataque doble del caballo",
@@ -1280,7 +1280,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "iniciacion",
+   "nivel": "basico1",
    "pregunta": "Táctica: la torre ataca rey y dama en la misma línea. ¿Cómo se llama?",
    "opciones": [
     "Ataque doble / rayos X",
@@ -1292,7 +1292,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "Rey y dos torres contra rey: ¿qué técnica se usa?",
    "opciones": [
     "Mate de la escalera",
@@ -1304,7 +1304,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "Si el rey no tiene jugadas y NO está en jaque, ¿resultado?",
    "opciones": [
     "Tablas por ahogado",
@@ -1316,7 +1316,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "iniciacion",
+   "nivel": "basico2",
    "pregunta": "¿Qué pieza es imprescindible para el mate con dos alfiles?",
    "opciones": [
     "El propio rey ayudando",
@@ -1328,7 +1328,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "Estudia el diagrama: las blancas dan mate en 2 con un sacrificio de dama en h7. ¿Motivo táctico?",
    "opciones": [
     "Atracción del rey",
@@ -1341,7 +1341,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "Mate en 2: pieza clave para desviar al defensor.",
    "opciones": [
     "Sacrificio de desviación",
@@ -1354,7 +1354,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "En este final, las blancas ganan con el método del puente. ¿Qué posición es?",
    "opciones": [
     "Posición de Lucena",
@@ -1367,7 +1367,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "avanzado",
+   "nivel": "medio",
    "pregunta": "Las negras salvan tablas manteniendo la torre en la tercera fila. ¿Qué defensa es?",
    "opciones": [
     "Defensa Philidor",
@@ -1416,7 +1416,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "Sacrificio griego: ¿en qué casilla se sacrifica típicamente el alfil?",
    "opciones": [
     "h7",
@@ -1428,7 +1428,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué es el 'mate de Anastasia'?",
    "opciones": [
     "Caballo y torre atrapan al rey en la banda",
@@ -1440,7 +1440,7 @@
   },
   {
    "categoria": "problemas",
-   "nivel": "avanzado",
+   "nivel": "experto",
    "pregunta": "¿Qué es el 'mate de Boden'?",
    "opciones": [
     "Dos alfiles cruzados contra el rey enrocado largo",
