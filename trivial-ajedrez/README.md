@@ -26,13 +26,16 @@ trivial-ajedrez/
 
 ## Reglas del juego
 
-0. Elige **1–4 jugadores** al empezar (o con "Nueva partida"). Gana **quien consiga los 6 quesitos antes**; en modo un jugador se mide el tiempo.
+0. Elige **1–4 jugadores** al empezar (o con "Nueva partida").
 1. Pulsa **GO** (la ruleta central) para tirar 1–6.
 2. El peón avanza por el anillo exterior casilla a casilla.
 3. Al caer en una casilla se plantea una pregunta de su categoría.
 4. Acertar = tiras otra vez. Fallar = pasa el turno al siguiente jugador.
 5. Las **casillas sede** (con círculo blanco) otorgan el **quesito** de esa categoría al acertar.
-6. El primero en reunir los **6 quesitos** gana la partida 🏆
+6. Al **3er acierto seguido** también ganas el quesito del **color de la casilla** en la que estés (la racha se reinicia).
+7. Con los **6 quesitos**, avanza hasta la **casilla de salida** del peón (el peón se detiene allí), y desde ahí **sube por el radio central** casilla a casilla contestando preguntas.
+8. Al llegar al **centro** se plantea una **pregunta final al azar**: si aciertas, ganas la partida 🏆 y el trofeo de pieza del nivel.
+
 
 ## Niveles
 
