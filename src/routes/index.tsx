@@ -43,11 +43,15 @@ function Index() {
         </h1>
         <p className="mt-3 max-w-2xl text-[#f4ead8]/80">
           Tablero circular con ruleta, 6 quesitos por categoría y casillas sede. Juega de
-          1 a 4 jugadores: gana quien consigue los 6 quesitos antes. 6 niveles con tiempo
-          por pregunta —Iniciación 60s (peón ♟), Básico 1 50s (caballo ♞), Básico 2 40s
-          (alfil ♝), Medio 40s (torre ♜), Avanzado 30s (dama ♛) y Experto 20s (rey ♚)— y
-          una vitrina donde se guardan los trofeos de pieza que vas ganando.
+          1 a 4 jugadores: consigue los 6 quesitos (en las sedes o acertando 3 preguntas
+          seguidas, que dan el quesito del color de la casilla), vuelve a la casilla de
+          salida del peón, sube por el radio central hasta el centro y acierta la pregunta
+          final al azar para ganar. 6 niveles con tiempo por pregunta —Iniciación 60s (peón
+          ♟), Básico 1 50s (caballo ♞), Básico 2 40s (alfil ♝), Medio 40s (torre ♜),
+          Avanzado 30s (dama ♛) y Experto 20s (rey ♚)— y una vitrina donde se guardan los
+          trofeos de pieza que vas ganando.
         </p>
+
 
 
 
