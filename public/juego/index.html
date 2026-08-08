@@ -522,7 +522,9 @@ function pintarHUD(){
 
   document.getElementById("estado").innerHTML =
     `Casilla: <b>${cat.nombre}</b> · ${j.nombre}: <b>${j.aciertos}/${j.intentos}</b> aciertos · `+
-    `Nivel: <b>${niv.nombre}</b> (${niv.seg}s) · Trofeo: <b>${niv.pieza} ${niv.trofeo}</b>`;
+    `Racha: <b>${j.racha||0}/3</b> · Nivel: <b>${niv.nombre}</b> (${niv.seg}s) · Trofeo: <b>${niv.pieza} ${niv.trofeo}</b>`+
+    (j.fase!=="anillo" ? ` · <b>CAMINO AL CENTRO ${j.paso}/${PASOS_RADIO}</b>` : (j.quesitos.size>=6 ? " · <b>¡Ve a la SALIDA!</b>" : ""));
+
   const box=document.getElementById("jugadores"); box.innerHTML="";
   S.jugadores.forEach(p=>{
     const d=document.createElement("div");
