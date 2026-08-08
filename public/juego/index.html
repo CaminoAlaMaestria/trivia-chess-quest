@@ -290,11 +290,16 @@ function dibujarTablero(){
   colocarPeones();
 }
 
+function posPeon(j){
+  if(j.fase==="centro") return [CX,CY];
+  if(j.fase==="radio") return j.paso<=0 ? centroAnillo(0) : centroRadio(0,j.paso);
+  return centroAnillo(j.pos);
+}
 function colocarPeones(){
   S.jugadores.forEach(j=>{
-    const [x,y]=centroAnillo(j.pos);
+    const [x,y]=posPeon(j);
     // separar peones que comparten casilla
-    const comp=S.jugadores.filter(o=>o.pos===j.pos);
+    const comp=S.jugadores.filter(o=>o.fase===j.fase && (j.fase==="anillo"? o.pos===j.pos : o.paso===j.paso));
     const k=comp.indexOf(j), off=(k-(comp.length-1)/2)*20;
     const p=document.getElementById("peon"+j.i);
     if(!p) return;
@@ -302,6 +307,7 @@ function colocarPeones(){
     p.style.transition="transform .25s ease";
   });
 }
+
 
 /* ====================== SONIDO ====================== */
 let ac;
