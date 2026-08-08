@@ -339,15 +339,39 @@ function tirar(){
 
 async function mover(n){
   const j=J();
+  // Fase final: subir por el radio central hacia el centro
+  if(j.fase==="radio"){
+    for(let k=0;k<n;k++){
+      if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=CATS[Math.floor(Math.random()*6)]; colocarPeones(); bip(1200,140); break; }
+      j.paso++;
+      colocarPeones(); bip(560,50);
+      await new Promise(r=>setTimeout(r,180));
+    }
+    if(j.fase==="centro") aviso(`${j.nombre} llega al CENTRO: ¡pregunta final al azar!`);
+    preguntar(); return;
+  }
+  const meta = j.quesitos.size>=6;
   for(let k=0;k<n;k++){
     j.pos=(j.pos+1)%ANILLO;
     colocarPeones(); bip(520,50);
     await new Promise(r=>setTimeout(r,180));
+    if(meta && j.pos===0) break;   // se detiene en la salida
+  }
+  if(meta && j.pos===0){
+    j.fase="radio"; j.paso=0;
+    aviso(`${j.nombre} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.`);
+    S.esperando=false; pintarHUD(); return;
   }
   preguntar();
 }
 
-function catActual(){ return catDeCasilla(J().pos); }
+function catActual(){
+  const j=J();
+  if(j.fase==="centro") return j.catFinal || CATS[0];
+  if(j.fase==="radio") return CATS[j.paso%6];
+  return catDeCasilla(j.pos);
+}
+
 
 function siguientePregunta(cat){
   // escalera de niveles: intenta el nivel elegido y luego niveles cercanos
