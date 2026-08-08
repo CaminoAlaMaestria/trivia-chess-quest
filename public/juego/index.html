@@ -454,17 +454,30 @@ function responder(btn,bien,cat,q,porTiempo){
   [...ops.children].forEach(b=>b.disabled=true);
   const j=J();
   j.intentos++;
-  let repite=false;
+  let repite=false, final=false;
   if(bien){
-    btn.classList.add("ok"); j.aciertos++; bip(880,150);
-    if(esSede(j.pos)) { j.quesitos.add(cat.id); bip(1100,220); }
+    if(btn) btn.classList.add("ok");
+    j.aciertos++; bip(880,150);
+    j.racha=(j.racha||0)+1;
     repite=true;
-    document.getElementById("mFin").textContent = esSede(j.pos)
-      ? `¡Quesito de ${cat.nombre}! ${j.nombre} tira otra vez (${j.quesitos.size}/6).`
-      : `¡Correcto! ${j.nombre} tira otra vez.`;
+    const sede = j.fase==="anillo" && esSede(j.pos);
+    let msg;
+    if(j.fase==="centro"){
+      final=true; msg=`¡Pregunta final acertada! ${j.nombre} gana la partida 🏆`;
+    } else if(sede && !j.quesitos.has(cat.id)){
+      j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
+      msg=`¡Quesito de ${cat.nombre}! ${j.nombre} tira otra vez (${j.quesitos.size}/6).`;
+    } else if(j.racha>=3 && !j.quesitos.has(cat.id)){
+      j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
+      msg=`¡3 aciertos seguidos! Quesito de ${cat.nombre} (${j.quesitos.size}/6). Tira otra vez.`;
+    } else {
+      msg=`¡Correcto! ${j.nombre} tira otra vez.`+(j.racha>0?` (racha ${j.racha})`:"");
+    }
+    document.getElementById("mFin").textContent=msg;
   } else {
     if(btn) btn.classList.add("no");
     bip(180,260);
+    j.racha=0;
     const okBtn=[...ops.children].find(b=>b.textContent===q.opciones[q.correcta]);
     if(okBtn) okBtn.classList.add("ok");
     const cab = porTiempo ? "⏱ ¡Tiempo agotado! " : "Fallo. ";
@@ -475,15 +488,21 @@ function responder(btn,bien,cat,q,porTiempo){
   pintarHUD();
   setTimeout(()=>{
     document.getElementById("modal").classList.remove("on");
-    if(j.quesitos.size===6){ ganar(j); return; }
+    if(final){ ganar(j); return; }
     if(!repite && S.numJug>1) S.turno=(S.turno+1)%S.numJug;
     S.esperando=false;
     pintarHUD();
-    aviso(`Turno de ${J().nombre}. Pulsa la ruleta.`);
+    const t=J();
+    if(t.fase==="anillo" && t.quesitos.size>=6)
+      aviso(`Turno de ${t.nombre}: ya tiene los 6 quesitos, avanza hasta la casilla de SALIDA y sube al centro.`);
+    else if(t.fase==="radio")
+      aviso(`Turno de ${t.nombre}: sube por el medio hacia el centro (${t.paso}/${PASOS_RADIO}).`);
+    else aviso(`Turno de ${t.nombre}. Pulsa la ruleta.`);
   }, bien?900:1700);
 }
 
 function ganar(j){
+
   S.terminada=true; S.esperando=true;
   pararCrono();
   const niv=nivelDef();
