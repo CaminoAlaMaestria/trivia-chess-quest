@@ -194,8 +194,10 @@ const PASOS_RADIO = 5;      // casillas de cada radio (decorativas)
 
 function nuevoJugador(i){
   return { i, nombre:FICHAS[i].nombre, hex:FICHAS[i].hex, pos:0,
-    quesitos:new Set(), aciertos:0, intentos:0 };
+    quesitos:new Set(), aciertos:0, intentos:0,
+    racha:0, fase:"anillo", paso:0, catFinal:null };
 }
+
 function J(){ return S.jugadores[S.turno]; }
 
 function catDeCasilla(i){
