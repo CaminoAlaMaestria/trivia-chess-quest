@@ -420,8 +420,12 @@ function preguntar(){
   quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
   quien.style.color=j.hex;
   const yaTiene = j.quesitos.has(cat.id);
-  document.getElementById("mCat").textContent =
-    cat.nombre + (esSede(j.pos) ? (yaTiene ? " · SEDE (quesito ya conseguido)" : " · SEDE (¡quesito!)") : "");
+  const sede = j.fase==="anillo" && esSede(j.pos);
+  const etiqueta = j.fase==="centro" ? " · CENTRO (pregunta final)"
+    : sede ? (yaTiene ? " · SEDE (quesito ya conseguido)" : " · SEDE (¡quesito!)")
+    : (j.racha>=2 && !yaTiene) ? " · ¡3ª seguida = quesito!" : "";
+  document.getElementById("mCat").textContent = cat.nombre + etiqueta;
+
   document.getElementById("mCat").style.color=cat.hex;
   document.getElementById("mPreg").textContent=q.pregunta;
   document.getElementById("mFin").textContent="";
