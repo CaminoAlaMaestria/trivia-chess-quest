@@ -73,3 +73,9 @@ Edita `data/preguntas.json`:
   "fen": "opcional, para diagramas"
 }
 ```
+
+## Novedades
+
+- **Fondo de escena**: botón "Fondo" para jugar sobre una mesa en casa, en el camping o en la playa.
+- **Problemas interactivos**: en la categoría roja aparece a veces un tablero real donde debes ejecutar el movimiento (mate en 1, mejor jugada o continuación de una apertura).
+- **Ruleta por color**: la ruleta señala un color y el peón avanza exactamente hasta la siguiente casilla de ese color.

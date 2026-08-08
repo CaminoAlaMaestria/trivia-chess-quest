@@ -23,8 +23,39 @@
   button.primario{background:linear-gradient(#e0a63c,#b9782a);color:#25150a;border-color:#ffdca0}
   .aviso{flex:1;min-width:140px;font-size:13px;opacity:.9}
   #tableroWrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(circle at 50% 40%,#12545b,#06181a 70%)}
-  svg{width:100%;height:100%;touch-action:manipulation}
+    background:radial-gradient(circle at 50% 40%,#12545b,#06181a 70%);overflow:hidden}
+  svg{width:100%;height:100%;touch-action:manipulation;position:relative;z-index:1}
+  /* ---- fondos de escena ---- */
+  #tableroWrap::before,#tableroWrap::after{content:"";position:absolute;left:0;right:0;pointer-events:none;z-index:0}
+  #tableroWrap::before{top:0;bottom:0}
+  #tableroWrap::after{bottom:0;height:34%;box-shadow:0 -14px 40px #0008 inset}
+  #tableroWrap.fondo-ninguno::before,#tableroWrap.fondo-ninguno::after{display:none}
+  #tableroWrap.fondo-casa::before{background:
+    radial-gradient(circle at 50% 18%,#6c5346,#3a2c25 62%,#241a16)}
+  #tableroWrap.fondo-casa::after{background:
+    repeating-linear-gradient(92deg,#8a5528 0 44px,#7a4a24 44px 48px,#6d3f1e 48px 52px);
+    border-top:3px solid #c99a5f66}
+  #tableroWrap.fondo-camping::before{background:
+    linear-gradient(#0f4a63 0 32%,#2c8a58 32% 68%,#1b6440)}
+  #tableroWrap.fondo-camping::after{background:
+    repeating-conic-gradient(#c0392b 0 25%,#f4ead8 0 50%) 0 0/58px 58px;
+    border-top:3px solid #ffffff55}
+  #tableroWrap.fondo-playa::before{background:
+    radial-gradient(circle at 78% 12%,#fff3c4,#ffe8a300 40%),
+    linear-gradient(#8fd8f2 0 44%,#1f7fa8 44% 62%,#e6cf9f 62%)}
+  #tableroWrap.fondo-playa::after{background:
+    linear-gradient(#efdcaf,#cfb07a);border-top:3px solid #fff5d8aa}
+  .leyenda{z-index:2}
+  /* ---- tablero interactivo ---- */
+  .board{display:grid;grid-template-columns:repeat(8,1fr);width:min(360px,84vw);margin:0 auto 8px;
+    border:3px solid #f4ead855;border-radius:10px;overflow:hidden}
+  .board div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    font-size:min(30px,7vw);line-height:1;cursor:pointer;user-select:none;color:#111}
+  .board div.cl{background:#efe0c2} .board div.os{background:#8a6a48}
+  .board div.sel{box-shadow:inset 0 0 0 4px #e0a63c}
+  .board div.neg{color:#111} .board div.bla{color:#fff;text-shadow:0 0 2px #000,0 1px 2px #0008}
+  .tabinfo{font-size:13px;opacity:.9;margin:0 0 8px;text-align:center}
+
   footer.hud{background:#08181aee;border-top:1px solid #ffffff22;padding:8px 10px;font-size:14px}
   .jugadores{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
   .jug{display:flex;align-items:center;gap:6px;border:1px solid #ffffff22;border-radius:10px;
@@ -80,6 +111,7 @@
     <button id="btnNueva" class="primario">Nueva partida</button>
     <button id="btnNivel">Nivel: Iniciación</button>
     <button id="btnVitrina">🏆 Vitrina</button>
+    <button id="btnFondo">🏕️ Fondo</button>
     <button id="btnLeyenda">Leyenda</button>
     <span class="aviso" id="aviso">Pulsa la ruleta para tirar.</span>
   </header>
@@ -329,36 +361,35 @@ function bip(f=440,ms=110){
 function tirar(){
   if(S.esperando || S.terminada || !S.jugadores.length) return;
   S.esperando=true;
-  const n=1+Math.floor(Math.random()*6);
-  const giro=720+ (n-1)*60 + 30;
+  const s=Math.floor(Math.random()*6);              // sector/color de la ruleta
+  const cat=CATS[s];
+  const giro=720 - (s*60+30);                       // deja el color bajo la flecha
   const gr=document.getElementById("ruletaGiro");
   gr.style.transition="transform 1s cubic-bezier(.2,.8,.2,1)";
   gr.style.transformOrigin=`${CX}px ${CY}px`;
   gr.style.transform=`rotate(${giro}deg)`;
   bip(660,90);
-  aviso(`${J().nombre} · Ruleta: ${n}. Avanzando…`);
-  setTimeout(()=>{ gr.style.transition="none"; gr.style.transform="none"; mover(n); },1000);
+  aviso(`${J().nombre} · Ruleta: ${cat.nombre}. Avanzando a ese color…`);
+  setTimeout(()=>{ mover(cat); },1000);
 }
 
-async function mover(n){
+async function mover(cat){
   const j=J();
-  // Fase final: subir por el radio central hacia el centro
+  // Fase final: subir por el radio central hacia el centro (1 casilla por tirada)
   if(j.fase==="radio"){
-    for(let k=0;k<n;k++){
-      if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=CATS[Math.floor(Math.random()*6)]; colocarPeones(); bip(1200,140); break; }
-      j.paso++;
-      colocarPeones(); bip(560,50);
-      await new Promise(r=>setTimeout(r,180));
-    }
-    if(j.fase==="centro") aviso(`${j.nombre} llega al CENTRO: ¡pregunta final al azar!`);
+    if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); }
+    else { j.paso++; colocarPeones(); bip(560,50); await new Promise(r=>setTimeout(r,220));
+      if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); } }
+    if(j.fase==="centro") aviso(`${j.nombre} llega al CENTRO: ¡pregunta final!`);
     preguntar(); return;
   }
   const meta = j.quesitos.size>=6;
-  for(let k=0;k<n;k++){
+  for(let k=0;k<ANILLO;k++){
     j.pos=(j.pos+1)%ANILLO;
     colocarPeones(); bip(520,50);
-    await new Promise(r=>setTimeout(r,180));
-    if(meta && j.pos===0) break;   // se detiene en la salida
+    await new Promise(r=>setTimeout(r,150));
+    if(meta && j.pos===0) break;                       // se detiene en la salida
+    if(catDeCasilla(j.pos).id===cat.id) break;         // llega al color de la ruleta
   }
   if(meta && j.pos===0){
     j.fase="radio"; j.paso=0;
@@ -416,8 +447,96 @@ function arrancarCrono(total, alAgotarse){
   cronoT=setInterval(pinta,250);
 }
 
+/* ---------- problemas con tablero interactivo ---------- */
+const PUZZLES = [
+  {tipo:"Mate en 1", enunciado:"Juegan las blancas: encuentra el mate en 1.",
+   fen:"6k1/5ppp/8/8/8/8/8/R6K w", sol:["a1a8"], turno:"w", txt:"Ra8# (mate del pasillo)."},
+  {tipo:"Mate en 1", enunciado:"Juegan las blancas: mate en 1 con la dama.",
+   fen:"6k1/8/6K1/8/8/8/8/7Q w", sol:["h1a8"], turno:"w", txt:"Da8# apoyado por el rey blanco."},
+  {tipo:"Mate en 1", enunciado:"Juegan las blancas: mate en 1 aprovechando f7.",
+   fen:"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w", sol:["f3f7"], turno:"w",
+   txt:"Dxf7# (mate del pastor), la dama está defendida por el alfil de c4."},
+  {tipo:"Mejor jugada", enunciado:"Juegan las blancas: ¿cuál es la mejor jugada?",
+   fen:"rnb1kbnr/pppp1ppp/8/6q1/8/5N2/PPPPPPPP/RNBQKB1R w", sol:["f3g5"], turno:"w",
+   txt:"Cxg5 gana la dama negra, que está indefensa."},
+  {tipo:"Apertura", enunciado:"Apertura Italiana: juega la tercera jugada de las blancas.",
+   fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1c4"], turno:"w",
+   txt:"3.Ac4 — Apertura Italiana (Giuoco Piano)."},
+  {tipo:"Apertura", enunciado:"Apertura Española (Ruy López): juega la tercera jugada blanca.",
+   fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1b5"], turno:"w",
+   txt:"3.Ab5 — Apertura Española."},
+  {tipo:"Apertura", enunciado:"Defensa Siciliana: juega la respuesta negra a 1.e4.",
+   fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b", sol:["c7c5"], turno:"b",
+   txt:"1...c5 — Defensa Siciliana."},
+  {tipo:"Apertura", enunciado:"Gambito de Dama: juega la segunda jugada blanca.",
+   fen:"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w", sol:["c2c4"], turno:"w",
+   txt:"2.c4 — Gambito de Dama."},
+];
+
+const GLIFO={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+function fenAMatriz(fen){
+  const filas=fen.split(" ")[0].split("/");
+  return filas.map(f=>{
+    const r=[];
+    for(const c of f){ if(/\d/.test(c)) for(let k=0;k<+c;k++) r.push(""); else r.push(c); }
+    return r;
+  });
+}
+function preguntarTablero(cat){
+  const j=J(), niv=nivelDef(), p=PUZZLES[Math.floor(Math.random()*PUZZLES.length)];
+  const quien=document.getElementById("mQuien");
+  quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
+  quien.style.color=j.hex;
+  document.getElementById("mCat").textContent=`${cat.nombre} · TABLERO — ${p.tipo}`;
+  document.getElementById("mCat").style.color=cat.hex;
+  document.getElementById("mPreg").textContent=p.enunciado;
+  document.getElementById("mFin").textContent="Haz el movimiento en el tablero (pulsa la pieza y su casilla destino).";
+  document.getElementById("mDiag").hidden=true;
+
+  const ops=document.getElementById("mOps"); ops.innerHTML="";
+  const info=document.createElement("p"); info.className="tabinfo";
+  info.textContent = p.turno==="w" ? "Mueven las blancas" : "Mueven las negras";
+  ops.appendChild(info);
+  const board=document.createElement("div"); board.className="board";
+  const M=fenAMatriz(p.fen);
+  const q={opciones:[p.txt],correcta:0,pregunta:p.enunciado};
+  let sel=null, hecho=false;
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const casilla="abcdefgh"[c]+(8-r);
+    const d=document.createElement("div");
+    d.className=((r+c)%2? "os":"cl")+(M[r][c]? (M[r][c]===M[r][c].toUpperCase()?" bla":" neg"):"");
+    d.textContent=GLIFO[M[r][c]]||"";
+    d.dataset.sq=casilla;
+    d.onclick=()=>{
+      if(hecho) return;
+      if(!sel){
+        const pieza=M[r][c];
+        if(!pieza) return;
+        const esBlanca=pieza===pieza.toUpperCase();
+        if((p.turno==="w")!==esBlanca) return;
+        sel=casilla;
+        [...board.children].forEach(x=>x.classList.remove("sel"));
+        d.classList.add("sel");
+        return;
+      }
+      if(sel===casilla){ sel=null; d.classList.remove("sel"); return; }
+      const jugada=sel+casilla;
+      hecho=true;
+      const bien=p.sol.includes(jugada);
+      document.getElementById("mFin").textContent=(bien?"✅ ":"❌ ")+p.txt;
+      responder(null,bien,cat,q);
+    };
+    board.appendChild(d);
+  }
+  ops.appendChild(board);
+  document.getElementById("modal").classList.add("on");
+  arrancarCrono(niv.seg, ()=>{ if(!hecho){ hecho=true; responder(null,false,cat,q,true); } });
+}
+
 function preguntar(){
-  const j=J(), cat=catActual(), q=siguientePregunta(cat), niv=nivelDef();
+  const j=J(), cat=catActual(), niv0=nivelDef();
+  if(cat.id==="problemas" && PUZZLES.length && Math.random()<0.5){ preguntarTablero(cat); return; }
+  const q=siguientePregunta(cat), niv=niv0;
   const modal=document.getElementById("modal");
   const quien=document.getElementById("mQuien");
   quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
@@ -560,6 +679,30 @@ document.getElementById("btnNivel").onclick=()=>{
 function actualizarBtnNivel(){
   document.getElementById("btnNivel").textContent="Nivel: "+nivelDef().nombre;
 }
+const FONDOS=[
+  {id:"ninguno",  nombre:"Sin fondo", icono:"🎨"},
+  {id:"casa",     nombre:"En casa",   icono:"🏠"},
+  {id:"camping",  nombre:"Camping",   icono:"🏕️"},
+  {id:"playa",    nombre:"Playa",     icono:"🏖️"},
+];
+const FKEY="trivialAjedrez.fondo.v1";
+let fondoIdx=0;
+function aplicarFondo(){
+  const f=FONDOS[fondoIdx];
+  const w=document.getElementById("tableroWrap");
+  w.className=""; w.classList.add("fondo-"+f.id);
+  document.getElementById("btnFondo").textContent=`${f.icono} ${f.nombre}`;
+  try{ localStorage.setItem(FKEY,f.id); }catch(e){}
+}
+function cargarFondo(){
+  let id="ninguno";
+  try{ id=localStorage.getItem(FKEY)||"ninguno"; }catch(e){}
+  const k=FONDOS.findIndex(f=>f.id===id); fondoIdx=k<0?0:k; aplicarFondo();
+}
+document.getElementById("btnFondo").onclick=()=>{
+  fondoIdx=(fondoIdx+1)%FONDOS.length; aplicarFondo();
+  aviso(`Fondo: ${FONDOS[fondoIdx].nombre}.`);
+};
 document.getElementById("btnLeyenda").onclick=()=>{
   const l=document.getElementById("leyenda");
   l.style.display = l.style.display==="none" ? "block":"none";
@@ -624,7 +767,7 @@ function pintarLeyenda(){
 
 /* ====================== CARGA ====================== */
 async function init(){
-  cargarVitrina(); pintarVitrina();
+  cargarVitrina(); pintarVitrina(); cargarFondo();
   pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
   S.jugadores=[nuevoJugador(0)];
   dibujarTablero();
