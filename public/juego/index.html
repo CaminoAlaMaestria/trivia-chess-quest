@@ -502,14 +502,13 @@ function responder(btn,bien,cat,q,porTiempo){
 }
 
 function ganar(j){
-
   S.terminada=true; S.esperando=true;
   pararCrono();
   const niv=nivelDef();
   const seg=Math.round((Date.now()-S.inicio)/1000);
   const mm=String(Math.floor(seg/60)).padStart(2,"0"), ss=String(seg%60).padStart(2,"0");
   darTrofeo(niv.id);
-  aviso(`🏆 ¡${j.nombre} gana los 6 quesitos en ${mm}:${ss}! Trofeo ${niv.pieza} ${niv.trofeo} (${niv.nombre}) añadido a la vitrina.`);
+  aviso(`🏆 ¡${j.nombre} llega al centro y acierta la pregunta final en ${mm}:${ss}! Trofeo ${niv.pieza} ${niv.trofeo} (${niv.nombre}) añadido a la vitrina.`);
   bip(990,200); setTimeout(()=>bip(1320,300),220);
   pintarHUD();
   document.getElementById("modalVitrina").classList.add("on");
@@ -519,7 +518,8 @@ function aviso(t){ document.getElementById("aviso").textContent=t; }
 function pintarHUD(){
   const j=J();
   if(!j) return;
-  const cat=catDeCasilla(j.pos), niv=nivelDef();
+  const cat=catActual(), niv=nivelDef();
+
   document.getElementById("estado").innerHTML =
     `Casilla: <b>${cat.nombre}</b> · ${j.nombre}: <b>${j.aciertos}/${j.intentos}</b> aciertos · `+
     `Nivel: <b>${niv.nombre}</b> (${niv.seg}s) · Trofeo: <b>${niv.pieza} ${niv.trofeo}</b>`;
