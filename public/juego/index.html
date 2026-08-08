@@ -447,8 +447,98 @@ function arrancarCrono(total, alAgotarse){
   cronoT=setInterval(pinta,250);
 }
 
+/* ---------- problemas con tablero interactivo ---------- */
+const PUZZLES = [
+  {tipo:"Mate en 1", enunciado:"Juegan las blancas: encuentra el mate en 1.",
+   fen:"6k1/5ppp/8/8/8/8/8/R6K w", sol:["a1a8"], turno:"w", txt:"Ra8# (mate del pasillo)."},
+  {tipo:"Mate en 1", enunciado:"Juegan las blancas: mate en 1 con la dama.",
+   fen:"6k1/8/6K1/8/8/8/8/7Q w", sol:["h1a8"], turno:"w", txt:"Da8# apoyado por el rey blanco."},
+  {tipo:"Mate en 1", enunciado:"Juegan las blancas: mate en 1 aprovechando f7.",
+   fen:"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w", sol:["f3f7"], turno:"w",
+   txt:"Dxf7# (mate del pastor), la dama está defendida por el alfil de c4."},
+  {tipo:"Mejor jugada", enunciado:"Juegan las blancas: ¿cuál es la mejor jugada?",
+   fen:"rnb1kbnr/pppp1ppp/8/6q1/8/5N2/PPPPPPPP/RNBQKB1R w", sol:["f3g5"], turno:"w",
+   txt:"Cxg5 gana la dama negra, que está indefensa."},
+  {tipo:"Mejor jugada", enunciado:"Juegan las blancas: gana material con una jugada.",
+   fen:"6k1/5ppp/8/8/8/8/5PPP/3q2KR w", sol:["h1h8"], turno:"w", txt:"Th8+... no."},
+  {tipo:"Apertura", enunciado:"Apertura Italiana: juega la tercera jugada de las blancas.",
+   fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1c4"], turno:"w",
+   txt:"3.Ac4 — Apertura Italiana (Giuoco Piano)."},
+  {tipo:"Apertura", enunciado:"Apertura Española (Ruy López): juega la tercera jugada blanca.",
+   fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1b5"], turno:"w",
+   txt:"3.Ab5 — Apertura Española."},
+  {tipo:"Apertura", enunciado:"Defensa Siciliana: juega la respuesta negra a 1.e4.",
+   fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b", sol:["c7c5"], turno:"b",
+   txt:"1...c5 — Defensa Siciliana."},
+  {tipo:"Apertura", enunciado:"Gambito de Dama: juega la segunda jugada blanca.",
+   fen:"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w", sol:["c2c4"], turno:"w",
+   txt:"2.c4 — Gambito de Dama."},
+].filter(p=>p.sol[0]!=="h1h8");
+
+const GLIFO={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+function fenAMatriz(fen){
+  const filas=fen.split(" ")[0].split("/");
+  return filas.map(f=>{
+    const r=[];
+    for(const c of f){ if(/\d/.test(c)) for(let k=0;k<+c;k++) r.push(""); else r.push(c); }
+    return r;
+  });
+}
+function preguntarTablero(cat){
+  const j=J(), niv=nivelDef(), p=PUZZLES[Math.floor(Math.random()*PUZZLES.length)];
+  const quien=document.getElementById("mQuien");
+  quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
+  quien.style.color=j.hex;
+  document.getElementById("mCat").textContent=`${cat.nombre} · TABLERO — ${p.tipo}`;
+  document.getElementById("mCat").style.color=cat.hex;
+  document.getElementById("mPreg").textContent=p.enunciado;
+  document.getElementById("mFin").textContent="Haz el movimiento en el tablero (pulsa la pieza y su casilla destino).";
+  document.getElementById("mDiag").hidden=true;
+
+  const ops=document.getElementById("mOps"); ops.innerHTML="";
+  const info=document.createElement("p"); info.className="tabinfo";
+  info.textContent = p.turno==="w" ? "Mueven las blancas" : "Mueven las negras";
+  ops.appendChild(info);
+  const board=document.createElement("div"); board.className="board";
+  const M=fenAMatriz(p.fen);
+  const q={opciones:[p.txt],correcta:0,pregunta:p.enunciado};
+  let sel=null, hecho=false;
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const casilla="abcdefgh"[c]+(8-r);
+    const d=document.createElement("div");
+    d.className=((r+c)%2? "os":"cl")+(M[r][c]? (M[r][c]===M[r][c].toUpperCase()?" bla":" neg"):"");
+    d.textContent=GLIFO[M[r][c]]||"";
+    d.dataset.sq=casilla;
+    d.onclick=()=>{
+      if(hecho) return;
+      if(!sel){
+        const pieza=M[r][c];
+        if(!pieza) return;
+        const esBlanca=pieza===pieza.toUpperCase();
+        if((p.turno==="w")!==esBlanca) return;
+        sel=casilla;
+        [...board.children].forEach(x=>x.classList.remove("sel"));
+        d.classList.add("sel");
+        return;
+      }
+      if(sel===casilla){ sel=null; d.classList.remove("sel"); return; }
+      const jugada=sel+casilla;
+      hecho=true;
+      const bien=p.sol.includes(jugada);
+      document.getElementById("mFin").textContent=(bien?"✅ ":"❌ ")+p.txt;
+      responder(null,bien,cat,q);
+    };
+    board.appendChild(d);
+  }
+  ops.appendChild(board);
+  document.getElementById("modal").classList.add("on");
+  arrancarCrono(niv.seg, ()=>{ if(!hecho){ hecho=true; responder(null,false,cat,q,true); } });
+}
+
 function preguntar(){
-  const j=J(), cat=catActual(), q=siguientePregunta(cat), niv=nivelDef();
+  const j=J(), cat=catActual(), niv0=nivelDef();
+  if(cat.id==="problemas" && PUZZLES.length && Math.random()<0.5){ preguntarTablero(cat); return; }
+  const q=siguientePregunta(cat), niv=niv0;
   const modal=document.getElementById("modal");
   const quien=document.getElementById("mQuien");
   quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
