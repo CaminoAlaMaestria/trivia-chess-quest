@@ -105,8 +105,11 @@
 
 <div id="modalIni" class="on"><div class="carta">
   <h2>Camino a la Maestría</h2>
-  <p class="sub">Elige jugadores y nivel. Gana quien consiga <b>los 6 quesitos</b> antes que nadie
-  y se lleva el <b>trofeo de pieza</b> del nivel a la vitrina. Cada nivel tiene su tiempo por pregunta.</p>
+  <p class="sub">Elige jugadores y nivel. Consigue <b>los 6 quesitos</b> (en las casillas sede o
+  acertando <b>3 preguntas seguidas</b>, que dan el quesito del color de la casilla). Después vuelve a la
+  <b>casilla de salida</b> del peón, sube por el <b>radio central</b> hasta el centro y acierta la
+  <b>pregunta final al azar</b> para ganar el <b>trofeo de pieza</b> del nivel. Cada nivel tiene su tiempo por pregunta.</p>
+
   <div class="fila" id="filaJug"></div>
   <div class="fila" id="filaNivel"></div>
   <p class="sub" id="infoNivel"></p>
@@ -194,8 +197,10 @@ const PASOS_RADIO = 5;      // casillas de cada radio (decorativas)
 
 function nuevoJugador(i){
   return { i, nombre:FICHAS[i].nombre, hex:FICHAS[i].hex, pos:0,
-    quesitos:new Set(), aciertos:0, intentos:0 };
+    quesitos:new Set(), aciertos:0, intentos:0,
+    racha:0, fase:"anillo", paso:0, catFinal:null };
 }
+
 function J(){ return S.jugadores[S.turno]; }
 
 function catDeCasilla(i){
@@ -288,11 +293,16 @@ function dibujarTablero(){
   colocarPeones();
 }
 
+function posPeon(j){
+  if(j.fase==="centro") return [CX,CY];
+  if(j.fase==="radio") return j.paso<=0 ? centroAnillo(0) : centroRadio(0,j.paso);
+  return centroAnillo(j.pos);
+}
 function colocarPeones(){
   S.jugadores.forEach(j=>{
-    const [x,y]=centroAnillo(j.pos);
+    const [x,y]=posPeon(j);
     // separar peones que comparten casilla
-    const comp=S.jugadores.filter(o=>o.pos===j.pos);
+    const comp=S.jugadores.filter(o=>o.fase===j.fase && (j.fase==="anillo"? o.pos===j.pos : o.paso===j.paso));
     const k=comp.indexOf(j), off=(k-(comp.length-1)/2)*20;
     const p=document.getElementById("peon"+j.i);
     if(!p) return;
@@ -300,6 +310,7 @@ function colocarPeones(){
     p.style.transition="transform .25s ease";
   });
 }
+
 
 /* ====================== SONIDO ====================== */
 let ac;
@@ -331,15 +342,39 @@ function tirar(){
 
 async function mover(n){
   const j=J();
+  // Fase final: subir por el radio central hacia el centro
+  if(j.fase==="radio"){
+    for(let k=0;k<n;k++){
+      if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=CATS[Math.floor(Math.random()*6)]; colocarPeones(); bip(1200,140); break; }
+      j.paso++;
+      colocarPeones(); bip(560,50);
+      await new Promise(r=>setTimeout(r,180));
+    }
+    if(j.fase==="centro") aviso(`${j.nombre} llega al CENTRO: ¡pregunta final al azar!`);
+    preguntar(); return;
+  }
+  const meta = j.quesitos.size>=6;
   for(let k=0;k<n;k++){
     j.pos=(j.pos+1)%ANILLO;
     colocarPeones(); bip(520,50);
     await new Promise(r=>setTimeout(r,180));
+    if(meta && j.pos===0) break;   // se detiene en la salida
+  }
+  if(meta && j.pos===0){
+    j.fase="radio"; j.paso=0;
+    aviso(`${j.nombre} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.`);
+    S.esperando=false; pintarHUD(); return;
   }
   preguntar();
 }
 
-function catActual(){ return catDeCasilla(J().pos); }
+function catActual(){
+  const j=J();
+  if(j.fase==="centro") return j.catFinal || CATS[0];
+  if(j.fase==="radio") return CATS[j.paso%6];
+  return catDeCasilla(j.pos);
+}
+
 
 function siguientePregunta(cat){
   // escalera de niveles: intenta el nivel elegido y luego niveles cercanos
@@ -388,8 +423,12 @@ function preguntar(){
   quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
   quien.style.color=j.hex;
   const yaTiene = j.quesitos.has(cat.id);
-  document.getElementById("mCat").textContent =
-    cat.nombre + (esSede(j.pos) ? (yaTiene ? " · SEDE (quesito ya conseguido)" : " · SEDE (¡quesito!)") : "");
+  const sede = j.fase==="anillo" && esSede(j.pos);
+  const etiqueta = j.fase==="centro" ? " · CENTRO (pregunta final)"
+    : sede ? (yaTiene ? " · SEDE (quesito ya conseguido)" : " · SEDE (¡quesito!)")
+    : (j.racha>=2 && !yaTiene) ? " · ¡3ª seguida = quesito!" : "";
+  document.getElementById("mCat").textContent = cat.nombre + etiqueta;
+
   document.getElementById("mCat").style.color=cat.hex;
   document.getElementById("mPreg").textContent=q.pregunta;
   document.getElementById("mFin").textContent="";
@@ -418,17 +457,30 @@ function responder(btn,bien,cat,q,porTiempo){
   [...ops.children].forEach(b=>b.disabled=true);
   const j=J();
   j.intentos++;
-  let repite=false;
+  let repite=false, final=false;
   if(bien){
-    btn.classList.add("ok"); j.aciertos++; bip(880,150);
-    if(esSede(j.pos)) { j.quesitos.add(cat.id); bip(1100,220); }
+    if(btn) btn.classList.add("ok");
+    j.aciertos++; bip(880,150);
+    j.racha=(j.racha||0)+1;
     repite=true;
-    document.getElementById("mFin").textContent = esSede(j.pos)
-      ? `¡Quesito de ${cat.nombre}! ${j.nombre} tira otra vez (${j.quesitos.size}/6).`
-      : `¡Correcto! ${j.nombre} tira otra vez.`;
+    const sede = j.fase==="anillo" && esSede(j.pos);
+    let msg;
+    if(j.fase==="centro"){
+      final=true; msg=`¡Pregunta final acertada! ${j.nombre} gana la partida 🏆`;
+    } else if(sede && !j.quesitos.has(cat.id)){
+      j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
+      msg=`¡Quesito de ${cat.nombre}! ${j.nombre} tira otra vez (${j.quesitos.size}/6).`;
+    } else if(j.racha>=3 && !j.quesitos.has(cat.id)){
+      j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
+      msg=`¡3 aciertos seguidos! Quesito de ${cat.nombre} (${j.quesitos.size}/6). Tira otra vez.`;
+    } else {
+      msg=`¡Correcto! ${j.nombre} tira otra vez.`+(j.racha>0?` (racha ${j.racha})`:"");
+    }
+    document.getElementById("mFin").textContent=msg;
   } else {
     if(btn) btn.classList.add("no");
     bip(180,260);
+    j.racha=0;
     const okBtn=[...ops.children].find(b=>b.textContent===q.opciones[q.correcta]);
     if(okBtn) okBtn.classList.add("ok");
     const cab = porTiempo ? "⏱ ¡Tiempo agotado! " : "Fallo. ";
@@ -439,11 +491,16 @@ function responder(btn,bien,cat,q,porTiempo){
   pintarHUD();
   setTimeout(()=>{
     document.getElementById("modal").classList.remove("on");
-    if(j.quesitos.size===6){ ganar(j); return; }
+    if(final){ ganar(j); return; }
     if(!repite && S.numJug>1) S.turno=(S.turno+1)%S.numJug;
     S.esperando=false;
     pintarHUD();
-    aviso(`Turno de ${J().nombre}. Pulsa la ruleta.`);
+    const t=J();
+    if(t.fase==="anillo" && t.quesitos.size>=6)
+      aviso(`Turno de ${t.nombre}: ya tiene los 6 quesitos, avanza hasta la casilla de SALIDA y sube al centro.`);
+    else if(t.fase==="radio")
+      aviso(`Turno de ${t.nombre}: sube por el medio hacia el centro (${t.paso}/${PASOS_RADIO}).`);
+    else aviso(`Turno de ${t.nombre}. Pulsa la ruleta.`);
   }, bien?900:1700);
 }
 
@@ -454,7 +511,7 @@ function ganar(j){
   const seg=Math.round((Date.now()-S.inicio)/1000);
   const mm=String(Math.floor(seg/60)).padStart(2,"0"), ss=String(seg%60).padStart(2,"0");
   darTrofeo(niv.id);
-  aviso(`🏆 ¡${j.nombre} gana los 6 quesitos en ${mm}:${ss}! Trofeo ${niv.pieza} ${niv.trofeo} (${niv.nombre}) añadido a la vitrina.`);
+  aviso(`🏆 ¡${j.nombre} llega al centro y acierta la pregunta final en ${mm}:${ss}! Trofeo ${niv.pieza} ${niv.trofeo} (${niv.nombre}) añadido a la vitrina.`);
   bip(990,200); setTimeout(()=>bip(1320,300),220);
   pintarHUD();
   document.getElementById("modalVitrina").classList.add("on");
@@ -464,10 +521,13 @@ function aviso(t){ document.getElementById("aviso").textContent=t; }
 function pintarHUD(){
   const j=J();
   if(!j) return;
-  const cat=catDeCasilla(j.pos), niv=nivelDef();
+  const cat=catActual(), niv=nivelDef();
+
   document.getElementById("estado").innerHTML =
     `Casilla: <b>${cat.nombre}</b> · ${j.nombre}: <b>${j.aciertos}/${j.intentos}</b> aciertos · `+
-    `Nivel: <b>${niv.nombre}</b> (${niv.seg}s) · Trofeo: <b>${niv.pieza} ${niv.trofeo}</b>`;
+    `Racha: <b>${j.racha||0}/3</b> · Nivel: <b>${niv.nombre}</b> (${niv.seg}s) · Trofeo: <b>${niv.pieza} ${niv.trofeo}</b>`+
+    (j.fase!=="anillo" ? ` · <b>CAMINO AL CENTRO ${j.paso}/${PASOS_RADIO}</b>` : (j.quesitos.size>=6 ? " · <b>¡Ve a la SALIDA!</b>" : ""));
+
   const box=document.getElementById("jugadores"); box.innerHTML="";
   S.jugadores.forEach(p=>{
     const d=document.createElement("div");
