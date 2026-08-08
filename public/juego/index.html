@@ -459,8 +459,6 @@ const PUZZLES = [
   {tipo:"Mejor jugada", enunciado:"Juegan las blancas: ¿cuál es la mejor jugada?",
    fen:"rnb1kbnr/pppp1ppp/8/6q1/8/5N2/PPPPPPPP/RNBQKB1R w", sol:["f3g5"], turno:"w",
    txt:"Cxg5 gana la dama negra, que está indefensa."},
-  {tipo:"Mejor jugada", enunciado:"Juegan las blancas: gana material con una jugada.",
-   fen:"6k1/5ppp/8/8/8/8/5PPP/3q2KR w", sol:["h1h8"], turno:"w", txt:"Th8+... no."},
   {tipo:"Apertura", enunciado:"Apertura Italiana: juega la tercera jugada de las blancas.",
    fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1c4"], turno:"w",
    txt:"3.Ac4 — Apertura Italiana (Giuoco Piano)."},
@@ -473,7 +471,7 @@ const PUZZLES = [
   {tipo:"Apertura", enunciado:"Gambito de Dama: juega la segunda jugada blanca.",
    fen:"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w", sol:["c2c4"], turno:"w",
    txt:"2.c4 — Gambito de Dama."},
-].filter(p=>p.sol[0]!=="h1h8");
+];
 
 const GLIFO={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 function fenAMatriz(fen){
@@ -681,6 +679,30 @@ document.getElementById("btnNivel").onclick=()=>{
 function actualizarBtnNivel(){
   document.getElementById("btnNivel").textContent="Nivel: "+nivelDef().nombre;
 }
+const FONDOS=[
+  {id:"ninguno",  nombre:"Sin fondo", icono:"🎨"},
+  {id:"casa",     nombre:"En casa",   icono:"🏠"},
+  {id:"camping",  nombre:"Camping",   icono:"🏕️"},
+  {id:"playa",    nombre:"Playa",     icono:"🏖️"},
+];
+const FKEY="trivialAjedrez.fondo.v1";
+let fondoIdx=0;
+function aplicarFondo(){
+  const f=FONDOS[fondoIdx];
+  const w=document.getElementById("tableroWrap");
+  w.className=""; w.classList.add("fondo-"+f.id);
+  document.getElementById("btnFondo").textContent=`${f.icono} ${f.nombre}`;
+  try{ localStorage.setItem(FKEY,f.id); }catch(e){}
+}
+function cargarFondo(){
+  let id="ninguno";
+  try{ id=localStorage.getItem(FKEY)||"ninguno"; }catch(e){}
+  const k=FONDOS.findIndex(f=>f.id===id); fondoIdx=k<0?0:k; aplicarFondo();
+}
+document.getElementById("btnFondo").onclick=()=>{
+  fondoIdx=(fondoIdx+1)%FONDOS.length; aplicarFondo();
+  aviso(`Fondo: ${FONDOS[fondoIdx].nombre}.`);
+};
 document.getElementById("btnLeyenda").onclick=()=>{
   const l=document.getElementById("leyenda");
   l.style.display = l.style.display==="none" ? "block":"none";
@@ -745,7 +767,7 @@ function pintarLeyenda(){
 
 /* ====================== CARGA ====================== */
 async function init(){
-  cargarVitrina(); pintarVitrina();
+  cargarVitrina(); pintarVitrina(); cargarFondo();
   pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
   S.jugadores=[nuevoJugador(0)];
   dibujarTablero();
