@@ -361,36 +361,35 @@ function bip(f=440,ms=110){
 function tirar(){
   if(S.esperando || S.terminada || !S.jugadores.length) return;
   S.esperando=true;
-  const n=1+Math.floor(Math.random()*6);
-  const giro=720+ (n-1)*60 + 30;
+  const s=Math.floor(Math.random()*6);              // sector/color de la ruleta
+  const cat=CATS[s];
+  const giro=720 - (s*60+30);                       // deja el color bajo la flecha
   const gr=document.getElementById("ruletaGiro");
   gr.style.transition="transform 1s cubic-bezier(.2,.8,.2,1)";
   gr.style.transformOrigin=`${CX}px ${CY}px`;
   gr.style.transform=`rotate(${giro}deg)`;
   bip(660,90);
-  aviso(`${J().nombre} · Ruleta: ${n}. Avanzando…`);
-  setTimeout(()=>{ gr.style.transition="none"; gr.style.transform="none"; mover(n); },1000);
+  aviso(`${J().nombre} · Ruleta: ${cat.nombre}. Avanzando a ese color…`);
+  setTimeout(()=>{ mover(cat); },1000);
 }
 
-async function mover(n){
+async function mover(cat){
   const j=J();
-  // Fase final: subir por el radio central hacia el centro
+  // Fase final: subir por el radio central hacia el centro (1 casilla por tirada)
   if(j.fase==="radio"){
-    for(let k=0;k<n;k++){
-      if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=CATS[Math.floor(Math.random()*6)]; colocarPeones(); bip(1200,140); break; }
-      j.paso++;
-      colocarPeones(); bip(560,50);
-      await new Promise(r=>setTimeout(r,180));
-    }
-    if(j.fase==="centro") aviso(`${j.nombre} llega al CENTRO: ¡pregunta final al azar!`);
+    if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); }
+    else { j.paso++; colocarPeones(); bip(560,50); await new Promise(r=>setTimeout(r,220));
+      if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); } }
+    if(j.fase==="centro") aviso(`${j.nombre} llega al CENTRO: ¡pregunta final!`);
     preguntar(); return;
   }
   const meta = j.quesitos.size>=6;
-  for(let k=0;k<n;k++){
+  for(let k=0;k<ANILLO;k++){
     j.pos=(j.pos+1)%ANILLO;
     colocarPeones(); bip(520,50);
-    await new Promise(r=>setTimeout(r,180));
-    if(meta && j.pos===0) break;   // se detiene en la salida
+    await new Promise(r=>setTimeout(r,150));
+    if(meta && j.pos===0) break;                       // se detiene en la salida
+    if(catDeCasilla(j.pos).id===cat.id) break;         // llega al color de la ruleta
   }
   if(meta && j.pos===0){
     j.fase="radio"; j.paso=0;
