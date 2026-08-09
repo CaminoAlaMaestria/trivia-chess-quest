@@ -35,6 +35,24 @@
   #tableroWrap.fondo-camping::before{background-image:url("fondos/camping.jpg")}
   #tableroWrap.fondo-playa::before{background-image:url("fondos/playa.jpg")}
 
+  /* ---- escena 3D: tablero de madera sobre la mesa/toalla ---- */
+  #escena{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;
+    justify-content:center;transform-style:preserve-3d;
+    transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+  #tableroWrap.d3 #escena{transform:perspective(1300px) rotateX(48deg) scale(.84) translateY(-3%)}
+  #tableroWrap.d3.plano #escena{transform:perspective(1300px) rotateX(0deg) scale(.96)}
+  #madera{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:min(94%,94vh);aspect-ratio:1;border-radius:14px;pointer-events:none;
+    background:
+      repeating-linear-gradient(92deg,#00000018 0 2px,#0000 2px 9px),
+      linear-gradient(150deg,#a9763f,#7c4f27 45%,#8f6132 70%,#633d1c);
+    box-shadow:
+      0 2px 0 #6b4423, 0 4px 0 #5d3a1e, 0 6px 0 #55341b, 0 8px 0 #4a2d17,
+      0 10px 0 #3f2613, 0 12px 0 #35200f, 0 14px 0 #2c1a0c,
+      0 22px 26px #00000088, 0 40px 60px #00000066,
+      inset 0 0 0 6px #d8a763, inset 0 0 30px #00000055}
+  #madera::after{content:"";position:absolute;inset:6px;border-radius:9px;
+    background:radial-gradient(ellipse at 30% 20%,#ffffff22,#0000 60%)}
   .leyenda{z-index:2}
   /* ---- tablero interactivo ---- */
   .board{display:grid;grid-template-columns:repeat(8,1fr);width:min(360px,84vw);margin:0 auto 8px;
@@ -105,8 +123,11 @@
     <button id="btnLeyenda">Leyenda</button>
     <span class="aviso" id="aviso">Pulsa la ruleta para tirar.</span>
   </header>
-  <div id="tableroWrap">
-    <svg id="tablero" viewBox="0 0 1000 1000" aria-label="Tablero Camino a la Maestría"></svg>
+  <div id="tableroWrap" class="d3">
+    <div id="escena">
+      <div id="madera"></div>
+      <svg id="tablero" viewBox="0 0 1000 1000" aria-label="Tablero Camino a la Maestría"></svg>
+    </div>
     <div class="leyenda" id="leyenda"></div>
   </div>
   <footer class="hud">
@@ -351,6 +372,7 @@ function bip(f=440,ms=110){
 function tirar(){
   if(S.esperando || S.terminada || !S.jugadores.length) return;
   S.esperando=true;
+  document.getElementById("tableroWrap").classList.add("plano");  // vista 2D sobre la mesa
   const s=Math.floor(Math.random()*6);              // sector/color de la ruleta
   const cat=CATS[s];
   const giro=720 - (s*60+30);                       // deja el color bajo la flecha
@@ -371,6 +393,7 @@ async function mover(cat){
     else { j.paso++; colocarPeones(); bip(560,50); await new Promise(r=>setTimeout(r,220));
       if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); } }
     if(j.fase==="centro") aviso(`${j.nombre} llega al CENTRO: ¡pregunta final!`);
+    document.getElementById("tableroWrap").classList.remove("plano");
     preguntar(); return;
   }
   const meta = j.quesitos.size>=6;
@@ -384,8 +407,9 @@ async function mover(cat){
   if(meta && j.pos===0){
     j.fase="radio"; j.paso=0;
     aviso(`${j.nombre} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.`);
-    S.esperando=false; pintarHUD(); return;
+    S.esperando=false; pintarHUD(); document.getElementById("tableroWrap").classList.remove("plano"); return;
   }
+  document.getElementById("tableroWrap").classList.remove("plano");
   preguntar();
 }
 
@@ -680,7 +704,7 @@ let fondoIdx=0;
 function aplicarFondo(){
   const f=FONDOS[fondoIdx];
   const w=document.getElementById("tableroWrap");
-  w.className=""; w.classList.add("fondo-"+f.id);
+  w.className="d3"; w.classList.add("fondo-"+f.id);
   document.getElementById("btnFondo").textContent=`${f.icono} ${f.nombre}`;
   try{ localStorage.setItem(FKEY,f.id); }catch(e){}
 }
