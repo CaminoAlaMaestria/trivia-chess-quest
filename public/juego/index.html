@@ -200,6 +200,8 @@ const FICHAS = [
   {nombre:"Jugador 2", hex:"#7ff0ac"},
   {nombre:"Jugador 3", hex:"#8ab4ff"},
   {nombre:"Jugador 4", hex:"#ff9ec2"},
+  {nombre:"Jugador 5", hex:"#c9a7ff"},
+  {nombre:"Jugador 6", hex:"#ffb27a"},
 ];
 let BANCO = [];
 const usadas = new Set();
@@ -742,7 +744,7 @@ document.getElementById("btnResetVitrina").onclick=()=>{
 
 function pintarSetup(){
   const fj=document.getElementById("filaJug"); fj.innerHTML="";
-  [1,2,3,4].forEach(n=>{
+  [1,2,3,4,5,6].forEach(n=>{
     const b=document.createElement("button");
     b.textContent = n===1 ? "1 jugador" : n+" jugadores";
     if(S.numJug===n) b.classList.add("sel");
