@@ -39,8 +39,8 @@
   #escena{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;
     justify-content:center;transform-style:preserve-3d;
     transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-  #tableroWrap.d3 #escena{transform:perspective(1300px) rotateX(48deg) scale(.84) translateY(-3%)}
-  #tableroWrap.d3.plano #escena{transform:perspective(1300px) rotateX(0deg) scale(.96)}
+  #tableroWrap.d3 #escena{transform:perspective(1150px) translateY(14%) rotateX(56deg) rotateZ(-1.5deg) scale(.8)}
+  #tableroWrap.d3.plano #escena{transform:perspective(1150px) translateY(14%) rotateX(0deg) scale(.9)}
   #madera{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
     width:min(94%,94vh);aspect-ratio:1;border-radius:14px;pointer-events:none;
     background:
@@ -241,7 +241,8 @@ const ANILLO = 42;          // 6 sectores x 7 casillas
 const PASOS_RADIO = 5;      // casillas de cada radio (decorativas)
 
 function nuevoJugador(i){
-  return { i, nombre:FICHAS[i].nombre, hex:FICHAS[i].hex, pos:0,
+  const sector = i % 6;
+  return { i, nombre:FICHAS[i].nombre, hex:CATS[sector].hex, sector, pos:sector*7,
     quesitos:new Set(), aciertos:0, intentos:0,
     racha:0, fase:"anillo", paso:0, catFinal:null };
 }
@@ -340,7 +341,7 @@ function dibujarTablero(){
 
 function posPeon(j){
   if(j.fase==="centro") return [CX,CY];
-  if(j.fase==="radio") return j.paso<=0 ? centroAnillo(0) : centroRadio(0,j.paso);
+  if(j.fase==="radio") return j.paso<=0 ? centroAnillo(j.sector*7) : centroRadio(j.sector,j.paso);
   return centroAnillo(j.pos);
 }
 function colocarPeones(){
@@ -403,10 +404,10 @@ async function mover(cat){
     j.pos=(j.pos+1)%ANILLO;
     colocarPeones(); bip(520,50);
     await new Promise(r=>setTimeout(r,150));
-    if(meta && j.pos===0) break;                       // se detiene en la salida
+    if(meta && j.pos===j.sector*7) break;                       // se detiene en la salida
     if(catDeCasilla(j.pos).id===cat.id) break;         // llega al color de la ruleta
   }
-  if(meta && j.pos===0){
+  if(meta && j.pos===j.sector*7){
     j.fase="radio"; j.paso=0;
     aviso(`${j.nombre} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.`);
     S.esperando=false; pintarHUD(); document.getElementById("tableroWrap").classList.remove("plano"); return;
