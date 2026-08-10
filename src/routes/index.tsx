@@ -43,7 +43,7 @@ function Index() {
         </h1>
         <p className="mt-3 max-w-2xl text-[#f4ead8]/80">
           Tablero circular con ruleta, 6 quesitos por categoría y casillas sede. Juega de
-          1 a 4 jugadores: consigue los 6 quesitos (en las sedes o acertando 3 preguntas
+          1 a 6 jugadores: consigue los 6 quesitos (en las sedes o acertando 3 preguntas
           seguidas, que dan el quesito del color de la casilla), vuelve a la casilla de
           salida del peón, sube por el radio central hasta el centro y acierta la pregunta
           final al azar para ganar. 6 niveles con tiempo por pregunta —Iniciación 60s (peón

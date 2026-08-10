@@ -26,7 +26,7 @@ trivial-ajedrez/
 
 ## Reglas del juego
 
-0. Elige **1–4 jugadores** al empezar (o con "Nueva partida").
+0. Elige **1–6 jugadores** al empezar (o con "Nueva partida").
 1. Pulsa **GO** (la ruleta central) para tirar 1–6.
 2. El peón avanza por el anillo exterior casilla a casilla.
 3. Al caer en una casilla se plantea una pregunta de su categoría.
