@@ -53,6 +53,18 @@
       inset 0 0 0 6px #d8a763, inset 0 0 30px #00000055}
   #madera::after{content:"";position:absolute;inset:6px;border-radius:9px;
     background:radial-gradient(ellipse at 30% 20%,#ffffff22,#0000 60%)}
+  /* ---- fondos apaisados (pantalla completa / horizontal) ---- */
+  @media (min-aspect-ratio: 1/1){
+    #tableroWrap.fondo-casa::before{background-image:url("fondos/casa-w.jpg")}
+    #tableroWrap.fondo-camping::before{background-image:url("fondos/camping-w.jpg")}
+    #tableroWrap.fondo-playa::before{background-image:url("fondos/playa-w.jpg")}
+    #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(19%) rotateX(52deg) rotateZ(-1deg) scale(.52)}
+    #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(17%) rotateX(0deg) scale(.6)}
+  }
+  @media (min-aspect-ratio: 1/1) and (max-height:700px){
+    #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(17%) rotateX(52deg) rotateZ(-1deg) scale(.46)}
+    #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(15%) rotateX(0deg) scale(.52)}
+  }
   .leyenda{z-index:2}
   /* ---- tablero interactivo ---- */
   .board{display:grid;grid-template-columns:repeat(8,1fr);width:min(360px,84vw);margin:0 auto 8px;
