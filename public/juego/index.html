@@ -809,9 +809,13 @@ async function init(){
 function ajustarEscena(){
   const w=document.getElementById("tableroWrap"), e=document.getElementById("escena");
   if(!w||!e) return;
-  const lado=Math.max(120,Math.min(w.clientWidth,w.clientHeight)-8);
+  const W=w.clientWidth, H=w.clientHeight;
+  const apaisado = W/H >= 1;
+  /* el tablero debe caber sobre la mesa/toalla: mucho más pequeño que el área visible */
+  const lado = Math.max(120, Math.min(W*(apaisado?0.40:0.62), H*(apaisado?0.46:0.34)));
   e.style.width=lado+"px"; e.style.height=lado+"px";
 }
+
 window.addEventListener("resize",ajustarEscena);
 window.addEventListener("orientationchange",()=>setTimeout(ajustarEscena,150));
 ajustarEscena();
