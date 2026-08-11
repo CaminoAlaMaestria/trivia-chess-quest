@@ -39,8 +39,9 @@
   #escena{position:relative;z-index:1;display:flex;align-items:center;
     justify-content:center;transform-style:preserve-3d;flex:none;
     transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-  #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(6%) rotateX(52deg) rotateZ(-1.5deg) scale(.9)}
-  #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(2%) rotateX(0deg) scale(.96)}
+  #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(18%) rotateX(52deg) rotateZ(-1.5deg)}
+  #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(14%) rotateX(0deg)}
+
   #madera{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
     width:100%;height:100%;border-radius:14px;pointer-events:none;
     background:
@@ -809,9 +810,13 @@ async function init(){
 function ajustarEscena(){
   const w=document.getElementById("tableroWrap"), e=document.getElementById("escena");
   if(!w||!e) return;
-  const lado=Math.max(120,Math.min(w.clientWidth,w.clientHeight)-8);
+  const W=w.clientWidth, H=w.clientHeight;
+  const apaisado = W/H >= 1;
+  /* el tablero debe caber sobre la mesa/toalla: mucho más pequeño que el área visible */
+  const lado = Math.max(120, Math.min(W*(apaisado?0.40:0.62), H*(apaisado?0.46:0.34)));
   e.style.width=lado+"px"; e.style.height=lado+"px";
 }
+
 window.addEventListener("resize",ajustarEscena);
 window.addEventListener("orientationchange",()=>setTimeout(ajustarEscena,150));
 ajustarEscena();
