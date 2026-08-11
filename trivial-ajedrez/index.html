@@ -36,13 +36,13 @@
   #tableroWrap.fondo-playa::before{background-image:url("fondos/playa.jpg")}
 
   /* ---- escena 3D: tablero de madera sobre la mesa/toalla ---- */
-  #escena{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;
-    justify-content:center;transform-style:preserve-3d;
+  #escena{position:relative;z-index:1;display:flex;align-items:center;
+    justify-content:center;transform-style:preserve-3d;flex:none;
     transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-  #tableroWrap.d3 #escena{transform:perspective(1150px) translateY(14%) rotateX(56deg) rotateZ(-1.5deg) scale(.8)}
-  #tableroWrap.d3.plano #escena{transform:perspective(1150px) translateY(14%) rotateX(0deg) scale(.9)}
+  #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(6%) rotateX(52deg) rotateZ(-1.5deg) scale(.9)}
+  #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(2%) rotateX(0deg) scale(.96)}
   #madera{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-    width:min(94%,94vh);aspect-ratio:1;border-radius:14px;pointer-events:none;
+    width:100%;height:100%;border-radius:14px;pointer-events:none;
     background:
       repeating-linear-gradient(92deg,#00000018 0 2px,#0000 2px 9px),
       linear-gradient(150deg,#a9763f,#7c4f27 45%,#8f6132 70%,#633d1c);
@@ -58,13 +58,8 @@
     #tableroWrap.fondo-casa::before{background-image:url("fondos/casa-w.jpg")}
     #tableroWrap.fondo-camping::before{background-image:url("fondos/camping-w.jpg")}
     #tableroWrap.fondo-playa::before{background-image:url("fondos/playa-w.jpg")}
-    #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(19%) rotateX(52deg) rotateZ(-1deg) scale(.52)}
-    #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(17%) rotateX(0deg) scale(.6)}
   }
-  @media (min-aspect-ratio: 1/1) and (max-height:700px){
-    #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(17%) rotateX(52deg) rotateZ(-1deg) scale(.46)}
-    #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(15%) rotateX(0deg) scale(.52)}
-  }
+
   .leyenda{z-index:2}
   /* ---- tablero interactivo ---- */
   .board{display:grid;grid-template-columns:repeat(8,1fr);width:min(360px,84vw);margin:0 auto 8px;
@@ -782,7 +777,7 @@ function empezar(){
   S.jugadores=Array.from({length:S.numJug},(_,i)=>nuevoJugador(i));
   S.turno=0; S.esperando=false; S.terminada=false; S.inicio=Date.now();
   usadas.clear();
-  dibujarTablero(); pintarHUD();
+  dibujarTablero(); ajustarEscena(); pintarHUD();
   aviso(S.numJug>1
     ? `Turno de ${J().nombre} · ${nivelDef().nombre} (${nivelDef().seg}s). Gana quien consiga los 6 quesitos.`
     : `Un jugador · ${nivelDef().nombre} (${nivelDef().seg}s): consigue los 6 quesitos y gana el trofeo ${nivelDef().pieza} ${nivelDef().trofeo}.`);
@@ -799,7 +794,7 @@ async function init(){
   cargarVitrina(); pintarVitrina(); cargarFondo();
   pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
   S.jugadores=[nuevoJugador(0)];
-  dibujarTablero();
+  dibujarTablero(); ajustarEscena();
   try{
     const r=await fetch("data/preguntas.json",{cache:"no-store"});
     BANCO=(await r.json()).preguntas;
@@ -810,6 +805,16 @@ async function init(){
   S.jugadores=[];
   aviso(`Listo · ${BANCO.length} preguntas · 6 niveles. Elige jugadores y empieza.`);
 }
+/* ====================== AJUSTE DE TAMAÑO ====================== */
+function ajustarEscena(){
+  const w=document.getElementById("tableroWrap"), e=document.getElementById("escena");
+  if(!w||!e) return;
+  const lado=Math.max(120,Math.min(w.clientWidth,w.clientHeight)-8);
+  e.style.width=lado+"px"; e.style.height=lado+"px";
+}
+window.addEventListener("resize",ajustarEscena);
+window.addEventListener("orientationchange",()=>setTimeout(ajustarEscena,150));
+ajustarEscena();
 init();
 </script>
 </body>

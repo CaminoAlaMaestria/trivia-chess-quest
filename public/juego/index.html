@@ -777,7 +777,7 @@ function empezar(){
   S.jugadores=Array.from({length:S.numJug},(_,i)=>nuevoJugador(i));
   S.turno=0; S.esperando=false; S.terminada=false; S.inicio=Date.now();
   usadas.clear();
-  dibujarTablero(); pintarHUD();
+  dibujarTablero(); ajustarEscena(); pintarHUD();
   aviso(S.numJug>1
     ? `Turno de ${J().nombre} · ${nivelDef().nombre} (${nivelDef().seg}s). Gana quien consiga los 6 quesitos.`
     : `Un jugador · ${nivelDef().nombre} (${nivelDef().seg}s): consigue los 6 quesitos y gana el trofeo ${nivelDef().pieza} ${nivelDef().trofeo}.`);
@@ -794,7 +794,7 @@ async function init(){
   cargarVitrina(); pintarVitrina(); cargarFondo();
   pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
   S.jugadores=[nuevoJugador(0)];
-  dibujarTablero();
+  dibujarTablero(); ajustarEscena();
   try{
     const r=await fetch("data/preguntas.json",{cache:"no-store"});
     BANCO=(await r.json()).preguntas;
@@ -805,6 +805,16 @@ async function init(){
   S.jugadores=[];
   aviso(`Listo · ${BANCO.length} preguntas · 6 niveles. Elige jugadores y empieza.`);
 }
+/* ====================== AJUSTE DE TAMAÑO ====================== */
+function ajustarEscena(){
+  const w=document.getElementById("tableroWrap"), e=document.getElementById("escena");
+  if(!w||!e) return;
+  const lado=Math.max(120,Math.min(w.clientWidth,w.clientHeight)-8);
+  e.style.width=lado+"px"; e.style.height=lado+"px";
+}
+window.addEventListener("resize",ajustarEscena);
+window.addEventListener("orientationchange",()=>setTimeout(ajustarEscena,150));
+ajustarEscena();
 init();
 </script>
 </body>
