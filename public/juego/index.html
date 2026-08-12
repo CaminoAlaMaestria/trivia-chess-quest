@@ -988,7 +988,7 @@ function pintarSetup(){
   const fj=document.getElementById("filaJug"); fj.innerHTML="";
   [1,2,3,4,5,6].forEach(n=>{
     const b=document.createElement("button");
-    b.textContent = n===1 ? "1 jugador" : n+" jugadores";
+    b.textContent = n===1 ? t("onePlayer") : t("nPlayers", {n});
     if(S.numJug===n) b.classList.add("sel");
     b.onclick=()=>{ S.numJug=n; pintarSetup(); };
     fj.appendChild(b);
@@ -1003,8 +1003,7 @@ function pintarSetup(){
   });
   const nv=nivelDef();
   document.getElementById("infoNivel").innerHTML =
-    `<b>${nv.nombre}</b>: ${nv.desc} ${nv.seg} segundos por pregunta. `+
-    `Premio al ganar: trofeo <b>${nv.pieza} ${nv.trofeo}</b>.`;
+    t("levelInfo", {nivel: nv.nombre, desc: nv.desc, seg: nv.seg, pieza: nv.pieza, trofeo: nv.trofeo});
 }
 
 function empezar(){
@@ -1013,8 +1012,8 @@ function empezar(){
   usadas.clear();
   dibujarTablero(); ajustarEscena(); pintarHUD();
   aviso(S.numJug>1
-    ? `Turno de ${J().nombre} · ${nivelDef().nombre} (${nivelDef().seg}s). Gana quien consiga los 6 quesitos.`
-    : `Un jugador · ${nivelDef().nombre} (${nivelDef().seg}s): consigue los 6 quesitos y gana el trofeo ${nivelDef().pieza} ${nivelDef().trofeo}.`);
+    ? t("startMulti", {nombre: J().nombre, nivel: nivelDef().nombre, seg: nivelDef().seg})
+    : t("startSingle", {nivel: nivelDef().nombre, seg: nivelDef().seg, pieza: nivelDef().pieza, trofeo: nivelDef().trofeo}));
 }
 
 function pintarLeyenda(){
