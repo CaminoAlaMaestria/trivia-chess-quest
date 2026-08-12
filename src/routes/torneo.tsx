@@ -1,0 +1,653 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+
+import { useI18n } from "../lib/i18n";
+import { loadQuestions, pickQuestions, shuffle, type Question } from "../lib/questions";
+import {
+  buildParticipants,
+  finalScore,
+  pairRound,
+  roundRobin,
+  simulateBotScore,
+  simulateMatch,
+  sortStandings,
+  type Format,
+  type MatchResult,
+  type Participant,
+  type StandingRow,
+} from "../lib/tournament";
+import { createClub, listClubs, submitScore, type Club } from "../lib/clubs";
+
+export const Route = createFileRoute("/torneo")({
+  head: () => ({
+    meta: [
+      { title: "Modo torneo — Camino a la Maestría" },
+      {
+        name: "description",
+        content:
+          "Torneo de trivial de ajedrez contra bots adaptativos, en eliminatoria o liga, con clasificación online de clubes y escuelas.",
+      },
+      { property: "og:title", content: "Modo torneo — Camino a la Maestría" },
+      {
+        property: "og:description",
+        content:
+          "Juega un torneo de ajedrez por preguntas contra bots que se adaptan a tu nivel y envía tu marca a la clasificación de tu club.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: TournamentPage,
+});
+
+const Q_PER_MATCH = 5;
+
+type Phase = "setup" | "playing" | "roundResult" | "done";
+
+interface RoundSummary {
+  playerScore: number;
+  opponentScore: number;
+  opponent: Participant | null;
+  others: MatchResult[];
+  playerWon: boolean;
+}
+
+function TournamentPage() {
+  const { t, locale } = useI18n();
+
+  // setup state
+  const [playerName, setPlayerName] = useState("");
+  const [format, setFormat] = useState<Format>("bracket");
+  const [size, setSize] = useState(4);
+  const [online, setOnline] = useState(true);
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [clubId, setClubId] = useState("");
+  const [newClub, setNewClub] = useState({ name: "", city: "", country: "" });
+  const [creatingClub, setCreatingClub] = useState(false);
+  const [setupError, setSetupError] = useState("");
+
+  // tournament state
+  const [phase, setPhase] = useState<Phase>("setup");
+  const [bank, setBank] = useState<Question[]>([]);
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [alive, setAlive] = useState<Participant[]>([]);
+  const [schedule, setSchedule] = useState<[Participant, Participant][][]>([]);
+  const [roundIndex, setRoundIndex] = useState(0);
+  const [totalRounds, setTotalRounds] = useState(0);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [qIndex, setQIndex] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [roundCorrect, setRoundCorrect] = useState(0);
+  const [totalCorrect, setTotalCorrect] = useState(0);
+  const [totalAnswered, setTotalAnswered] = useState(0);
+  const [standings, setStandings] = useState<StandingRow[]>([]);
+  const [summary, setSummary] = useState<RoundSummary | null>(null);
+  const [eliminated, setEliminated] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  const playerAccuracy = totalAnswered > 0 ? totalCorrect / totalAnswered : 0.5;
+
+  useEffect(() => {
+    listClubs()
+      .then(setClubs)
+      .catch(() => setClubs([]));
+  }, []);
+
+  const options = useMemo(() => {
+    const q = questions[qIndex];
+    if (!q) return [];
+    return q.opciones.map((text, i) => ({ text, i }));
+  }, [questions, qIndex]);
+
+  function participantById(id: string) {
+    return participants.find((p) => p.id === id) ?? null;
+  }
+
+  async function handleStart() {
+    setSetupError("");
+    if (!playerName.trim()) {
+      setSetupError(t("tour.needName"));
+      return;
+    }
+    if (online && !clubId) {
+      setSetupError(t("tour.needClub"));
+      return;
+    }
+    let all = bank;
+    if (all.length === 0) {
+      try {
+        all = await loadQuestions();
+        setBank(all);
+      } catch {
+        setSetupError(t("lb.error"));
+        return;
+      }
+    }
+    const n = format === "liga" ? 4 : size;
+    const list = buildParticipants(playerName.trim(), n);
+    const rounds =
+      format === "bracket" ? Math.log2(n) : n - 1;
+    setParticipants(list);
+    setAlive(list);
+    setSchedule(format === "liga" ? roundRobin(list) : []);
+    setTotalRounds(rounds);
+    setRoundIndex(0);
+    setStandings(list.map((p) => ({ participant: p, points: 0, correct: 0 })));
+    setTotalCorrect(0);
+    setTotalAnswered(0);
+    setEliminated(false);
+    setSaveState("idle");
+    startRound(all, 0);
+  }
+
+  function startRound(all: Question[], index: number) {
+    setQuestions(pickQuestions(all, Q_PER_MATCH));
+    setQIndex(0);
+    setPicked(null);
+    setRoundCorrect(0);
+    setRoundIndex(index);
+    setPhase("playing");
+  }
+
+  function currentPairs(index: number): [Participant, Participant][] {
+    if (format === "liga") return schedule[index] ?? [];
+    return pairRound(alive);
+  }
+
+  function answer(optionIndex: number) {
+    if (picked !== null) return;
+    const q = questions[qIndex];
+    if (!q) return;
+    setPicked(optionIndex);
+    const ok = optionIndex === q.correcta;
+    if (ok) setRoundCorrect((c) => c + 1);
+    setTotalCorrect((c) => c + (ok ? 1 : 0));
+    setTotalAnswered((c) => c + 1);
+  }
+
+  function nextQuestion() {
+    if (qIndex + 1 < questions.length) {
+      setQIndex((i) => i + 1);
+      setPicked(null);
+      return;
+    }
+    finishRound();
+  }
+
+  function finishRound() {
+    const pairs = currentPairs(roundIndex);
+    const myPair = pairs.find(([a, b]) => a.id === "player" || b.id === "player");
+    const opponent = myPair
+      ? myPair[0].id === "player"
+        ? myPair[1]
+        : myPair[0]
+      : null;
+
+    let oppScore = 0;
+    let playerWon = false;
+    if (opponent) {
+      oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy);
+      if (format === "bracket") {
+        while (oppScore === roundCorrect) {
+          oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy);
+          if (oppScore === roundCorrect && Math.random() < 0.5) oppScore = Math.max(0, oppScore - 1);
+        }
+      }
+      playerWon = roundCorrect > oppScore;
+    }
+
+    const others = pairs
+      .filter(([a, b]) => a.id !== "player" && b.id !== "player")
+      .map(([a, b]) => simulateMatch(a, b, Q_PER_MATCH, playerAccuracy));
+
+    // update standings
+    const next = standings.map((row) => ({ ...row }));
+    const bump = (id: string, points: number, correct: number) => {
+      const row = next.find((r) => r.participant.id === id);
+      if (row) {
+        row.points += points;
+        row.correct += correct;
+      }
+    };
+    if (opponent) {
+      const drew = roundCorrect === oppScore;
+      bump("player", drew ? 1 : playerWon ? 3 : 0, roundCorrect);
+      bump(opponent.id, drew ? 1 : playerWon ? 0 : 3, oppScore);
+    }
+    for (const m of others) {
+      const drew = m.scoreA === m.scoreB;
+      bump(m.a.id, drew ? 1 : m.winnerId === m.a.id ? 3 : 0, m.scoreA);
+      bump(m.b.id, drew ? 1 : m.winnerId === m.b.id ? 3 : 0, m.scoreB);
+    }
+    setStandings(next);
+
+    if (format === "bracket") {
+      const winners: Participant[] = [];
+      if (opponent) winners.push(playerWon ? participantById("player")! : opponent);
+      for (const m of others) {
+        const w = m.winnerId === m.a.id ? m.a : m.b;
+        winners.push(w);
+      }
+      setAlive(winners);
+      if (opponent && !playerWon) setEliminated(true);
+    }
+
+    setSummary({
+      playerScore: roundCorrect,
+      opponentScore: oppScore,
+      opponent,
+      others,
+      playerWon,
+    });
+    setPhase("roundResult");
+  }
+
+  function continueAfterRound() {
+    const isLast = roundIndex + 1 >= totalRounds;
+    if (format === "bracket" && (eliminated || alive.length <= 1)) {
+      resolveRemaining();
+      return;
+    }
+    if (isLast) {
+      setPhase("done");
+      return;
+    }
+    startRound(bank, roundIndex + 1);
+  }
+
+  function resolveRemaining() {
+    // Auto-play the rest of the knockout with bots only.
+    let remaining = alive;
+    const next = standings.map((row) => ({ ...row }));
+    while (remaining.length > 1) {
+      const winners: Participant[] = [];
+      for (const [a, b] of pairRound(remaining)) {
+        const m = simulateMatch(a, b, Q_PER_MATCH, playerAccuracy);
+        const w = m.winnerId === m.a.id ? m.a : m.b;
+        const rowA = next.find((r) => r.participant.id === m.a.id);
+        const rowB = next.find((r) => r.participant.id === m.b.id);
+        if (rowA) {
+          rowA.points += m.winnerId === m.a.id ? 3 : 0;
+          rowA.correct += m.scoreA;
+        }
+        if (rowB) {
+          rowB.points += m.winnerId === m.b.id ? 3 : 0;
+          rowB.correct += m.scoreB;
+        }
+        winners.push(w);
+      }
+      remaining = winners;
+    }
+    setAlive(remaining);
+    setStandings(next);
+    setPhase("done");
+  }
+
+  const finalTable = sortStandings(standings);
+  const placement = finalTable.findIndex((r) => r.participant.id === "player") + 1;
+  const score = finalScore(totalCorrect, placement || finalTable.length, finalTable.length);
+  const champion = finalTable[0]?.participant.name ?? "—";
+
+  useEffect(() => {
+    if (phase !== "done" || !online || saveState !== "idle" || !clubId) return;
+    setSaveState("saving");
+    submitScore({
+      clubId,
+      playerName: playerName.trim(),
+      points: score,
+      mode: format === "bracket" ? "torneo_bracket" : "torneo_liga",
+      lang: locale,
+    })
+      .then(() => setSaveState("saved"))
+      .catch(() => setSaveState("error"));
+  }, [phase, online, saveState, clubId, playerName, score, format, locale]);
+
+  async function handleCreateClub() {
+    if (!newClub.name.trim()) return;
+    setCreatingClub(true);
+    try {
+      const club = await createClub(newClub);
+      setClubs((prev) => shuffle([...prev, club]).sort((a, b) => a.name.localeCompare(b.name)));
+      setClubId(club.id);
+      setNewClub({ name: "", city: "", country: "" });
+    } catch {
+      setSetupError(t("tour.saveError"));
+    } finally {
+      setCreatingClub(false);
+    }
+  }
+
+  function reset() {
+    setPhase("setup");
+    setSummary(null);
+    setSaveState("idle");
+  }
+
+  const q = questions[qIndex];
+
+  return (
+    <main className="min-h-screen bg-[#071b1d] text-[#f4ead8]">
+      <section className="mx-auto max-w-3xl px-5 py-10">
+        <nav className="flex flex-wrap gap-3 text-sm font-semibold">
+          <Link to="/" className="text-[#e0a63c] hover:underline">
+            {t("nav.home")}
+          </Link>
+          <Link to="/clasificacion" className="text-[#e0a63c] hover:underline">
+            {t("nav.leaderboard")}
+          </Link>
+        </nav>
+
+        <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl">{t("tour.title")}</h1>
+        <p className="mt-2 text-[#f4ead8]/75">{t("tour.desc")}</p>
+
+        {phase === "setup" && (
+          <div className="mt-6 space-y-5 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <Field label={t("tour.player")}>
+              <input
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                placeholder={t("tour.playerPh")}
+                className="w-full rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2"
+              />
+            </Field>
+
+            <Field label={t("tour.format")}>
+              <div className="flex flex-wrap gap-2">
+                <Toggle active={format === "bracket"} onClick={() => setFormat("bracket")}>
+                  {t("tour.bracket")}
+                </Toggle>
+                <Toggle active={format === "liga"} onClick={() => setFormat("liga")}>
+                  {t("tour.liga")}
+                </Toggle>
+              </div>
+            </Field>
+
+            {format === "bracket" && (
+              <Field label={t("tour.size")}>
+                <div className="flex gap-2">
+                  {[4, 8].map((n) => (
+                    <Toggle key={n} active={size === n} onClick={() => setSize(n)}>
+                      {n}
+                    </Toggle>
+                  ))}
+                </div>
+              </Field>
+            )}
+
+            <Field label={t("tour.mode")}>
+              <div className="flex flex-wrap gap-2">
+                <Toggle active={online} onClick={() => setOnline(true)}>
+                  {t("tour.online")}
+                </Toggle>
+                <Toggle active={!online} onClick={() => setOnline(false)}>
+                  {t("tour.offline")}
+                </Toggle>
+              </div>
+            </Field>
+
+            {online && (
+              <Field label={t("tour.club")}>
+                <select
+                  value={clubId}
+                  onChange={(e) => setClubId(e.target.value)}
+                  className="w-full rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2"
+                >
+                  <option value="">{t("tour.selectClub")}</option>
+                  {clubs.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                      {c.city ? ` — ${c.city}` : ""}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="mt-3 rounded-xl border border-[#f4ead8]/15 p-3">
+                  <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
+                    {t("tour.newClub")}
+                  </p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                    <input
+                      value={newClub.name}
+                      onChange={(e) => setNewClub({ ...newClub, name: e.target.value })}
+                      placeholder={t("tour.clubName")}
+                      className="rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2"
+                    />
+                    <input
+                      value={newClub.city}
+                      onChange={(e) => setNewClub({ ...newClub, city: e.target.value })}
+                      placeholder={t("tour.clubCity")}
+                      className="rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2"
+                    />
+                    <input
+                      value={newClub.country}
+                      onChange={(e) => setNewClub({ ...newClub, country: e.target.value })}
+                      placeholder={t("tour.clubCountry")}
+                      className="rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2"
+                    />
+                  </div>
+                  <button
+                    onClick={handleCreateClub}
+                    disabled={creatingClub || !newClub.name.trim()}
+                    className="mt-2 rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
+                  >
+                    {t("tour.createClub")}
+                  </button>
+                </div>
+              </Field>
+            )}
+
+            {setupError && <p className="text-sm text-red-300">{setupError}</p>}
+
+            <button
+              onClick={handleStart}
+              className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+            >
+              {t("tour.start")}
+            </button>
+          </div>
+        )}
+
+        {phase === "playing" && q && (
+          <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
+              {t("tour.round", { n: String(roundIndex + 1), total: String(totalRounds) })} ·{" "}
+              {t("tour.question", {
+                n: String(qIndex + 1),
+                total: String(questions.length),
+              })}
+            </p>
+            <h2 className="mt-3 text-lg font-bold">{q.pregunta}</h2>
+            <div className="mt-4 grid gap-2">
+              {options.map((o) => {
+                const isCorrect = o.i === q.correcta;
+                const chosen = picked === o.i;
+                const state =
+                  picked === null
+                    ? "border-[#f4ead8]/25 bg-[#0d2c2f]"
+                    : isCorrect
+                      ? "border-emerald-400/60 bg-emerald-900/40"
+                      : chosen
+                        ? "border-red-400/60 bg-red-900/40"
+                        : "border-[#f4ead8]/15 bg-[#0d2c2f]/50 opacity-70";
+                return (
+                  <button
+                    key={o.i}
+                    onClick={() => answer(o.i)}
+                    className={`rounded-lg border px-3 py-2 text-left ${state}`}
+                  >
+                    {o.text}
+                  </button>
+                );
+              })}
+            </div>
+            {picked !== null && (
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <p className="text-sm">
+                  {picked === q.correcta
+                    ? t("tour.correct")
+                    : t("tour.wrong", { a: q.opciones[q.correcta] ?? "" })}
+                </p>
+                <button
+                  onClick={nextQuestion}
+                  className="rounded-lg bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-4 py-2 font-bold text-[#25150a]"
+                >
+                  {t("tour.next")}
+                </button>
+              </div>
+            )}
+            <p className="mt-4 text-xs text-[#f4ead8]/55">
+              {t("tour.botLevel", { n: String(Math.round(playerAccuracy * 100)) })}
+            </p>
+          </div>
+        )}
+
+        {phase === "roundResult" && summary && (
+          <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <h2 className="text-xl font-bold">{t("tour.roundResult")}</h2>
+            {summary.opponent && (
+              <>
+                <p className="mt-2">
+                  {t("tour.yourMatch", {
+                    a: playerName,
+                    b: summary.opponent.name,
+                  })}
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-[#e0a63c]">
+                  {summary.playerScore} — {summary.opponentScore}
+                </p>
+                <p className="mt-1 font-semibold">
+                  {summary.playerWon ? t("tour.youWin") : t("tour.youLose")}
+                </p>
+              </>
+            )}
+            {summary.others.length > 0 && (
+              <>
+                <p className="mt-4 text-xs uppercase tracking-wide text-[#e0a63c]">
+                  {t("tour.otherResults")}
+                </p>
+                <ul className="mt-1 space-y-1 text-sm">
+                  {summary.others.map((m, i) => (
+                    <li key={i}>
+                      {m.a.name} {m.scoreA} — {m.scoreB} {m.b.name}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {format === "bracket" && eliminated && (
+              <p className="mt-3 text-sm text-[#f4ead8]/75">{t("tour.eliminated")}</p>
+            )}
+            <button
+              onClick={continueAfterRound}
+              className="mt-5 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+            >
+              {t("tour.next")}
+            </button>
+          </div>
+        )}
+
+        {phase === "done" && (
+          <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <h2 className="text-xl font-bold">{t("tour.finished")}</h2>
+            <p className="mt-1 text-[#e0a63c] font-semibold">
+              {t("tour.champion", { name: champion })}
+            </p>
+            <p className="mt-3 text-lg font-extrabold">
+              {t("tour.yourScore", { n: String(score) })}
+            </p>
+            <p className="text-sm">
+              {t("tour.correctAnswers", {
+                n: String(totalCorrect),
+                total: String(totalAnswered),
+              })}
+            </p>
+            <p className="text-sm">
+              {t("tour.placement", {
+                n: String(placement || finalTable.length),
+                total: String(finalTable.length),
+              })}
+            </p>
+
+            <div className="mt-5">
+              <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
+                {t("tour.standings")}
+              </p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {finalTable.map((row, i) => (
+                  <li
+                    key={row.participant.id}
+                    className={row.participant.id === "player" ? "font-bold text-[#e0a63c]" : ""}
+                  >
+                    {i + 1}. {row.participant.name} — {row.points} {t("tour.pts")} ·{" "}
+                    {row.correct}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {online && (
+              <p className="mt-4 text-sm">
+                {saveState === "saving" && t("tour.saving")}
+                {saveState === "saved" &&
+                  t("tour.saved", {
+                    club: clubs.find((c) => c.id === clubId)?.name ?? "",
+                  })}
+                {saveState === "error" && (
+                  <span className="text-red-300">{t("tour.saveError")}</span>
+                )}
+              </p>
+            )}
+
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                onClick={reset}
+                className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+              >
+                {t("tour.playAgain")}
+              </button>
+              <Link
+                to="/clasificacion"
+                className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
+              >
+                {t("nav.leaderboard")}
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="text-xs uppercase tracking-wide text-[#e0a63c]">{label}</span>
+      <div className="mt-1">{children}</div>
+    </label>
+  );
+}
+
+function Toggle({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-lg border px-3 py-2 text-sm font-semibold ${
+        active
+          ? "border-[#e0a63c] bg-[#e0a63c] text-[#25150a]"
+          : "border-[#f4ead8]/25 bg-[#0d2c2f] text-[#f4ead8]"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
