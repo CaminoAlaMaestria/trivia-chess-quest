@@ -598,7 +598,7 @@ function tirar(){
   gr.style.transformOrigin=`${CX}px ${CY}px`;
   gr.style.transform=`rotate(${giro}deg)`;
   bip(660,90);
-  aviso(`${J().nombre} · Ruleta: ${cat.nombre}. Avanzando a ese color…`);
+  aviso(t("spinResult", {nombre: J().nombre, cat: cat.nombre}));
   setTimeout(()=>{ mover(cat); },1000);
 }
 
@@ -609,7 +609,7 @@ async function mover(cat){
     if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); }
     else { j.paso++; colocarPeones(); bip(560,50); await new Promise(r=>setTimeout(r,220));
       if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); } }
-    if(j.fase==="centro") aviso(`${j.nombre} llega al CENTRO: ¡pregunta final!`);
+    if(j.fase==="centro") aviso(t("centerArrived", {nombre: j.nombre}));
     document.getElementById("tableroWrap").classList.remove("plano");
     preguntar(); return;
   }
@@ -623,7 +623,7 @@ async function mover(cat){
   }
   if(meta && j.pos===j.sector*7){
     j.fase="radio"; j.paso=0;
-    aviso(`${j.nombre} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.`);
+    aviso(t("startClimb", {nombre: j.nombre}));
     S.esperando=false; pintarHUD(); document.getElementById("tableroWrap").classList.remove("plano"); return;
   }
   document.getElementById("tableroWrap").classList.remove("plano");
