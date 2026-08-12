@@ -957,6 +957,31 @@ document.getElementById("btnResetVitrina").onclick=()=>{
   VITRINA={}; guardarVitrina(); pintarVitrina();
 };
 
+document.getElementById("btnLang").onclick=()=>{
+  const next = LANG==="es" ? "en" : "es";
+  setLang(next);
+  location.reload();
+};
+
+function aplicarIdiomaUI(){
+  document.title = t("title") + " — " + t("subtitle");
+  document.getElementById("btnLang").textContent = "🌐 " + LANG.toUpperCase();
+  document.getElementById("btnNueva").textContent = t("newGame");
+  document.getElementById("btnVitrina").textContent = t("trophyCase");
+  document.getElementById("btnFondo").textContent = tb(FONDOS[fondoIdx].id).icon + " " + tb(FONDOS[fondoIdx].id).name;
+  document.getElementById("btnLeyenda").textContent = t("legend");
+  document.getElementById("aviso").textContent = t("spin");
+  document.getElementById("tablero").setAttribute("aria-label", t("boardLabel"));
+  document.querySelector("#modalIni h2").textContent = t("setupTitle");
+  document.querySelector("#modalIni .sub").innerHTML = t("setupDesc");
+  document.getElementById("btnEmpezar").textContent = t("startGame");
+  document.getElementById("btnVitrina2").textContent = t("viewTrophies");
+  document.querySelector("#modalVitrina h2").textContent = t("trophyRoom");
+  document.querySelector("#modalVitrina .sub").textContent = t("trophyDesc");
+  document.getElementById("btnCerrarVitrina").textContent = t("close");
+  document.getElementById("btnResetVitrina").textContent = t("emptyTrophies");
+}
+
 function pintarSetup(){
   const fj=document.getElementById("filaJug"); fj.innerHTML="";
   [1,2,3,4,5,6].forEach(n=>{
