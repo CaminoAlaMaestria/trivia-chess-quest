@@ -410,12 +410,12 @@ const nivelDef = () => NIVELES[nivelIdx(S.nivel)];
 const conDiagrama = () => nivelIdx(S.nivel) >= 4;   // avanzado y experto
 
 const FICHAS = [
-  {nombre:"Jugador 1", hex:"#f6d372"},
-  {nombre:"Jugador 2", hex:"#7ff0ac"},
-  {nombre:"Jugador 3", hex:"#8ab4ff"},
-  {nombre:"Jugador 4", hex:"#ff9ec2"},
-  {nombre:"Jugador 5", hex:"#c9a7ff"},
-  {nombre:"Jugador 6", hex:"#ffb27a"},
+  {nombre:t("player")+" 1", hex:"#f6d372"},
+  {nombre:t("player")+" 2", hex:"#7ff0ac"},
+  {nombre:t("player")+" 3", hex:"#8ab4ff"},
+  {nombre:t("player")+" 4", hex:"#ff9ec2"},
+  {nombre:t("player")+" 5", hex:"#c9a7ff"},
+  {nombre:t("player")+" 6", hex:"#ffb27a"},
 ];
 let BANCO = [];
 const usadas = new Set();
