@@ -14,7 +14,68 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      clubs: {
+        Row: {
+          city: string | null
+          country: string | null
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      scores: {
+        Row: {
+          club_id: string
+          created_at: string
+          id: string
+          lang: string
+          mode: string
+          player_name: string
+          points: number
+        }
+        Insert: {
+          club_id: string
+          created_at?: string
+          id?: string
+          lang?: string
+          mode?: string
+          player_name: string
+          points: number
+        }
+        Update: {
+          club_id?: string
+          created_at?: string
+          id?: string
+          lang?: string
+          mode?: string
+          player_name?: string
+          points?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scores_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
