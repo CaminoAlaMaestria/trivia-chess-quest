@@ -789,7 +789,7 @@ function preguntarTablero(cat){
 
 function preguntar(){
   const j=J(), cat=catActual(), niv0=nivelDef();
-  if(cat.id==="problemas" && PUZZLES.length && Math.random()<0.5){ preguntarTablero(cat); return; }
+  if(cat.id==="problemas" && PUZZLES_BASE.length && Math.random()<0.5){ preguntarTablero(cat); return; }
   const q=siguientePregunta(cat), niv=niv0;
   const modal=document.getElementById("modal");
   const quien=document.getElementById("mQuien");
