@@ -859,7 +859,7 @@ function ganar(j){
   const seg=Math.round((Date.now()-S.inicio)/1000);
   const mm=String(Math.floor(seg/60)).padStart(2,"0"), ss=String(seg%60).padStart(2,"0");
   darTrofeo(niv.id);
-  aviso(`🏆 ¡${j.nombre} llega al centro y acierta la pregunta final en ${mm}:${ss}! Trofeo ${niv.pieza} ${niv.trofeo} (${niv.nombre}) añadido a la vitrina.`);
+  aviso(t("won", {nombre: j.nombre, time: mm+":"+ss, pieza: niv.pieza, trofeo: niv.trofeo, nivel: niv.nombre}));
   bip(990,200); setTimeout(()=>bip(1320,300),220);
   pintarHUD();
   document.getElementById("modalVitrina").classList.add("on");
