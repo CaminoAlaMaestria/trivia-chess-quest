@@ -20,6 +20,10 @@ const LOCALES: Record<Locale, Record<string, string>> = { es, en };
 function getInitialLocale(): Locale {
   if (typeof window === "undefined") return "es";
   try {
+    const urlLang = new URLSearchParams(window.location.search).get("lang");
+    if (urlLang === "en" || urlLang === "es") return urlLang;
+  } catch {}
+  try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "en" || stored === "es") return stored;
   } catch {}
