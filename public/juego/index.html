@@ -716,17 +716,17 @@ function fenAMatriz(fen){
 function preguntarTablero(cat){
   const j=J(), niv=nivelDef(), p=PUZZLES[Math.floor(Math.random()*PUZZLES.length)];
   const quien=document.getElementById("mQuien");
-  quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
+  quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
   quien.style.color=j.hex;
-  document.getElementById("mCat").textContent=`${cat.nombre} · TABLERO — ${p.tipo}`;
+  document.getElementById("mCat").textContent=t("boardPuzzle", {cat: cat.nombre, tipo: p.tipo});
   document.getElementById("mCat").style.color=cat.hex;
   document.getElementById("mPreg").textContent=p.enunciado;
-  document.getElementById("mFin").textContent="Haz el movimiento en el tablero (pulsa la pieza y su casilla destino).";
+  document.getElementById("mFin").textContent=t("makeMove");
   document.getElementById("mDiag").hidden=true;
 
   const ops=document.getElementById("mOps"); ops.innerHTML="";
   const info=document.createElement("p"); info.className="tabinfo";
-  info.textContent = p.turno==="w" ? "Mueven las blancas" : "Mueven las negras";
+  info.textContent = p.turno==="w" ? t("whiteMove") : t("blackMove");
   ops.appendChild(info);
   const board=document.createElement("div"); board.className="board";
   const M=fenAMatriz(p.fen);
