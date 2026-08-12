@@ -816,15 +816,15 @@ function responder(btn,bien,cat,q,porTiempo){
     const sede = j.fase==="anillo" && esSede(j.pos);
     let msg;
     if(j.fase==="centro"){
-      final=true; msg=`¡Pregunta final acertada! ${j.nombre} gana la partida 🏆`;
+      final=true; msg=t("finalCorrect", {nombre: j.nombre});
     } else if(sede && !j.quesitos.has(cat.id)){
       j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
-      msg=`¡Quesito de ${cat.nombre}! ${j.nombre} tira otra vez (${j.quesitos.size}/6).`;
+      msg=t("wedgeWon", {cat: cat.nombre, nombre: j.nombre, n: j.quesitos.size});
     } else if(j.racha>=3 && !j.quesitos.has(cat.id)){
       j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
-      msg=`¡3 aciertos seguidos! Quesito de ${cat.nombre} (${j.quesitos.size}/6). Tira otra vez.`;
+      msg=t("streakWedgeWon", {cat: cat.nombre, n: j.quesitos.size});
     } else {
-      msg=`¡Correcto! ${j.nombre} tira otra vez.`+(j.racha>0?` (racha ${j.racha})`:"");
+      msg=t("correct", {nombre: j.nombre, racha: j.racha});
     }
     document.getElementById("mFin").textContent=msg;
   } else {
@@ -833,10 +833,8 @@ function responder(btn,bien,cat,q,porTiempo){
     j.racha=0;
     const okBtn=[...ops.children].find(b=>b.textContent===q.opciones[q.correcta]);
     if(okBtn) okBtn.classList.add("ok");
-    const cab = porTiempo ? "⏱ ¡Tiempo agotado! " : "Fallo. ";
-    document.getElementById("mFin").textContent = cab + (S.numJug>1
-      ? "Pasa el turno al siguiente jugador."
-      : "Vuelve a tirar.");
+    const cab = porTiempo ? t("timeUp") : t("wrong");
+    document.getElementById("mFin").textContent = cab + " " + (S.numJug>1 ? t("nextPlayer") : t("spinAgain"));
   }
   pintarHUD();
   setTimeout(()=>{
@@ -847,10 +845,10 @@ function responder(btn,bien,cat,q,porTiempo){
     pintarHUD();
     const t=J();
     if(t.fase==="anillo" && t.quesitos.size>=6)
-      aviso(`Turno de ${t.nombre}: ya tiene los 6 quesitos, avanza hasta la casilla de SALIDA y sube al centro.`);
+      aviso(t("turnGoToExit", {nombre: t.nombre}));
     else if(t.fase==="radio")
-      aviso(`Turno de ${t.nombre}: sube por el medio hacia el centro (${t.paso}/${PASOS_RADIO}).`);
-    else aviso(`Turno de ${t.nombre}. Pulsa la ruleta.`);
+      aviso(t("turnClimb", {nombre: t.nombre, paso: t.paso, total: PASOS_RADIO}));
+    else aviso(t("turnSpin", {nombre: t.nombre}));
   }, bien?900:1700);
 }
 
