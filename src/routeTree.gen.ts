@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ClasificacionRouteImport } from './routes/clasificacion'
+import { Route as TorneoRouteImport } from './routes/torneo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClasificacionRoute = ClasificacionRouteImport.update({
+  id: '/clasificacion',
+  path: '/clasificacion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TorneoRoute = TorneoRouteImport.update({
+  id: '/torneo',
+  path: '/torneo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/clasificacion': typeof ClasificacionRoute
+  '/torneo': typeof TorneoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/clasificacion': typeof ClasificacionRoute
+  '/torneo': typeof TorneoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/clasificacion': typeof ClasificacionRoute
+  '/torneo': typeof TorneoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/clasificacion' | '/torneo'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/clasificacion' | '/torneo'
+  id: '__root__' | '/' | '/clasificacion' | '/torneo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ClasificacionRoute: typeof ClasificacionRoute
+  TorneoRoute: typeof TorneoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clasificacion': {
+      id: '/clasificacion'
+      path: '/clasificacion'
+      fullPath: '/clasificacion'
+      preLoaderRoute: typeof ClasificacionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/torneo': {
+      id: '/torneo'
+      path: '/torneo'
+      fullPath: '/torneo'
+      preLoaderRoute: typeof TorneoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ClasificacionRoute: ClasificacionRoute,
+  TorneoRoute: TorneoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
