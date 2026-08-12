@@ -388,12 +388,12 @@ function tb(bgId) { return (I18N[LANG]?.backgrounds?.[bgId] || I18N.es.backgroun
 
 /* ====================== DATOS ====================== */
 const CATS = [
-  {id:"historia",   nombre:"Historia del ajedrez",  color:"var(--historia)",  hex:"#a855f7"},
-  {id:"actuales",   nombre:"Jugadores actuales",    color:"var(--actuales)",  hex:"#f97316"},
-  {id:"historicos", nombre:"Jugadores históricos",  color:"var(--historicos)",hex:"#3b82f6"},
-  {id:"reglas",     nombre:"Reglas del ajedrez",    color:"var(--reglas)",    hex:"#22c55e"},
-  {id:"teoria",     nombre:"Teoría de ajedrez",     color:"var(--teoria)",    hex:"#eab308"},
-  {id:"problemas",  nombre:"Problemas de ajedrez",  color:"var(--problemas)", hex:"#ef4444"},
+  {id:"historia",   nombre:tc("historia"),  color:"var(--historia)",  hex:"#a855f7"},
+  {id:"actuales",   nombre:tc("actuales"),  color:"var(--actuales)",  hex:"#f97316"},
+  {id:"historicos", nombre:tc("historicos"),color:"var(--historicos)",hex:"#3b82f6"},
+  {id:"reglas",     nombre:tc("reglas"),    color:"var(--reglas)",    hex:"#22c55e"},
+  {id:"teoria",     nombre:tc("teoria"),    color:"var(--teoria)",    hex:"#eab308"},
+  {id:"problemas",  nombre:tc("problemas"), color:"var(--problemas)", hex:"#ef4444"},
 ];
 /* niveles: dificultad creciente, tiempo por pregunta y trofeo (pieza) */
 const NIVELES = [
