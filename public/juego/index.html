@@ -691,30 +691,41 @@ function arrancarCrono(total, alAgotarse){
 }
 
 /* ---------- problemas con tablero interactivo ---------- */
-const PUZZLES = [
-  {tipo:"Mate en 1", enunciado:"Juegan las blancas: encuentra el mate en 1.",
-   fen:"6k1/5ppp/8/8/8/8/8/R6K w", sol:["a1a8"], turno:"w", txt:"Ra8# (mate del pasillo)."},
-  {tipo:"Mate en 1", enunciado:"Juegan las blancas: mate en 1 con la dama.",
-   fen:"6k1/8/6K1/8/8/8/8/7Q w", sol:["h1a8"], turno:"w", txt:"Da8# apoyado por el rey blanco."},
-  {tipo:"Mate en 1", enunciado:"Juegan las blancas: mate en 1 aprovechando f7.",
+const PUZZLES_BASE = [
+  {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: encuentra el mate en 1.",en:"White to move: find the mate in 1."},
+   fen:"6k1/5ppp/8/8/8/8/8/R6K w", sol:["a1a8"], turno:"w", txt:{es:"Ra8# (mate del pasillo).",en:"Ra8# (back-rank mate)."}},
+  {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: mate en 1 con la dama.",en:"White to move: mate in 1 with the queen."},
+   fen:"6k1/8/6K1/8/8/8/8/7Q w", sol:["h1a8"], turno:"w", txt:{es:"Da8# apoyado por el rey blanco.",en:"Qa8# supported by the white king."}},
+  {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: mate en 1 aprovechando f7.",en:"White to move: mate in 1 exploiting f7."},
    fen:"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w", sol:["f3f7"], turno:"w",
-   txt:"Dxf7# (mate del pastor), la dama está defendida por el alfil de c4."},
-  {tipo:"Mejor jugada", enunciado:"Juegan las blancas: ¿cuál es la mejor jugada?",
+   txt:{es:"Dxf7# (mate del pastor), la dama está defendida por el alfil de c4.",en:"Qxf7# (scholar's mate), the queen is protected by the bishop on c4."}},
+  {tipo:{es:"Mejor jugada",en:"Best move"}, enunciado:{es:"Juegan las blancas: ¿cuál es la mejor jugada?",en:"White to move: what is the best move?"},
    fen:"rnb1kbnr/pppp1ppp/8/6q1/8/5N2/PPPPPPPP/RNBQKB1R w", sol:["f3g5"], turno:"w",
-   txt:"Cxg5 gana la dama negra, que está indefensa."},
-  {tipo:"Apertura", enunciado:"Apertura Italiana: juega la tercera jugada de las blancas.",
-   fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1c4"], turno:"w",
-   txt:"3.Ac4 — Apertura Italiana (Giuoco Piano)."},
-  {tipo:"Apertura", enunciado:"Apertura Española (Ruy López): juega la tercera jugada blanca.",
-   fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1b5"], turno:"w",
-   txt:"3.Ab5 — Apertura Española."},
-  {tipo:"Apertura", enunciado:"Defensa Siciliana: juega la respuesta negra a 1.e4.",
+   txt:{es:"Cxg5 gana la dama negra, que está indefensa.",en:"Nxg5 wins the undefended black queen."}},
+  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Apertura Italiana: juega la tercera jugada de las blancas.",en:"Italian Opening: play White's third move."},
+   fen:"r1bqkb1r/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1c4"], turno:"w",
+   txt:{es:"3.Ac4 — Apertura Italiana (Giuoco Piano).",en:"3.Bc4 — Italian Opening (Giuoco Piano)."}},
+  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Apertura Española (Ruy López): juega la tercera jugada blanca.",en:"Ruy López (Spanish Opening): play White's third move."},
+   fen:"r1bqkb1r/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1b5"], turno:"w",
+   txt:{es:"3.Ab5 — Apertura Española.",en:"3.Bb5 — Ruy López."}},
+  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Defensa Siciliana: juega la respuesta negra a 1.e4.",en:"Sicilian Defense: play Black's reply to 1.e4."},
    fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b", sol:["c7c5"], turno:"b",
-   txt:"1...c5 — Defensa Siciliana."},
-  {tipo:"Apertura", enunciado:"Gambito de Dama: juega la segunda jugada blanca.",
+   txt:{es:"1...c5 — Defensa Siciliana.",en:"1...c5 — Sicilian Defense."}},
+  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Gambito de Dama: juega la segunda jugada blanca.",en:"Queen's Gambit: play White's second move."},
    fen:"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w", sol:["c2c4"], turno:"w",
-   txt:"2.c4 — Gambito de Dama."},
+   txt:{es:"2.c4 — Gambito de Dama.",en:"2.c4 — Queen's Gambit."}},
 ];
+function puzzle(p){
+  return {
+    tipo: p.tipo[LANG] || p.tipo.es,
+    enunciado: p.enunciado[LANG] || p.enunciado.es,
+    fen: p.fen,
+    sol: p.sol,
+    turno: p.turno,
+    txt: p.txt[LANG] || p.txt.es
+  };
+}
+function getPuzzles(){ return PUZZLES_BASE.map(puzzle); }
 
 const GLIFO={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 function fenAMatriz(fen){
