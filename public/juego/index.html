@@ -899,31 +899,32 @@ function pintarHUD(){
 
 /* ====================== UI ====================== */
 document.getElementById("btnSonido").onclick=e=>{
-  S.sonido=!S.sonido; e.target.textContent=S.sonido?"🔊 Sonido":"🔇 Silencio";
+  S.sonido=!S.sonido; e.target.textContent=S.sonido?t("soundOn"):t("soundOff");
 };
 document.getElementById("btnNivel").onclick=()=>{
   const k=(nivelIdx(S.nivel)+1)%NIVELES.length;
   S.nivel=NIVELES[k].id;
   actualizarBtnNivel(); pintarSetup(); pintarHUD();
-  aviso(`Nivel ${nivelDef().nombre}: ${nivelDef().seg}s por pregunta · trofeo ${nivelDef().pieza} ${nivelDef().trofeo}.`);
+  const n=nivelDef();
+  aviso(t("levelTime", {nivel: n.nombre, desc: n.desc, seg: n.seg}) + " " + t("prize") + ": " + n.pieza + " " + n.trofeo + ".");
 };
 function actualizarBtnNivel(){
-  document.getElementById("btnNivel").textContent="Nivel: "+nivelDef().nombre;
+  document.getElementById("btnNivel").textContent=t("level")+": "+nivelDef().nombre;
 }
 const FONDOS=[
-  {id:"ninguno",  nombre:"Sin fondo", icono:"🎨"},
-  {id:"casa",     nombre:"En casa",   icono:"🏠"},
-  {id:"camping",  nombre:"Camping",   icono:"🏕️"},
-  {id:"playa",    nombre:"Playa",     icono:"🏖️"},
+  {id:"ninguno"},
+  {id:"casa"},
+  {id:"camping"},
+  {id:"playa"},
 ];
 const FKEY="trivialAjedrez.fondo.v1";
 let fondoIdx=0;
 function aplicarFondo(){
-  const f=FONDOS[fondoIdx];
+  const f=tb(FONDOS[fondoIdx].id);
   const w=document.getElementById("tableroWrap");
-  w.className="d3"; w.classList.add("fondo-"+f.id);
-  document.getElementById("btnFondo").textContent=`${f.icono} ${f.nombre}`;
-  try{ localStorage.setItem(FKEY,f.id); }catch(e){}
+  w.className="d3"; w.classList.add("fondo-"+FONDOS[fondoIdx].id);
+  document.getElementById("btnFondo").textContent=f.icon+" "+f.name;
+  try{ localStorage.setItem(FKEY,FONDOS[fondoIdx].id); }catch(e){}
 }
 function cargarFondo(){
   let id="ninguno";
@@ -932,7 +933,7 @@ function cargarFondo(){
 }
 document.getElementById("btnFondo").onclick=()=>{
   fondoIdx=(fondoIdx+1)%FONDOS.length; aplicarFondo();
-  aviso(`Fondo: ${FONDOS[fondoIdx].nombre}.`);
+  aviso(tb(FONDOS[fondoIdx].id).name);
 };
 document.getElementById("btnLeyenda").onclick=()=>{
   const l=document.getElementById("leyenda");
