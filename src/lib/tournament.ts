@@ -92,3 +92,24 @@ export function finalScore(correct: number, placement: number, total: number): n
   const placementBonus = Math.max(0, total - placement) * 25;
   return correct * 10 + placementBonus;
 }
+
+/** Circle-method round robin schedule. */
+export function roundRobin(list: Participant[]): [Participant, Participant][][] {
+  const players = list.slice();
+  if (players.length % 2 !== 0) return [];
+  const n = players.length;
+  const rounds: [Participant, Participant][][] = [];
+  const fixed = players[0]!;
+  let rest = players.slice(1);
+  for (let r = 0; r < n - 1; r++) {
+    const round: [Participant, Participant][] = [[fixed, rest[0]!]];
+    for (let i = 1; i < rest.length - i + 1; i++) {
+      const a = rest[i];
+      const b = rest[rest.length - i];
+      if (a && b && a.id !== b.id) round.push([a, b]);
+    }
+    rounds.push(round);
+    rest = [rest[rest.length - 1]!, ...rest.slice(0, rest.length - 1)];
+  }
+  return rounds;
+}
