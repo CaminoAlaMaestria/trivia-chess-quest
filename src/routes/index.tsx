@@ -76,7 +76,20 @@ function Index() {
           >
             {t("fullscreen")}
           </a>
+          <Link
+            to="/torneo"
+            className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
+          >
+            {t("nav.tournament")}
+          </Link>
+          <Link
+            to="/clasificacion"
+            className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
+          >
+            {t("nav.leaderboard")}
+          </Link>
         </div>
+
 
         <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           {cats.map((c) => (
