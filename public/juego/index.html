@@ -872,9 +872,12 @@ function pintarHUD(){
   const cat=catActual(), niv=nivelDef();
 
   document.getElementById("estado").innerHTML =
-    `Casilla: <b>${cat.nombre}</b> · ${j.nombre}: <b>${j.aciertos}/${j.intentos}</b> aciertos · `+
-    `Racha: <b>${j.racha||0}/3</b> · Nivel: <b>${niv.nombre}</b> (${niv.seg}s) · Trofeo: <b>${niv.pieza} ${niv.trofeo}</b>`+
-    (j.fase!=="anillo" ? ` · <b>CAMINO AL CENTRO ${j.paso}/${PASOS_RADIO}</b>` : (j.quesitos.size>=6 ? " · <b>¡Ve a la SALIDA!</b>" : ""));
+    t("hudSquare", {cat: cat.nombre}) + " · " +
+    t("hudScore", {nombre: j.nombre, aciertos: j.aciertos, intentos: j.intentos}) + " · " +
+    t("hudStreak", {racha: j.racha||0}) + " · " +
+    t("hudLevel", {nivel: niv.nombre, seg: niv.seg}) + " · " +
+    t("hudPrize", {pieza: niv.pieza, trofeo: niv.trofeo}) +
+    (j.fase!=="anillo" ? " · <b>" + t("hudCenterPath", {paso: j.paso, total: PASOS_RADIO}) + "</b>" : (j.quesitos.size>=6 ? " · <b>" + t("hudGoExit") + "</b>" : ""));
 
   const box=document.getElementById("jugadores"); box.innerHTML="";
   S.jugadores.forEach(p=>{
