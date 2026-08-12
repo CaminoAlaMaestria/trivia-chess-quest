@@ -440,7 +440,7 @@ function pintarVitrina(){
     const d=document.createElement("div");
     d.className="trofeo"+(cnt?" ganado":"");
     d.innerHTML=`<div class="pieza">${n.pieza}</div><div class="nm">${n.trofeo}</div>`+
-      `<div class="cnt">${n.nombre}${cnt?` · x${cnt}`:" · bloqueado"}</div>`;
+      `<div class="cnt">${n.nombre}${cnt?` · x${cnt}`:t("blocked")}</div>`;
     v.appendChild(d);
   });
 }
