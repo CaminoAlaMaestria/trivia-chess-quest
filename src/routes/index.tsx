@@ -21,9 +21,9 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "alternate", hrefLang: "es", href: "https://id-preview--78bcd4c3-6d5c-444f-b609-14f120d6d98b.lovable.app/" },
-      { rel: "alternate", hrefLang: "en", href: "https://id-preview--78bcd4c3-6d5c-444f-b609-14f120d6d98b.lovable.app/?lang=en" },
-      { rel: "alternate", hrefLang: "x-default", href: "https://id-preview--78bcd4c3-6d5c-444f-b609-14f120d6d98b.lovable.app/" },
+      { rel: "alternate", hrefLang: "es", href: "/" },
+      { rel: "alternate", hrefLang: "en", href: "/?lang=en" },
+      { rel: "alternate", hrefLang: "x-default", href: "/" },
     ],
   }),
   component: Index,
