@@ -398,12 +398,12 @@ const CATS = [
 ];
 /* niveles: dificultad creciente, tiempo por pregunta y trofeo (pieza) */
 const NIVELES = [
-  {id:"iniciacion", nombre:"Iniciación", seg:60, trofeo:"Peón",    pieza:"♟", desc:"Preguntas fáciles."},
-  {id:"basico1",    nombre:"Básico 1",   seg:50, trofeo:"Caballo", pieza:"♞", desc:"Preguntas sencillas."},
-  {id:"basico2",    nombre:"Básico 2",   seg:40, trofeo:"Alfil",   pieza:"♝", desc:"Preguntas algo más exigentes."},
-  {id:"medio",      nombre:"Medio",      seg:40, trofeo:"Torre",   pieza:"♜", desc:"Preguntas difíciles."},
-  {id:"avanzado",   nombre:"Avanzado",   seg:30, trofeo:"Dama",    pieza:"♛", desc:"Preguntas aún más difíciles y diagramas."},
-  {id:"experto",    nombre:"Experto",    seg:20, trofeo:"Rey",     pieza:"♚", desc:"Preguntas extremadamente difíciles y diagramas."},
+  {id:"iniciacion", nombre:tl("iniciacion").name, seg:60, trofeo:tl("iniciacion").trophy, pieza:tl("iniciacion").piece, desc:tl("iniciacion").desc},
+  {id:"basico1",    nombre:tl("basico1").name,    seg:50, trofeo:tl("basico1").trophy,    pieza:tl("basico1").piece,    desc:tl("basico1").desc},
+  {id:"basico2",    nombre:tl("basico2").name,    seg:40, trofeo:tl("basico2").trophy,    pieza:tl("basico2").piece,    desc:tl("basico2").desc},
+  {id:"medio",      nombre:tl("medio").name,      seg:40, trofeo:tl("medio").trophy,      pieza:tl("medio").piece,      desc:tl("medio").desc},
+  {id:"avanzado",   nombre:tl("avanzado").name,   seg:30, trofeo:tl("avanzado").trophy,   pieza:tl("avanzado").piece,   desc:tl("avanzado").desc},
+  {id:"experto",    nombre:tl("experto").name,    seg:20, trofeo:tl("experto").trophy,    pieza:tl("experto").piece,    desc:tl("experto").desc},
 ];
 const nivelIdx = id => Math.max(0, NIVELES.findIndex(n=>n.id===id));
 const nivelDef = () => NIVELES[nivelIdx(S.nivel)];
