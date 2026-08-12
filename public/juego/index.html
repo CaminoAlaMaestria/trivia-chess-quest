@@ -1018,7 +1018,7 @@ function empezar(){
 
 function pintarLeyenda(){
   const l=document.getElementById("leyenda");
-  l.innerHTML="<b>Leyenda (categorías)</b>"+CATS.map(c=>
+  l.innerHTML="<b>"+t("legendTitle")+"</b>"+CATS.map(c=>
     `<div><i style="background:${c.hex}"></i>${c.nombre}</div>`).join("");
 }
 
