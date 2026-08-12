@@ -1023,6 +1023,7 @@ function pintarLeyenda(){
 
 /* ====================== CARGA ====================== */
 async function init(){
+  aplicarIdiomaUI();
   cargarVitrina(); pintarVitrina(); cargarFondo();
   pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
   S.jugadores=[nuevoJugador(0)];
@@ -1033,9 +1034,9 @@ async function init(){
   }catch(e){
     try{ BANCO=(window.PREGUNTAS_EMBEBIDAS||{preguntas:[]}).preguntas; }catch(_){ BANCO=[]; }
   }
-  if(!BANCO.length){ aviso("No se pudo cargar el banco de preguntas."); return; }
+  if(!BANCO.length){ aviso(t("noQuestions")); return; }
   S.jugadores=[];
-  aviso(`Listo · ${BANCO.length} preguntas · 6 niveles. Elige jugadores y empieza.`);
+  aviso(t("ready", {n: BANCO.length}));
 }
 /* ====================== AJUSTE DE TAMAÑO ====================== */
 function ajustarEscena(){
