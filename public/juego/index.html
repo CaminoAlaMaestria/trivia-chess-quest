@@ -184,6 +184,208 @@
 </div></div>
 
 <script>
+/* ====================== I18N ====================== */
+const LANG_KEY = "trivialAjedrez.lang.v1";
+const I18N = {
+  es: {
+    title: "Camino a la Maestría",
+    subtitle: "Trivial de Ajedrez",
+    soundOn: "🔊 Sonido",
+    soundOff: "🔇 Silencio",
+    newGame: "Nueva partida",
+    level: "Nivel",
+    trophyCase: "🏆 Vitrina",
+    background: "🏕️ Fondo",
+    legend: "Leyenda",
+    spin: "Pulsa la ruleta para tirar.",
+    ready: "Listo · {{n}} preguntas · 6 niveles. Elige jugadores y empieza.",
+    noQuestions: "No se pudo cargar el banco de preguntas.",
+    state: "Casilla: <b>{{cat}}</b> · {{jug}}: <b>{{aciertos}}/{{intentos}}</b> aciertos · Racha: <b>{{racha}}/3</b> · Nivel: <b>{{nivel}}</b> ({{seg}}s) · Trofeo: <b>{{pieza}} {{trofeo}}</b>{{extra}}",
+    goToCenter: " · <b>¡Ve a la SALIDA!</b>",
+    onCenterPath: " · <b>CAMINO AL CENTRO {{paso}}/{{total}}</b>",
+    player: "Jugador",
+    blocked: " · bloqueado",
+    trophyRoom: "Vitrina de trofeos",
+    trophyDesc: "Gana una partida en cada nivel para conseguir su pieza de ajedrez.",
+    close: "Cerrar",
+    emptyTrophies: "Vaciar vitrina",
+    setupTitle: "Camino a la Maestría",
+    setupDesc: "Elige jugadores y nivel. Consigue <b>los 6 quesitos</b> (en las casillas sede o acertando <b>3 preguntas seguidas</b>, que dan el quesito del color de la casilla). Después vuelve a la <b>casilla de salida</b> del peón, sube por el <b>radio central</b> hasta el centro y acierta la <b>pregunta final al azar</b> para ganar el <b>trofeo de pieza</b> del nivel. Cada nivel tiene su tiempo por pregunta.",
+    startGame: "Empezar partida",
+    viewTrophies: "🏆 Ver vitrina",
+    onePlayer: "1 jugador",
+    manyPlayers: "{{n}} jugadores",
+    seconds: "segundos",
+    prize: "Premio al ganar",
+    levelTime: "{{nivel}}: {{desc}} {{seg}} segundos por pregunta.",
+    legendTitle: "Leyenda (categorías)",
+    turn: "Turno de {{nombre}} · {{quesitos}}/6 quesitos · {{nivel}} ({{seg}}s)",
+    finalQuestion: " · CENTRO (pregunta final)",
+    headquarters: " · SEDE (¡quesito!)",
+    headquartersOwned: " · SEDE (quesito ya conseguido)",
+    streakBonus: " · ¡3ª seguida = quesito!",
+    boardLabel: "Tablero Camino a la Maestría",
+    moveInstruction: "Haz el movimiento en el tablero (pulsa la pieza y su casilla destino).",
+    whitesMove: "Mueven las blancas",
+    blacksMove: "Mueven las negras",
+    correct: "¡Correcto!",
+    wrong: "Fallo.",
+    timeUp: "⏱ ¡Tiempo agotado! ",
+    nextPlayer: "Pasa el turno al siguiente jugador.",
+    spinAgain: "Vuelve a tirar.",
+    finalCorrect: "¡Pregunta final acertada! {{nombre}} gana la partida 🏆",
+    wedgeHeadquarters: "¡Quesito de {{cat}}! {{nombre}} tira otra vez ({{n}}/6).",
+    wedgeStreak: "¡3 aciertos seguidos! Quesito de {{cat}} ({{n}}/6). Tira otra vez.",
+    correctAgain: "¡Correcto! {{nombre}} tira otra vez.",
+    streakCount: " (racha {{n}})",
+    centerArrived: "{{nombre}} llega al CENTRO: ¡pregunta final!",
+    startClimb: "{{nombre}} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.",
+    turnGoToExit: "Turno de {{nombre}}: ya tiene los 6 quesitos, avanza hasta la casilla de SALIDA y sube al centro.",
+    turnClimb: "Turno de {{nombre}}: sube por el medio hacia el centro ({{paso}}/{{total}}).",
+    turnSpin: "Turno de {{nombre}}. Pulsa la ruleta.",
+    spinResult: "{{nombre}} · Ruleta: {{cat}}. Avanzando a ese color…",
+    winMessage: "🏆 ¡{{nombre}} llega al centro y acierta la pregunta final en {{mm}}:{{ss}}! Trofeo {{pieza}} {{trofeo}} ({{nivel}}) añadido a la vitrina.",
+    onePlayerStart: "Un jugador · {{nivel}} ({{seg}}s): consigue los 6 quesitos y gana el trofeo {{pieza}} {{trofeo}}.",
+    multiPlayerStart: "Turno de {{nombre}} · {{nivel}} ({{seg}}s). Gana quien consiga los 6 quesitos.",
+    categories: {
+      historia: "Historia del ajedrez",
+      historicos: "Jugadores históricos",
+      actuales: "Jugadores actuales",
+      reglas: "Reglas del ajedrez",
+      teoria: "Teoría de ajedrez",
+      problemas: "Problemas de ajedrez"
+    },
+    levels: {
+      iniciacion: { name: "Iniciación", desc: "Preguntas fáciles.", trophy: "Peón", piece: "♟" },
+      basico1: { name: "Básico 1", desc: "Preguntas sencillas.", trophy: "Caballo", piece: "♞" },
+      basico2: { name: "Básico 2", desc: "Preguntas algo más exigentes.", trophy: "Alfil", piece: "♝" },
+      medio: { name: "Medio", desc: "Preguntas difíciles.", trophy: "Torre", piece: "♜" },
+      avanzado: { name: "Avanzado", desc: "Preguntas aún más difíciles y diagramas.", trophy: "Dama", piece: "♛" },
+      experto: { name: "Experto", desc: "Preguntas extremadamente difíciles y diagramas.", trophy: "Rey", piece: "♚" }
+    },
+    backgrounds: {
+      ninguno: { name: "Sin fondo", icon: "🎨" },
+      casa: { name: "En casa", icon: "🏠" },
+      camping: { name: "Camping", icon: "🏕️" },
+      playa: { name: "Playa", icon: "🏖️" }
+    }
+  },
+  en: {
+    title: "Road to Mastery",
+    subtitle: "Chess Trivia",
+    soundOn: "🔊 Sound",
+    soundOff: "🔇 Mute",
+    newGame: "New game",
+    level: "Level",
+    trophyCase: "🏆 Trophies",
+    background: "🏕️ Background",
+    legend: "Legend",
+    spin: "Tap the spinner to roll.",
+    ready: "Ready · {{n}} questions · 6 levels. Choose players and start.",
+    noQuestions: "Could not load the question bank.",
+    state: "Square: <b>{{cat}}</b> · {{jug}}: <b>{{aciertos}}/{{intentos}}</b> correct · Streak: <b>{{racha}}/3</b> · Level: <b>{{nivel}}</b> ({{seg}}s) · Trophy: <b>{{pieza}} {{trofeo}}</b>{{extra}}",
+    goToCenter: " · <b>Go to the EXIT!</b>",
+    onCenterPath: " · <b>PATH TO CENTER {{paso}}/{{total}}</b>",
+    player: "Player",
+    blocked: " · locked",
+    trophyRoom: "Trophy case",
+    trophyDesc: "Win a game at each level to earn its chess piece.",
+    close: "Close",
+    emptyTrophies: "Empty case",
+    setupTitle: "Road to Mastery",
+    setupDesc: "Choose players and level. Collect <b>all 6 wedges</b> (at headquarters or by answering <b>3 questions in a row</b>, which awards the wedge of the square color). Then return to the <b>pawn's starting square</b>, climb the <b>central spoke</b> to the center, and answer the <b>random final question</b> to win the <b>piece trophy</b> for that level. Each level has its own time per question.",
+    startGame: "Start game",
+    viewTrophies: "🏆 View trophies",
+    onePlayer: "1 player",
+    manyPlayers: "{{n}} players",
+    seconds: "seconds",
+    prize: "Prize for winning",
+    levelTime: "{{nivel}}: {{desc}} {{seg}} seconds per question.",
+    legendTitle: "Legend (categories)",
+    turn: "{{nombre}}'s turn · {{quesitos}}/6 wedges · {{nivel}} ({{seg}}s)",
+    finalQuestion: " · CENTER (final question)",
+    headquarters: " · HQ (wedge!)",
+    headquartersOwned: " · HQ (wedge already earned)",
+    streakBonus: " · 3 in a row = wedge!",
+    boardLabel: "Road to Mastery board",
+    moveInstruction: "Make the move on the board (tap the piece and its destination square).",
+    whitesMove: "White to move",
+    blacksMove: "Black to move",
+    correct: "Correct!",
+    wrong: "Wrong.",
+    timeUp: "⏱ Time's up! ",
+    nextPlayer: "Pass the turn to the next player.",
+    spinAgain: "Roll again.",
+    finalCorrect: "Final question correct! {{nombre}} wins the game 🏆",
+    wedgeHeadquarters: "{{cat}} wedge! {{nombre}} rolls again ({{n}}/6).",
+    wedgeStreak: "3 in a row! {{cat}} wedge ({{n}}/6). Roll again.",
+    correctAgain: "Correct! {{nombre}} rolls again.",
+    streakCount: " (streak {{n}})",
+    centerArrived: "{{nombre}} reaches the CENTER: final question!",
+    startClimb: "{{nombre}} is at the EXIT square with all 6 wedges: roll to climb to the center.",
+    turnGoToExit: "{{nombre}}'s turn: already has all 6 wedges, advance to the EXIT square and climb to the center.",
+    turnClimb: "{{nombre}}'s turn: climb toward the center ({{paso}}/{{total}}).",
+    turnSpin: "{{nombre}}'s turn. Tap the spinner.",
+    spinResult: "{{nombre}} · Spinner: {{cat}}. Advancing to that color…",
+    winMessage: "🏆 {{nombre}} reaches the center and answers the final question in {{mm}}:{{ss}}! {{pieza}} {{trofeo}} ({{nivel}}) trophy added to the case.",
+    onePlayerStart: "1 player · {{nivel}} ({{seg}}s): collect all 6 wedges and win the {{pieza}} {{trofeo}} trophy.",
+    multiPlayerStart: "{{nombre}}'s turn · {{nivel}} ({{seg}}s). The first to collect all 6 wedges wins.",
+    categories: {
+      historia: "History of chess",
+      historicos: "Historic players",
+      actuales: "Current players",
+      reglas: "Rules of chess",
+      teoria: "Chess theory",
+      problemas: "Chess problems"
+    },
+    levels: {
+      iniciacion: { name: "Beginner", desc: "Easy questions.", trophy: "Pawn", piece: "♟" },
+      basico1: { name: "Basic 1", desc: "Simple questions.", trophy: "Knight", piece: "♞" },
+      basico2: { name: "Basic 2", desc: "Slightly harder questions.", trophy: "Bishop", piece: "♝" },
+      medio: { name: "Intermediate", desc: "Hard questions.", trophy: "Rook", piece: "♜" },
+      avanzado: { name: "Advanced", desc: "Even harder questions and diagrams.", trophy: "Queen", piece: "♛" },
+      experto: { name: "Expert", desc: "Extremely hard questions and diagrams.", trophy: "King", piece: "♚" }
+    },
+    backgrounds: {
+      ninguno: { name: "No background", icon: "🎨" },
+      casa: { name: "At home", icon: "🏠" },
+      camping: { name: "Camping", icon: "🏕️" },
+      playa: { name: "Beach", icon: "🏖️" }
+    }
+  }
+};
+
+let LANG = "es";
+function getLang() {
+  try {
+    const urlLang = new URLSearchParams(location.search).get("lang");
+    if (urlLang === "es" || urlLang === "en") return urlLang;
+  } catch (e) {}
+  try {
+    const stored = localStorage.getItem(LANG_KEY);
+    if (stored === "es" || stored === "en") return stored;
+  } catch (e) {}
+  const browser = (navigator.language || "es").slice(0, 2);
+  return browser === "en" ? "en" : "es";
+}
+function setLang(l) {
+  if (l !== "es" && l !== "en") return;
+  LANG = l;
+  document.documentElement.lang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+}
+function t(key, reps) {
+  const dict = I18N[LANG] || I18N.es;
+  let s = dict[key];
+  if (s === undefined) s = I18N.es[key] ?? key;
+  if (!reps) return s;
+  for (const [k, v] of Object.entries(reps)) s = s.replaceAll("{{" + k + "}}", v);
+  return s;
+}
+function tc(catId) { return (I18N[LANG]?.categories?.[catId] || I18N.es.categories[catId] || catId); }
+function tl(levelId) { return (I18N[LANG]?.levels?.[levelId] || I18N.es.levels[levelId]); }
+function tb(bgId) { return (I18N[LANG]?.backgrounds?.[bgId] || I18N.es.backgrounds[bgId]); }
+
 /* ====================== DATOS ====================== */
 const CATS = [
   {id:"historia",   nombre:"Historia del ajedrez",  color:"var(--historia)",  hex:"#a855f7"},
