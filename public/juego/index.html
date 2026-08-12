@@ -737,7 +737,7 @@ function fenAMatriz(fen){
   });
 }
 function preguntarTablero(cat){
-  const j=J(), niv=nivelDef(), p=PUZZLES[Math.floor(Math.random()*PUZZLES.length)];
+  const j=J(), niv=nivelDef(), p=getPuzzles()[Math.floor(Math.random()*PUZZLES_BASE.length)];
   const quien=document.getElementById("mQuien");
   quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
   quien.style.color=j.hex;
