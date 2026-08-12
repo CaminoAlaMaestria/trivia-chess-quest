@@ -834,7 +834,8 @@ function responder(btn,bien,cat,q,porTiempo){
       j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
       msg=t("streakWedgeWon", {cat: cat.nombre, n: j.quesitos.size});
     } else {
-      msg=t("correct", {nombre: j.nombre, racha: j.racha});
+      const rachaTxt = j.racha>0 ? t("streakCount", {n: j.racha}) : "";
+      msg=t("correct", {nombre: j.nombre, racha: rachaTxt});
     }
     document.getElementById("mFin").textContent=msg;
   } else {
