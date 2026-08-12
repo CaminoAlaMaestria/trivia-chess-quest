@@ -774,10 +774,10 @@ function preguntar(){
   quien.style.color=j.hex;
   const yaTiene = j.quesitos.has(cat.id);
   const sede = j.fase==="anillo" && esSede(j.pos);
-  const etiqueta = j.fase==="centro" ? " · CENTRO (pregunta final)"
-    : sede ? (yaTiene ? " · SEDE (quesito ya conseguido)" : " · SEDE (¡quesito!)")
-    : (j.racha>=2 && !yaTiene) ? " · ¡3ª seguida = quesito!" : "";
-  document.getElementById("mCat").textContent = cat.nombre + etiqueta;
+  const etiqueta = j.fase==="centro" ? t("centerFinal")
+    : sede ? (yaTiene ? t("sedeOwned") : t("sedeWedge"))
+    : (j.racha>=2 && !yaTiene) ? t("streakWedge") : "";
+  document.getElementById("mCat").textContent = cat.nombre + " · " + etiqueta;
 
   document.getElementById("mCat").style.color=cat.hex;
   document.getElementById("mPreg").textContent=q.pregunta;
