@@ -540,7 +540,7 @@ function dibujarTablero(){
 
   const tit=el("text",{x:CX,y:CY+R_OUT+2,"text-anchor":"middle","font-size":30,
     "font-weight":"800",fill:"#f4ead855","letter-spacing":"6"});
-  tit.textContent="CAMINO A LA MAESTRÍA"; svg.appendChild(tit);
+  tit.textContent=t("title").toUpperCase(); svg.appendChild(tit);
 
   // peones (uno por jugador)
   S.jugadores.forEach(j=>{
