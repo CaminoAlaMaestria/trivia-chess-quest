@@ -885,7 +885,7 @@ function pintarHUD(){
     d.className="jug"+(p.i===S.turno && !S.terminada ? " turno":"");
     const f=document.createElement("span"); f.className="ficha"; f.style.background=p.hex;
     d.appendChild(f);
-    const n=document.createElement("b"); n.textContent=`${p.nombre} ${p.quesitos.size}/6`;
+    const n=document.createElement("b"); n.textContent=t("playerWedges", {nombre: p.nombre, n: p.quesitos.size});
     d.appendChild(n);
     const qs=document.createElement("span"); qs.className="qs";
     CATS.forEach(c=>{
