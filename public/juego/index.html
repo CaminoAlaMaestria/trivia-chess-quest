@@ -385,6 +385,7 @@ function t(key, reps) {
 function tc(catId) { return (I18N[LANG]?.categories?.[catId] || I18N.es.categories[catId] || catId); }
 function tl(levelId) { return (I18N[LANG]?.levels?.[levelId] || I18N.es.levels[levelId]); }
 function tb(bgId) { return (I18N[LANG]?.backgrounds?.[bgId] || I18N.es.backgrounds[bgId]); }
+setLang(getLang());
 
 /* ====================== DATOS ====================== */
 const CATS = [
