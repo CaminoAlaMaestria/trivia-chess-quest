@@ -754,7 +754,7 @@ function preguntarTablero(cat){
       const jugada=sel+casilla;
       hecho=true;
       const bien=p.sol.includes(jugada);
-      document.getElementById("mFin").textContent=(bien?"✅ ":"❌ ")+p.txt;
+      document.getElementById("mFin").textContent=(bien?t("ok"):t("ko"))+" "+p.txt;
       responder(null,bien,cat,q);
     };
     board.appendChild(d);
@@ -770,7 +770,7 @@ function preguntar(){
   const q=siguientePregunta(cat), niv=niv0;
   const modal=document.getElementById("modal");
   const quien=document.getElementById("mQuien");
-  quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
+  quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
   quien.style.color=j.hex;
   const yaTiene = j.quesitos.has(cat.id);
   const sede = j.fase==="anillo" && esSede(j.pos);
