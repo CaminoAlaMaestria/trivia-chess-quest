@@ -621,10 +621,10 @@ function TournamentPage() {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block">
+    <div className="block">
       <span className="text-xs uppercase tracking-wide text-[#e0a63c]">{label}</span>
       <div className="mt-1">{children}</div>
-    </label>
+    </div>
   );
 }
 
