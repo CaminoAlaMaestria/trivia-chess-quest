@@ -131,6 +131,7 @@
     <button id="btnVitrina">🏆 Vitrina</button>
     <button id="btnFondo">🏕️ Fondo</button>
     <button id="btnLeyenda">Leyenda</button>
+    <button id="btnLang">🌐 ES</button>
     <span class="aviso" id="aviso">Pulsa la ruleta para tirar.</span>
   </header>
   <div id="tableroWrap" class="d3">
@@ -183,35 +184,250 @@
 </div></div>
 
 <script>
+/* ====================== I18N ====================== */
+const LANG_KEY = "trivialAjedrez.lang.v1";
+const I18N = {
+  es: {
+    title: "Camino a la Maestría",
+    subtitle: "Trivial de Ajedrez",
+    soundOn: "🔊 Sonido",
+    soundOff: "🔇 Silencio",
+    newGame: "Nueva partida",
+    level: "Nivel",
+    trophyCase: "🏆 Vitrina",
+    background: "🏕️ Fondo",
+    legend: "Leyenda",
+    spin: "Pulsa la ruleta para tirar.",
+    ready: "Listo · {{n}} preguntas · 6 niveles. Elige jugadores y empieza.",
+    noQuestions: "No se pudo cargar el banco de preguntas.",
+    blocked: " · bloqueado",
+    trophyRoom: "Vitrina de trofeos",
+    trophyDesc: "Gana una partida en cada nivel para conseguir su pieza de ajedrez.",
+    close: "Cerrar",
+    emptyTrophies: "Vaciar vitrina",
+    setupTitle: "Camino a la Maestría",
+    setupDesc: "Elige jugadores y nivel. Consigue <b>los 6 quesitos</b> (en las casillas sede o acertando <b>3 preguntas seguidas</b>, que dan el quesito del color de la casilla). Después vuelve a la <b>casilla de salida</b> del peón, sube por el <b>radio central</b> hasta el centro y acierta la <b>pregunta final al azar</b> para ganar el <b>trofeo de pieza</b> del nivel. Cada nivel tiene su tiempo por pregunta.",
+    startGame: "Empezar partida",
+    viewTrophies: "🏆 Ver vitrina",
+    onePlayer: "1 jugador",
+    nPlayers: "{{n}} jugadores",
+    prize: "Premio al ganar",
+    levelTime: "{{nivel}}: {{desc}} {{seg}}s por pregunta",
+    levelInfo: "<b>{{nivel}}</b>: {{desc}} {{seg}} segundos por pregunta. Premio al ganar: trofeo <b>{{pieza}} {{trofeo}}</b>.",
+    legendTitle: "Leyenda (categorías)",
+    turnStatus: "Turno de {{nombre}} · {{quesitos}}/6 quesitos · {{nivel}} ({{seg}}s)",
+    centerFinal: "CENTRO (pregunta final)",
+    sedeWedge: "SEDE (¡quesito!)",
+    sedeOwned: "SEDE (quesito ya conseguido)",
+    streakWedge: "¡3ª seguida = quesito!",
+    boardLabel: "Tablero Camino a la Maestría",
+    boardPuzzle: "{{cat}} · TABLERO — {{tipo}}",
+    makeMove: "Haz el movimiento en el tablero (pulsa la pieza y su casilla destino).",
+    whiteMove: "Mueven las blancas",
+    blackMove: "Mueven las negras",
+    ok: "✅",
+    ko: "❌",
+    correct: "¡Correcto! {{nombre}} tira otra vez.{{racha}}",
+    streakCount: " (racha {{n}})",
+    wrong: "Fallo.",
+    timeUp: "⏱ ¡Tiempo agotado!",
+    nextPlayer: "Pasa el turno al siguiente jugador.",
+    spinAgain: "Vuelve a tirar.",
+    finalCorrect: "¡Pregunta final acertada! {{nombre}} gana la partida 🏆",
+    wedgeWon: "¡Quesito de {{cat}}! {{nombre}} tira otra vez ({{n}}/6).",
+    streakWedgeWon: "¡3 aciertos seguidos! Quesito de {{cat}} ({{n}}/6). Tira otra vez.",
+    centerArrived: "{{nombre}} llega al CENTRO: ¡pregunta final!",
+    startClimb: "{{nombre}} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.",
+    turnGoToExit: "Turno de {{nombre}}: ya tiene los 6 quesitos, avanza hasta la casilla de SALIDA y sube al centro.",
+    turnClimb: "Turno de {{nombre}}: sube por el medio hacia el centro ({{paso}}/{{total}}).",
+    turnSpin: "Turno de {{nombre}}. Pulsa la ruleta.",
+    spinResult: "{{nombre}} · Ruleta: {{cat}}. Avanzando a ese color…",
+    won: "🏆 ¡{{nombre}} llega al centro y acierta la pregunta final en {{time}}! Trofeo {{pieza}} {{trofeo}} ({{nivel}}) añadido a la vitrina.",
+    startMulti: "Turno de {{nombre}} · {{nivel}} ({{seg}}s). Gana quien consiga los 6 quesitos.",
+    startSingle: "Un jugador · {{nivel}} ({{seg}}s): consigue los 6 quesitos y gana el trofeo {{pieza}} {{trofeo}}.",
+    playerWedges: "{{nombre}} {{n}}/6",
+    hudSquare: "Casilla: <b>{{cat}}</b>",
+    hudScore: "{{nombre}}: <b>{{aciertos}}/{{intentos}}</b> aciertos",
+    hudStreak: "Racha: <b>{{racha}}/3</b>",
+    hudLevel: "Nivel: <b>{{nivel}}</b> ({{seg}}s)",
+    hudPrize: "Trofeo: <b>{{pieza}} {{trofeo}}</b>",
+    hudCenterPath: "CAMINO AL CENTRO {{paso}}/{{total}}",
+    hudGoExit: "¡Ve a la SALIDA!",
+    categories: {
+      historia: "Historia del ajedrez",
+      historicos: "Jugadores históricos",
+      actuales: "Jugadores actuales",
+      reglas: "Reglas del ajedrez",
+      teoria: "Teoría de ajedrez",
+      problemas: "Problemas de ajedrez"
+    },
+    levels: {
+      iniciacion: { name: "Iniciación", desc: "Preguntas fáciles", trophy: "Peón", piece: "♟" },
+      basico1: { name: "Básico 1", desc: "Preguntas sencillas", trophy: "Caballo", piece: "♞" },
+      basico2: { name: "Básico 2", desc: "Preguntas algo más exigentes", trophy: "Alfil", piece: "♝" },
+      medio: { name: "Medio", desc: "Preguntas difíciles", trophy: "Torre", piece: "♜" },
+      avanzado: { name: "Avanzado", desc: "Preguntas aún más difíciles y diagramas", trophy: "Dama", piece: "♛" },
+      experto: { name: "Experto", desc: "Preguntas extremadamente difíciles y diagramas", trophy: "Rey", piece: "♚" }
+    },
+    backgrounds: {
+      ninguno: { name: "Sin fondo", icon: "🎨" },
+      casa: { name: "En casa", icon: "🏠" },
+      camping: { name: "Camping", icon: "🏕️" },
+      playa: { name: "Playa", icon: "🏖️" }
+    }
+  },
+  en: {
+    title: "Road to Mastery",
+    subtitle: "Chess Trivia",
+    soundOn: "🔊 Sound",
+    soundOff: "🔇 Mute",
+    newGame: "New game",
+    level: "Level",
+    trophyCase: "🏆 Trophies",
+    background: "🏕️ Background",
+    legend: "Legend",
+    spin: "Tap the spinner to roll.",
+    ready: "Ready · {{n}} questions · 6 levels. Choose players and start.",
+    noQuestions: "Could not load the question bank.",
+    blocked: " · locked",
+    trophyRoom: "Trophy case",
+    trophyDesc: "Win a game at each level to earn its chess piece.",
+    close: "Close",
+    emptyTrophies: "Empty case",
+    setupTitle: "Road to Mastery",
+    setupDesc: "Choose players and level. Collect <b>all 6 wedges</b> (at headquarters or by answering <b>3 questions in a row</b>, which awards the wedge of the square color). Then return to the <b>pawn's starting square</b>, climb the <b>central spoke</b> to the center, and answer the <b>random final question</b> to win the <b>piece trophy</b> for that level. Each level has its own time per question.",
+    startGame: "Start game",
+    viewTrophies: "🏆 View trophies",
+    onePlayer: "1 player",
+    nPlayers: "{{n}} players",
+    prize: "Prize for winning",
+    levelTime: "{{nivel}}: {{desc}} {{seg}}s per question",
+    levelInfo: "<b>{{nivel}}</b>: {{desc}} {{seg}} seconds per question. Prize for winning: trophy <b>{{pieza}} {{trofeo}}</b>.",
+    legendTitle: "Legend (categories)",
+    turnStatus: "{{nombre}}'s turn · {{quesitos}}/6 wedges · {{nivel}} ({{seg}}s)",
+    centerFinal: "CENTER (final question)",
+    sedeWedge: "HQ (wedge!)",
+    sedeOwned: "HQ (wedge already earned)",
+    streakWedge: "3 in a row = wedge!",
+    boardLabel: "Road to Mastery board",
+    boardPuzzle: "{{cat}} · BOARD — {{tipo}}",
+    makeMove: "Make the move on the board (tap the piece and its destination square).",
+    whiteMove: "White to move",
+    blackMove: "Black to move",
+    ok: "✅",
+    ko: "❌",
+    correct: "Correct! {{nombre}} rolls again.{{racha}}",
+    streakCount: " (streak {{n}})",
+    wrong: "Wrong.",
+    timeUp: "⏱ Time's up!",
+    nextPlayer: "Pass the turn to the next player.",
+    spinAgain: "Roll again.",
+    finalCorrect: "Final question correct! {{nombre}} wins the game 🏆",
+    wedgeWon: "{{cat}} wedge! {{nombre}} rolls again ({{n}}/6).",
+    streakWedgeWon: "3 in a row! {{cat}} wedge ({{n}}/6). Roll again.",
+    centerArrived: "{{nombre}} reaches the CENTER: final question!",
+    startClimb: "{{nombre}} is at the EXIT square with all 6 wedges: roll to climb to the center.",
+    turnGoToExit: "{{nombre}}'s turn: already has all 6 wedges, advance to the EXIT square and climb to the center.",
+    turnClimb: "{{nombre}}'s turn: climb toward the center ({{paso}}/{{total}}).",
+    turnSpin: "{{nombre}}'s turn. Tap the spinner.",
+    spinResult: "{{nombre}} · Spinner: {{cat}}. Advancing to that color…",
+    won: "🏆 {{nombre}} reaches the center and answers the final question in {{time}}! {{pieza}} {{trofeo}} ({{nivel}}) trophy added to the case.",
+    startMulti: "{{nombre}}'s turn · {{nivel}} ({{seg}}s). The first to collect all 6 wedges wins.",
+    startSingle: "1 player · {{nivel}} ({{seg}}s): collect all 6 wedges and win the {{pieza}} {{trofeo}} trophy.",
+    playerWedges: "{{nombre}} {{n}}/6",
+    hudSquare: "Square: <b>{{cat}}</b>",
+    hudScore: "{{nombre}}: <b>{{aciertos}}/{{intentos}}</b> correct",
+    hudStreak: "Streak: <b>{{racha}}/3</b>",
+    hudLevel: "Level: <b>{{nivel}}</b> ({{seg}}s)",
+    hudPrize: "Trophy: <b>{{pieza}} {{trofeo}}</b>",
+    hudCenterPath: "PATH TO CENTER {{paso}}/{{total}}",
+    hudGoExit: "Go to the EXIT!",
+    categories: {
+      historia: "History of chess",
+      historicos: "Historic players",
+      actuales: "Current players",
+      reglas: "Rules of chess",
+      teoria: "Chess theory",
+      problemas: "Chess problems"
+    },
+    levels: {
+      iniciacion: { name: "Beginner", desc: "Easy questions", trophy: "Pawn", piece: "♟" },
+      basico1: { name: "Basic 1", desc: "Simple questions", trophy: "Knight", piece: "♞" },
+      basico2: { name: "Basic 2", desc: "Slightly harder questions", trophy: "Bishop", piece: "♝" },
+      medio: { name: "Intermediate", desc: "Hard questions", trophy: "Rook", piece: "♜" },
+      avanzado: { name: "Advanced", desc: "Even harder questions and diagrams", trophy: "Queen", piece: "♛" },
+      experto: { name: "Expert", desc: "Extremely hard questions and diagrams", trophy: "King", piece: "♚" }
+    },
+    backgrounds: {
+      ninguno: { name: "No background", icon: "🎨" },
+      casa: { name: "At home", icon: "🏠" },
+      camping: { name: "Camping", icon: "🏕️" },
+      playa: { name: "Beach", icon: "🏖️" }
+    }
+  }
+};
+
+let LANG = "es";
+function getLang() {
+  try {
+    const urlLang = new URLSearchParams(location.search).get("lang");
+    if (urlLang === "es" || urlLang === "en") return urlLang;
+  } catch (e) {}
+  try {
+    const stored = localStorage.getItem(LANG_KEY);
+    if (stored === "es" || stored === "en") return stored;
+  } catch (e) {}
+  const browser = (navigator.language || "es").slice(0, 2);
+  return browser === "en" ? "en" : "es";
+}
+function setLang(l) {
+  if (l !== "es" && l !== "en") return;
+  LANG = l;
+  document.documentElement.lang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+}
+function t(key, reps) {
+  const dict = I18N[LANG] || I18N.es;
+  let s = dict[key];
+  if (s === undefined) s = I18N.es[key] ?? key;
+  if (!reps) return s;
+  for (const [k, v] of Object.entries(reps)) s = s.replaceAll("{{" + k + "}}", v);
+  return s;
+}
+function tc(catId) { return (I18N[LANG]?.categories?.[catId] || I18N.es.categories[catId] || catId); }
+function tl(levelId) { return (I18N[LANG]?.levels?.[levelId] || I18N.es.levels[levelId]); }
+function tb(bgId) { return (I18N[LANG]?.backgrounds?.[bgId] || I18N.es.backgrounds[bgId]); }
+setLang(getLang());
+
 /* ====================== DATOS ====================== */
 const CATS = [
-  {id:"historia",   nombre:"Historia del ajedrez",  color:"var(--historia)",  hex:"#a855f7"},
-  {id:"actuales",   nombre:"Jugadores actuales",    color:"var(--actuales)",  hex:"#f97316"},
-  {id:"historicos", nombre:"Jugadores históricos",  color:"var(--historicos)",hex:"#3b82f6"},
-  {id:"reglas",     nombre:"Reglas del ajedrez",    color:"var(--reglas)",    hex:"#22c55e"},
-  {id:"teoria",     nombre:"Teoría de ajedrez",     color:"var(--teoria)",    hex:"#eab308"},
-  {id:"problemas",  nombre:"Problemas de ajedrez",  color:"var(--problemas)", hex:"#ef4444"},
+  {id:"historia",   nombre:tc("historia"),  color:"var(--historia)",  hex:"#a855f7"},
+  {id:"actuales",   nombre:tc("actuales"),  color:"var(--actuales)",  hex:"#f97316"},
+  {id:"historicos", nombre:tc("historicos"),color:"var(--historicos)",hex:"#3b82f6"},
+  {id:"reglas",     nombre:tc("reglas"),    color:"var(--reglas)",    hex:"#22c55e"},
+  {id:"teoria",     nombre:tc("teoria"),    color:"var(--teoria)",    hex:"#eab308"},
+  {id:"problemas",  nombre:tc("problemas"), color:"var(--problemas)", hex:"#ef4444"},
 ];
 /* niveles: dificultad creciente, tiempo por pregunta y trofeo (pieza) */
 const NIVELES = [
-  {id:"iniciacion", nombre:"Iniciación", seg:60, trofeo:"Peón",    pieza:"♟", desc:"Preguntas fáciles."},
-  {id:"basico1",    nombre:"Básico 1",   seg:50, trofeo:"Caballo", pieza:"♞", desc:"Preguntas sencillas."},
-  {id:"basico2",    nombre:"Básico 2",   seg:40, trofeo:"Alfil",   pieza:"♝", desc:"Preguntas algo más exigentes."},
-  {id:"medio",      nombre:"Medio",      seg:40, trofeo:"Torre",   pieza:"♜", desc:"Preguntas difíciles."},
-  {id:"avanzado",   nombre:"Avanzado",   seg:30, trofeo:"Dama",    pieza:"♛", desc:"Preguntas aún más difíciles y diagramas."},
-  {id:"experto",    nombre:"Experto",    seg:20, trofeo:"Rey",     pieza:"♚", desc:"Preguntas extremadamente difíciles y diagramas."},
+  {id:"iniciacion", nombre:tl("iniciacion").name, seg:60, trofeo:tl("iniciacion").trophy, pieza:tl("iniciacion").piece, desc:tl("iniciacion").desc},
+  {id:"basico1",    nombre:tl("basico1").name,    seg:50, trofeo:tl("basico1").trophy,    pieza:tl("basico1").piece,    desc:tl("basico1").desc},
+  {id:"basico2",    nombre:tl("basico2").name,    seg:40, trofeo:tl("basico2").trophy,    pieza:tl("basico2").piece,    desc:tl("basico2").desc},
+  {id:"medio",      nombre:tl("medio").name,      seg:40, trofeo:tl("medio").trophy,      pieza:tl("medio").piece,      desc:tl("medio").desc},
+  {id:"avanzado",   nombre:tl("avanzado").name,   seg:30, trofeo:tl("avanzado").trophy,   pieza:tl("avanzado").piece,   desc:tl("avanzado").desc},
+  {id:"experto",    nombre:tl("experto").name,    seg:20, trofeo:tl("experto").trophy,    pieza:tl("experto").piece,    desc:tl("experto").desc},
 ];
 const nivelIdx = id => Math.max(0, NIVELES.findIndex(n=>n.id===id));
 const nivelDef = () => NIVELES[nivelIdx(S.nivel)];
 const conDiagrama = () => nivelIdx(S.nivel) >= 4;   // avanzado y experto
 
 const FICHAS = [
-  {nombre:"Jugador 1", hex:"#f6d372"},
-  {nombre:"Jugador 2", hex:"#7ff0ac"},
-  {nombre:"Jugador 3", hex:"#8ab4ff"},
-  {nombre:"Jugador 4", hex:"#ff9ec2"},
-  {nombre:"Jugador 5", hex:"#c9a7ff"},
-  {nombre:"Jugador 6", hex:"#ffb27a"},
+  {nombre:t("player")+" 1", hex:"#f6d372"},
+  {nombre:t("player")+" 2", hex:"#7ff0ac"},
+  {nombre:t("player")+" 3", hex:"#8ab4ff"},
+  {nombre:t("player")+" 4", hex:"#ff9ec2"},
+  {nombre:t("player")+" 5", hex:"#c9a7ff"},
+  {nombre:t("player")+" 6", hex:"#ffb27a"},
 ];
 let BANCO = [];
 const usadas = new Set();
@@ -236,7 +452,7 @@ function pintarVitrina(){
     const d=document.createElement("div");
     d.className="trofeo"+(cnt?" ganado":"");
     d.innerHTML=`<div class="pieza">${n.pieza}</div><div class="nm">${n.trofeo}</div>`+
-      `<div class="cnt">${n.nombre}${cnt?` · x${cnt}`:" · bloqueado"}</div>`;
+      `<div class="cnt">${n.nombre}${cnt?` · x${cnt}`:t("blocked")}</div>`;
     v.appendChild(d);
   });
 }
@@ -336,7 +552,7 @@ function dibujarTablero(){
 
   const tit=el("text",{x:CX,y:CY+R_OUT+2,"text-anchor":"middle","font-size":30,
     "font-weight":"800",fill:"#f4ead855","letter-spacing":"6"});
-  tit.textContent="CAMINO A LA MAESTRÍA"; svg.appendChild(tit);
+  tit.textContent=t("title").toUpperCase(); svg.appendChild(tit);
 
   // peones (uno por jugador)
   S.jugadores.forEach(j=>{
@@ -394,7 +610,7 @@ function tirar(){
   gr.style.transformOrigin=`${CX}px ${CY}px`;
   gr.style.transform=`rotate(${giro}deg)`;
   bip(660,90);
-  aviso(`${J().nombre} · Ruleta: ${cat.nombre}. Avanzando a ese color…`);
+  aviso(t("spinResult", {nombre: J().nombre, cat: cat.nombre}));
   setTimeout(()=>{ mover(cat); },1000);
 }
 
@@ -405,7 +621,7 @@ async function mover(cat){
     if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); }
     else { j.paso++; colocarPeones(); bip(560,50); await new Promise(r=>setTimeout(r,220));
       if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); } }
-    if(j.fase==="centro") aviso(`${j.nombre} llega al CENTRO: ¡pregunta final!`);
+    if(j.fase==="centro") aviso(t("centerArrived", {nombre: j.nombre}));
     document.getElementById("tableroWrap").classList.remove("plano");
     preguntar(); return;
   }
@@ -419,7 +635,7 @@ async function mover(cat){
   }
   if(meta && j.pos===j.sector*7){
     j.fase="radio"; j.paso=0;
-    aviso(`${j.nombre} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.`);
+    aviso(t("startClimb", {nombre: j.nombre}));
     S.esperando=false; pintarHUD(); document.getElementById("tableroWrap").classList.remove("plano"); return;
   }
   document.getElementById("tableroWrap").classList.remove("plano");
@@ -475,30 +691,41 @@ function arrancarCrono(total, alAgotarse){
 }
 
 /* ---------- problemas con tablero interactivo ---------- */
-const PUZZLES = [
-  {tipo:"Mate en 1", enunciado:"Juegan las blancas: encuentra el mate en 1.",
-   fen:"6k1/5ppp/8/8/8/8/8/R6K w", sol:["a1a8"], turno:"w", txt:"Ra8# (mate del pasillo)."},
-  {tipo:"Mate en 1", enunciado:"Juegan las blancas: mate en 1 con la dama.",
-   fen:"6k1/8/6K1/8/8/8/8/7Q w", sol:["h1a8"], turno:"w", txt:"Da8# apoyado por el rey blanco."},
-  {tipo:"Mate en 1", enunciado:"Juegan las blancas: mate en 1 aprovechando f7.",
+const PUZZLES_BASE = [
+  {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: encuentra el mate en 1.",en:"White to move: find the mate in 1."},
+   fen:"6k1/5ppp/8/8/8/8/8/R6K w", sol:["a1a8"], turno:"w", txt:{es:"Ra8# (mate del pasillo).",en:"Ra8# (back-rank mate)."}},
+  {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: mate en 1 con la dama.",en:"White to move: mate in 1 with the queen."},
+   fen:"6k1/8/6K1/8/8/8/8/7Q w", sol:["h1a8"], turno:"w", txt:{es:"Da8# apoyado por el rey blanco.",en:"Qa8# supported by the white king."}},
+  {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: mate en 1 aprovechando f7.",en:"White to move: mate in 1 exploiting f7."},
    fen:"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w", sol:["f3f7"], turno:"w",
-   txt:"Dxf7# (mate del pastor), la dama está defendida por el alfil de c4."},
-  {tipo:"Mejor jugada", enunciado:"Juegan las blancas: ¿cuál es la mejor jugada?",
+   txt:{es:"Dxf7# (mate del pastor), la dama está defendida por el alfil de c4.",en:"Qxf7# (scholar's mate), the queen is protected by the bishop on c4."}},
+  {tipo:{es:"Mejor jugada",en:"Best move"}, enunciado:{es:"Juegan las blancas: ¿cuál es la mejor jugada?",en:"White to move: what is the best move?"},
    fen:"rnb1kbnr/pppp1ppp/8/6q1/8/5N2/PPPPPPPP/RNBQKB1R w", sol:["f3g5"], turno:"w",
-   txt:"Cxg5 gana la dama negra, que está indefensa."},
-  {tipo:"Apertura", enunciado:"Apertura Italiana: juega la tercera jugada de las blancas.",
-   fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1c4"], turno:"w",
-   txt:"3.Ac4 — Apertura Italiana (Giuoco Piano)."},
-  {tipo:"Apertura", enunciado:"Apertura Española (Ruy López): juega la tercera jugada blanca.",
-   fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1b5"], turno:"w",
-   txt:"3.Ab5 — Apertura Española."},
-  {tipo:"Apertura", enunciado:"Defensa Siciliana: juega la respuesta negra a 1.e4.",
+   txt:{es:"Cxg5 gana la dama negra, que está indefensa.",en:"Nxg5 wins the undefended black queen."}},
+  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Apertura Italiana: juega la tercera jugada de las blancas.",en:"Italian Opening: play White's third move."},
+   fen:"r1bqkb1r/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1c4"], turno:"w",
+   txt:{es:"3.Ac4 — Apertura Italiana (Giuoco Piano).",en:"3.Bc4 — Italian Opening (Giuoco Piano)."}},
+  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Apertura Española (Ruy López): juega la tercera jugada blanca.",en:"Ruy López (Spanish Opening): play White's third move."},
+   fen:"r1bqkb1r/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1b5"], turno:"w",
+   txt:{es:"3.Ab5 — Apertura Española.",en:"3.Bb5 — Ruy López."}},
+  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Defensa Siciliana: juega la respuesta negra a 1.e4.",en:"Sicilian Defense: play Black's reply to 1.e4."},
    fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b", sol:["c7c5"], turno:"b",
-   txt:"1...c5 — Defensa Siciliana."},
-  {tipo:"Apertura", enunciado:"Gambito de Dama: juega la segunda jugada blanca.",
+   txt:{es:"1...c5 — Defensa Siciliana.",en:"1...c5 — Sicilian Defense."}},
+  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Gambito de Dama: juega la segunda jugada blanca.",en:"Queen's Gambit: play White's second move."},
    fen:"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w", sol:["c2c4"], turno:"w",
-   txt:"2.c4 — Gambito de Dama."},
+   txt:{es:"2.c4 — Gambito de Dama.",en:"2.c4 — Queen's Gambit."}},
 ];
+function puzzle(p){
+  return {
+    tipo: p.tipo[LANG] || p.tipo.es,
+    enunciado: p.enunciado[LANG] || p.enunciado.es,
+    fen: p.fen,
+    sol: p.sol,
+    turno: p.turno,
+    txt: p.txt[LANG] || p.txt.es
+  };
+}
+function getPuzzles(){ return PUZZLES_BASE.map(puzzle); }
 
 const GLIFO={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 function fenAMatriz(fen){
@@ -510,19 +737,19 @@ function fenAMatriz(fen){
   });
 }
 function preguntarTablero(cat){
-  const j=J(), niv=nivelDef(), p=PUZZLES[Math.floor(Math.random()*PUZZLES.length)];
+  const j=J(), niv=nivelDef(), p=getPuzzles()[Math.floor(Math.random()*PUZZLES_BASE.length)];
   const quien=document.getElementById("mQuien");
-  quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
+  quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
   quien.style.color=j.hex;
-  document.getElementById("mCat").textContent=`${cat.nombre} · TABLERO — ${p.tipo}`;
+  document.getElementById("mCat").textContent=t("boardPuzzle", {cat: cat.nombre, tipo: p.tipo});
   document.getElementById("mCat").style.color=cat.hex;
   document.getElementById("mPreg").textContent=p.enunciado;
-  document.getElementById("mFin").textContent="Haz el movimiento en el tablero (pulsa la pieza y su casilla destino).";
+  document.getElementById("mFin").textContent=t("makeMove");
   document.getElementById("mDiag").hidden=true;
 
   const ops=document.getElementById("mOps"); ops.innerHTML="";
   const info=document.createElement("p"); info.className="tabinfo";
-  info.textContent = p.turno==="w" ? "Mueven las blancas" : "Mueven las negras";
+  info.textContent = p.turno==="w" ? t("whiteMove") : t("blackMove");
   ops.appendChild(info);
   const board=document.createElement("div"); board.className="board";
   const M=fenAMatriz(p.fen);
@@ -550,7 +777,7 @@ function preguntarTablero(cat){
       const jugada=sel+casilla;
       hecho=true;
       const bien=p.sol.includes(jugada);
-      document.getElementById("mFin").textContent=(bien?"✅ ":"❌ ")+p.txt;
+      document.getElementById("mFin").textContent=(bien?t("ok"):t("ko"))+" "+p.txt;
       responder(null,bien,cat,q);
     };
     board.appendChild(d);
@@ -562,18 +789,18 @@ function preguntarTablero(cat){
 
 function preguntar(){
   const j=J(), cat=catActual(), niv0=nivelDef();
-  if(cat.id==="problemas" && PUZZLES.length && Math.random()<0.5){ preguntarTablero(cat); return; }
+  if(cat.id==="problemas" && PUZZLES_BASE.length && Math.random()<0.5){ preguntarTablero(cat); return; }
   const q=siguientePregunta(cat), niv=niv0;
   const modal=document.getElementById("modal");
   const quien=document.getElementById("mQuien");
-  quien.textContent=`Turno de ${j.nombre} · ${j.quesitos.size}/6 quesitos · ${niv.nombre} (${niv.seg}s)`;
+  quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
   quien.style.color=j.hex;
   const yaTiene = j.quesitos.has(cat.id);
   const sede = j.fase==="anillo" && esSede(j.pos);
-  const etiqueta = j.fase==="centro" ? " · CENTRO (pregunta final)"
-    : sede ? (yaTiene ? " · SEDE (quesito ya conseguido)" : " · SEDE (¡quesito!)")
-    : (j.racha>=2 && !yaTiene) ? " · ¡3ª seguida = quesito!" : "";
-  document.getElementById("mCat").textContent = cat.nombre + etiqueta;
+  const etiqueta = j.fase==="centro" ? t("centerFinal")
+    : sede ? (yaTiene ? t("sedeOwned") : t("sedeWedge"))
+    : (j.racha>=2 && !yaTiene) ? t("streakWedge") : "";
+  document.getElementById("mCat").textContent = cat.nombre + " · " + etiqueta;
 
   document.getElementById("mCat").style.color=cat.hex;
   document.getElementById("mPreg").textContent=q.pregunta;
@@ -612,15 +839,16 @@ function responder(btn,bien,cat,q,porTiempo){
     const sede = j.fase==="anillo" && esSede(j.pos);
     let msg;
     if(j.fase==="centro"){
-      final=true; msg=`¡Pregunta final acertada! ${j.nombre} gana la partida 🏆`;
+      final=true; msg=t("finalCorrect", {nombre: j.nombre});
     } else if(sede && !j.quesitos.has(cat.id)){
       j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
-      msg=`¡Quesito de ${cat.nombre}! ${j.nombre} tira otra vez (${j.quesitos.size}/6).`;
+      msg=t("wedgeWon", {cat: cat.nombre, nombre: j.nombre, n: j.quesitos.size});
     } else if(j.racha>=3 && !j.quesitos.has(cat.id)){
       j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
-      msg=`¡3 aciertos seguidos! Quesito de ${cat.nombre} (${j.quesitos.size}/6). Tira otra vez.`;
+      msg=t("streakWedgeWon", {cat: cat.nombre, n: j.quesitos.size});
     } else {
-      msg=`¡Correcto! ${j.nombre} tira otra vez.`+(j.racha>0?` (racha ${j.racha})`:"");
+      const rachaTxt = j.racha>0 ? t("streakCount", {n: j.racha}) : "";
+      msg=t("correct", {nombre: j.nombre, racha: rachaTxt});
     }
     document.getElementById("mFin").textContent=msg;
   } else {
@@ -629,10 +857,8 @@ function responder(btn,bien,cat,q,porTiempo){
     j.racha=0;
     const okBtn=[...ops.children].find(b=>b.textContent===q.opciones[q.correcta]);
     if(okBtn) okBtn.classList.add("ok");
-    const cab = porTiempo ? "⏱ ¡Tiempo agotado! " : "Fallo. ";
-    document.getElementById("mFin").textContent = cab + (S.numJug>1
-      ? "Pasa el turno al siguiente jugador."
-      : "Vuelve a tirar.");
+    const cab = porTiempo ? t("timeUp") : t("wrong");
+    document.getElementById("mFin").textContent = cab + " " + (S.numJug>1 ? t("nextPlayer") : t("spinAgain"));
   }
   pintarHUD();
   setTimeout(()=>{
@@ -643,10 +869,10 @@ function responder(btn,bien,cat,q,porTiempo){
     pintarHUD();
     const t=J();
     if(t.fase==="anillo" && t.quesitos.size>=6)
-      aviso(`Turno de ${t.nombre}: ya tiene los 6 quesitos, avanza hasta la casilla de SALIDA y sube al centro.`);
+      aviso(t("turnGoToExit", {nombre: t.nombre}));
     else if(t.fase==="radio")
-      aviso(`Turno de ${t.nombre}: sube por el medio hacia el centro (${t.paso}/${PASOS_RADIO}).`);
-    else aviso(`Turno de ${t.nombre}. Pulsa la ruleta.`);
+      aviso(t("turnClimb", {nombre: t.nombre, paso: t.paso, total: PASOS_RADIO}));
+    else aviso(t("turnSpin", {nombre: t.nombre}));
   }, bien?900:1700);
 }
 
@@ -657,7 +883,7 @@ function ganar(j){
   const seg=Math.round((Date.now()-S.inicio)/1000);
   const mm=String(Math.floor(seg/60)).padStart(2,"0"), ss=String(seg%60).padStart(2,"0");
   darTrofeo(niv.id);
-  aviso(`🏆 ¡${j.nombre} llega al centro y acierta la pregunta final en ${mm}:${ss}! Trofeo ${niv.pieza} ${niv.trofeo} (${niv.nombre}) añadido a la vitrina.`);
+  aviso(t("won", {nombre: j.nombre, time: mm+":"+ss, pieza: niv.pieza, trofeo: niv.trofeo, nivel: niv.nombre}));
   bip(990,200); setTimeout(()=>bip(1320,300),220);
   pintarHUD();
   document.getElementById("modalVitrina").classList.add("on");
@@ -670,9 +896,12 @@ function pintarHUD(){
   const cat=catActual(), niv=nivelDef();
 
   document.getElementById("estado").innerHTML =
-    `Casilla: <b>${cat.nombre}</b> · ${j.nombre}: <b>${j.aciertos}/${j.intentos}</b> aciertos · `+
-    `Racha: <b>${j.racha||0}/3</b> · Nivel: <b>${niv.nombre}</b> (${niv.seg}s) · Trofeo: <b>${niv.pieza} ${niv.trofeo}</b>`+
-    (j.fase!=="anillo" ? ` · <b>CAMINO AL CENTRO ${j.paso}/${PASOS_RADIO}</b>` : (j.quesitos.size>=6 ? " · <b>¡Ve a la SALIDA!</b>" : ""));
+    t("hudSquare", {cat: cat.nombre}) + " · " +
+    t("hudScore", {nombre: j.nombre, aciertos: j.aciertos, intentos: j.intentos}) + " · " +
+    t("hudStreak", {racha: j.racha||0}) + " · " +
+    t("hudLevel", {nivel: niv.nombre, seg: niv.seg}) + " · " +
+    t("hudPrize", {pieza: niv.pieza, trofeo: niv.trofeo}) +
+    (j.fase!=="anillo" ? " · <b>" + t("hudCenterPath", {paso: j.paso, total: PASOS_RADIO}) + "</b>" : (j.quesitos.size>=6 ? " · <b>" + t("hudGoExit") + "</b>" : ""));
 
   const box=document.getElementById("jugadores"); box.innerHTML="";
   S.jugadores.forEach(p=>{
@@ -680,7 +909,7 @@ function pintarHUD(){
     d.className="jug"+(p.i===S.turno && !S.terminada ? " turno":"");
     const f=document.createElement("span"); f.className="ficha"; f.style.background=p.hex;
     d.appendChild(f);
-    const n=document.createElement("b"); n.textContent=`${p.nombre} ${p.quesitos.size}/6`;
+    const n=document.createElement("b"); n.textContent=t("playerWedges", {nombre: p.nombre, n: p.quesitos.size});
     d.appendChild(n);
     const qs=document.createElement("span"); qs.className="qs";
     CATS.forEach(c=>{
@@ -695,31 +924,32 @@ function pintarHUD(){
 
 /* ====================== UI ====================== */
 document.getElementById("btnSonido").onclick=e=>{
-  S.sonido=!S.sonido; e.target.textContent=S.sonido?"🔊 Sonido":"🔇 Silencio";
+  S.sonido=!S.sonido; e.target.textContent=S.sonido?t("soundOn"):t("soundOff");
 };
 document.getElementById("btnNivel").onclick=()=>{
   const k=(nivelIdx(S.nivel)+1)%NIVELES.length;
   S.nivel=NIVELES[k].id;
   actualizarBtnNivel(); pintarSetup(); pintarHUD();
-  aviso(`Nivel ${nivelDef().nombre}: ${nivelDef().seg}s por pregunta · trofeo ${nivelDef().pieza} ${nivelDef().trofeo}.`);
+  const n=nivelDef();
+  aviso(t("levelTime", {nivel: n.nombre, desc: n.desc, seg: n.seg}) + " " + t("prize") + ": " + n.pieza + " " + n.trofeo + ".");
 };
 function actualizarBtnNivel(){
-  document.getElementById("btnNivel").textContent="Nivel: "+nivelDef().nombre;
+  document.getElementById("btnNivel").textContent=t("level")+": "+nivelDef().nombre;
 }
 const FONDOS=[
-  {id:"ninguno",  nombre:"Sin fondo", icono:"🎨"},
-  {id:"casa",     nombre:"En casa",   icono:"🏠"},
-  {id:"camping",  nombre:"Camping",   icono:"🏕️"},
-  {id:"playa",    nombre:"Playa",     icono:"🏖️"},
+  {id:"ninguno"},
+  {id:"casa"},
+  {id:"camping"},
+  {id:"playa"},
 ];
 const FKEY="trivialAjedrez.fondo.v1";
 let fondoIdx=0;
 function aplicarFondo(){
-  const f=FONDOS[fondoIdx];
+  const f=tb(FONDOS[fondoIdx].id);
   const w=document.getElementById("tableroWrap");
-  w.className="d3"; w.classList.add("fondo-"+f.id);
-  document.getElementById("btnFondo").textContent=`${f.icono} ${f.nombre}`;
-  try{ localStorage.setItem(FKEY,f.id); }catch(e){}
+  w.className="d3"; w.classList.add("fondo-"+FONDOS[fondoIdx].id);
+  document.getElementById("btnFondo").textContent=f.icon+" "+f.name;
+  try{ localStorage.setItem(FKEY,FONDOS[fondoIdx].id); }catch(e){}
 }
 function cargarFondo(){
   let id="ninguno";
@@ -728,7 +958,7 @@ function cargarFondo(){
 }
 document.getElementById("btnFondo").onclick=()=>{
   fondoIdx=(fondoIdx+1)%FONDOS.length; aplicarFondo();
-  aviso(`Fondo: ${FONDOS[fondoIdx].nombre}.`);
+  aviso(tb(FONDOS[fondoIdx].id).name);
 };
 document.getElementById("btnLeyenda").onclick=()=>{
   const l=document.getElementById("leyenda");
@@ -753,11 +983,36 @@ document.getElementById("btnResetVitrina").onclick=()=>{
   VITRINA={}; guardarVitrina(); pintarVitrina();
 };
 
+document.getElementById("btnLang").onclick=()=>{
+  const next = LANG==="es" ? "en" : "es";
+  setLang(next);
+  location.reload();
+};
+
+function aplicarIdiomaUI(){
+  document.title = t("title") + " — " + t("subtitle");
+  document.getElementById("btnLang").textContent = "🌐 " + LANG.toUpperCase();
+  document.getElementById("btnNueva").textContent = t("newGame");
+  document.getElementById("btnVitrina").textContent = t("trophyCase");
+  document.getElementById("btnFondo").textContent = tb(FONDOS[fondoIdx].id).icon + " " + tb(FONDOS[fondoIdx].id).name;
+  document.getElementById("btnLeyenda").textContent = t("legend");
+  document.getElementById("aviso").textContent = t("spin");
+  document.getElementById("tablero").setAttribute("aria-label", t("boardLabel"));
+  document.querySelector("#modalIni h2").textContent = t("setupTitle");
+  document.querySelector("#modalIni .sub").innerHTML = t("setupDesc");
+  document.getElementById("btnEmpezar").textContent = t("startGame");
+  document.getElementById("btnVitrina2").textContent = t("viewTrophies");
+  document.querySelector("#modalVitrina h2").textContent = t("trophyRoom");
+  document.querySelector("#modalVitrina .sub").textContent = t("trophyDesc");
+  document.getElementById("btnCerrarVitrina").textContent = t("close");
+  document.getElementById("btnResetVitrina").textContent = t("emptyTrophies");
+}
+
 function pintarSetup(){
   const fj=document.getElementById("filaJug"); fj.innerHTML="";
   [1,2,3,4,5,6].forEach(n=>{
     const b=document.createElement("button");
-    b.textContent = n===1 ? "1 jugador" : n+" jugadores";
+    b.textContent = n===1 ? t("onePlayer") : t("nPlayers", {n});
     if(S.numJug===n) b.classList.add("sel");
     b.onclick=()=>{ S.numJug=n; pintarSetup(); };
     fj.appendChild(b);
@@ -772,8 +1027,7 @@ function pintarSetup(){
   });
   const nv=nivelDef();
   document.getElementById("infoNivel").innerHTML =
-    `<b>${nv.nombre}</b>: ${nv.desc} ${nv.seg} segundos por pregunta. `+
-    `Premio al ganar: trofeo <b>${nv.pieza} ${nv.trofeo}</b>.`;
+    t("levelInfo", {nivel: nv.nombre, desc: nv.desc, seg: nv.seg, pieza: nv.pieza, trofeo: nv.trofeo});
 }
 
 function empezar(){
@@ -782,18 +1036,19 @@ function empezar(){
   usadas.clear();
   dibujarTablero(); ajustarEscena(); pintarHUD();
   aviso(S.numJug>1
-    ? `Turno de ${J().nombre} · ${nivelDef().nombre} (${nivelDef().seg}s). Gana quien consiga los 6 quesitos.`
-    : `Un jugador · ${nivelDef().nombre} (${nivelDef().seg}s): consigue los 6 quesitos y gana el trofeo ${nivelDef().pieza} ${nivelDef().trofeo}.`);
+    ? t("startMulti", {nombre: J().nombre, nivel: nivelDef().nombre, seg: nivelDef().seg})
+    : t("startSingle", {nivel: nivelDef().nombre, seg: nivelDef().seg, pieza: nivelDef().pieza, trofeo: nivelDef().trofeo}));
 }
 
 function pintarLeyenda(){
   const l=document.getElementById("leyenda");
-  l.innerHTML="<b>Leyenda (categorías)</b>"+CATS.map(c=>
+  l.innerHTML="<b>"+t("legendTitle")+"</b>"+CATS.map(c=>
     `<div><i style="background:${c.hex}"></i>${c.nombre}</div>`).join("");
 }
 
 /* ====================== CARGA ====================== */
 async function init(){
+  aplicarIdiomaUI();
   cargarVitrina(); pintarVitrina(); cargarFondo();
   pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
   S.jugadores=[nuevoJugador(0)];
@@ -804,9 +1059,9 @@ async function init(){
   }catch(e){
     try{ BANCO=(window.PREGUNTAS_EMBEBIDAS||{preguntas:[]}).preguntas; }catch(_){ BANCO=[]; }
   }
-  if(!BANCO.length){ aviso("No se pudo cargar el banco de preguntas."); return; }
+  if(!BANCO.length){ aviso(t("noQuestions")); return; }
   S.jugadores=[];
-  aviso(`Listo · ${BANCO.length} preguntas · 6 niveles. Elige jugadores y empieza.`);
+  aviso(t("ready", {n: BANCO.length}));
 }
 /* ====================== AJUSTE DE TAMAÑO ====================== */
 function ajustarEscena(){

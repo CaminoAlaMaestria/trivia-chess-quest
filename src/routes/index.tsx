@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { useI18n } from "../lib/i18n";
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -18,42 +20,47 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [
+      { rel: "alternate", hrefLang: "es", href: "/" },
+      { rel: "alternate", hrefLang: "en", href: "/?lang=en" },
+      { rel: "alternate", hrefLang: "x-default", href: "/" },
+    ],
   }),
   component: Index,
 });
 
-const CATS = [
-  { n: "Historia del ajedrez", c: "#a855f7" },
-  { n: "Jugadores históricos", c: "#3b82f6" },
-  { n: "Jugadores actuales", c: "#f97316" },
-  { n: "Reglas del ajedrez", c: "#22c55e" },
-  { n: "Teoría de ajedrez", c: "#eab308" },
-  { n: "Problemas de ajedrez", c: "#ef4444" },
-];
-
 function Index() {
+  const { locale, setLocale, t } = useI18n();
+
+  const cats = [
+    { key: "category.historia", c: "#a855f7" },
+    { key: "category.historicos", c: "#3b82f6" },
+    { key: "category.actuales", c: "#f97316" },
+    { key: "category.reglas", c: "#22c55e" },
+    { key: "category.teoria", c: "#eab308" },
+    { key: "category.problemas", c: "#ef4444" },
+  ];
+
+  const toggleLang = () => setLocale(locale === "es" ? "en" : "es");
+
   return (
     <main className="min-h-screen bg-[#071b1d] text-[#f4ead8]">
       <section className="mx-auto max-w-5xl px-5 py-10">
-        <p className="text-xs font-bold tracking-[0.2em] text-[#e0a63c]">
-          TRIVIAL PURSUIT × AJEDREZ · ESPAÑOL
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <p className="text-xs font-bold tracking-[0.2em] text-[#e0a63c]">
+            {t("tagline")}
+          </p>
+          <button
+            onClick={toggleLang}
+            className="rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-1.5 text-sm font-semibold hover:bg-[#1d4b50]/80"
+          >
+            {t("switch.lang")}
+          </button>
+        </div>
         <h1 className="mt-3 text-4xl font-extrabold leading-tight sm:text-5xl">
-          Camino a la Maestría
+          {t("title")}
         </h1>
-        <p className="mt-3 max-w-2xl text-[#f4ead8]/80">
-          Tablero circular con ruleta, 6 quesitos por categoría y casillas sede. Juega de
-          1 a 6 jugadores: consigue los 6 quesitos (en las sedes o acertando 3 preguntas
-          seguidas, que dan el quesito del color de la casilla), vuelve a la casilla de
-          salida del peón, sube por el radio central hasta el centro y acierta la pregunta
-          final al azar para ganar. 6 niveles con tiempo por pregunta —Iniciación 60s (peón
-          ♟), Básico 1 50s (caballo ♞), Básico 2 40s (alfil ♝), Medio 40s (torre ♜),
-          Avanzado 30s (dama ♛) y Experto 20s (rey ♚)— y una vitrina donde se guardan los
-          trofeos de pieza que vas ganando.
-        </p>
-
-
-
+        <p className="mt-3 max-w-2xl text-[#f4ead8]/80">{t("intro")}</p>
 
         <div className="mt-6 flex flex-wrap gap-3">
           <a
@@ -61,24 +68,24 @@ function Index() {
             download
             className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
           >
-            Descargar trivial-ajedrez.zip
+            {t("download")}
           </a>
           <a
             href="/juego/index.html"
             className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
           >
-            Abrir a pantalla completa
+            {t("fullscreen")}
           </a>
         </div>
 
         <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          {CATS.map((c) => (
-            <li key={c.n} className="flex items-center gap-2">
+          {cats.map((c) => (
+            <li key={c.key} className="flex items-center gap-2">
               <span
                 className="inline-block h-3.5 w-3.5 rounded-sm"
                 style={{ backgroundColor: c.c }}
               />
-              {c.n}
+              {t(c.key)}
             </li>
           ))}
         </ul>
@@ -86,15 +93,12 @@ function Index() {
         <div className="mt-8 overflow-hidden rounded-2xl border border-[#f4ead8]/20 bg-black/30">
           <iframe
             src="/juego/index.html"
-            title="Juego Camino a la Maestría"
+            title={t("title")}
             className="h-[720px] w-full"
           />
         </div>
 
-        <p className="mt-6 text-sm text-[#f4ead8]/60">
-          El zip incluye el juego, el banco de preguntas, los permisos de Android para
-          AppCreator24 y el workflow de GitHub Actions (cron 20:00 UTC).
-        </p>
+        <p className="mt-6 text-sm text-[#f4ead8]/60">{t("footer")}</p>
       </section>
     </main>
   );
