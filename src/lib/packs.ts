@@ -75,14 +75,12 @@ export async function listPackQuestions(packId: string): Promise<PackQuestion[]>
 }
 
 export async function uploadBackground(file: File): Promise<string> {
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
-  const path = `${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
-    contentType: file.type || "image/jpeg",
-    upsert: false,
-  });
-  if (error) throw error;
-  return path;
+  const { uploadBackgroundFn } = await import("./writes.functions");
+  const fileBase64 = await fileToBase64(file);
+  const res = (await uploadBackgroundFn({
+    data: { fileBase64, mime: file.type || "image/jpeg" },
+  })) as { path: string };
+  return res.path;
 }
 
 export async function backgroundUrl(pack: {
@@ -90,10 +88,11 @@ export async function backgroundUrl(pack: {
   background_url: string | null;
 }): Promise<string | null> {
   if (pack.background_key === "custom" && pack.background_url) {
-    const { data } = await supabase.storage
-      .from(BUCKET)
-      .createSignedUrl(pack.background_url, 60 * 60 * 24 * 7);
-    return data?.signedUrl ?? null;
+    const { signBackgroundFn } = await import("./writes.functions");
+    const res = (await signBackgroundFn({ data: { path: pack.background_url } })) as {
+      url: string | null;
+    };
+    return res.url;
   }
   const key = pack.background_key as Exclude<BackgroundKey, "custom">;
   return BACKGROUND_PRESETS[key] ?? null;
@@ -110,38 +109,10 @@ export async function createPack(input: {
   backgroundPath?: string | null;
   questions: DraftQuestion[];
 }): Promise<Pack> {
-  const { data, error } = await supabase
-    .from("packs")
-    .insert({
-      name: input.name.trim(),
-      description: input.description?.trim() || null,
-      lang: input.lang,
-      club_id: input.clubId || null,
-      author_name: input.authorName?.trim() || null,
-      source_type: input.sourceType,
-      background_key: input.backgroundKey,
-      background_url: input.backgroundPath || null,
-    })
-    .select(
-      "id, name, description, lang, club_id, author_name, source_type, background_key, background_url, created_at",
-    )
-    .single();
-  if (error) throw error;
-  const pack = data as Pack;
-
-  const rows = input.questions.map((q, i) => ({
-    pack_id: pack.id,
-    categoria: q.categoria || "Temático",
-    nivel: q.nivel === "avanzado" ? "avanzado" : "iniciacion",
-    pregunta: q.pregunta.trim(),
-    opciones: q.opciones,
-    correcta: q.correcta,
-    orden: i,
-  }));
-  const { error: qError } = await supabase.from("pack_questions").insert(rows);
-  if (qError) throw qError;
-  return pack;
+  const { createPackFn } = await import("./writes.functions");
+  return (await createPackFn({ data: { ...input } })) as Pack;
 }
+
 
 export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
