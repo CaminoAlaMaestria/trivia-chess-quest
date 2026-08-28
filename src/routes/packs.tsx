@@ -198,7 +198,11 @@ function PacksPage() {
           <Link to="/" className="text-[#e0a63c] hover:underline">
             {t("nav.home")}
           </Link>
-          <Link to="/tematico" className="text-[#e0a63c] hover:underline">
+          <Link
+            to="/tematico"
+            search={{ pack: undefined }}
+            className="text-[#e0a63c] hover:underline"
+          >
             {t("theme.title")}
           </Link>
           <Link to="/torneo" className="text-[#e0a63c] hover:underline">

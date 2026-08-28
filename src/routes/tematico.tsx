@@ -212,7 +212,7 @@ function ThemedPage() {
                 {t("theme.score", { n: String(correct), total: String(questions.length) })}
               </p>
               <button
-                onClick={() => navigate({ search: {} })}
+                onClick={() => navigate({ search: { pack: undefined } })}
                 className="mt-4 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
               >
                 {t("theme.again")}
