@@ -38,6 +38,97 @@ export type Database = {
         }
         Relationships: []
       }
+      pack_questions: {
+        Row: {
+          categoria: string
+          correcta: number
+          created_at: string
+          id: string
+          nivel: string
+          opciones: Json
+          orden: number
+          pack_id: string
+          pregunta: string
+        }
+        Insert: {
+          categoria?: string
+          correcta?: number
+          created_at?: string
+          id?: string
+          nivel?: string
+          opciones: Json
+          orden?: number
+          pack_id: string
+          pregunta: string
+        }
+        Update: {
+          categoria?: string
+          correcta?: number
+          created_at?: string
+          id?: string
+          nivel?: string
+          opciones?: Json
+          orden?: number
+          pack_id?: string
+          pregunta?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pack_questions_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
+            referencedRelation: "packs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      packs: {
+        Row: {
+          author_name: string | null
+          background_key: string
+          background_url: string | null
+          club_id: string | null
+          created_at: string
+          description: string | null
+          id: string
+          lang: string
+          name: string
+          source_type: string
+        }
+        Insert: {
+          author_name?: string | null
+          background_key?: string
+          background_url?: string | null
+          club_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          lang?: string
+          name: string
+          source_type?: string
+        }
+        Update: {
+          author_name?: string | null
+          background_key?: string
+          background_url?: string | null
+          club_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          lang?: string
+          name?: string
+          source_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "packs_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       scores: {
         Row: {
           club_id: string
