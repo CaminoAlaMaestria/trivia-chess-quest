@@ -15,12 +15,12 @@ export interface ExtractInput {
   kind: SourceKind;
   lang: "es" | "en";
   count: number;
-  topic?: string;
-  text?: string;
-  url?: string;
-  fileBase64?: string;
-  mime?: string;
-  filename?: string;
+  topic?: string | undefined;
+  text?: string | undefined;
+  url?: string | undefined;
+  fileBase64?: string | undefined;
+  mime?: string | undefined;
+  filename?: string | undefined;
 }
 
 export interface DraftQuestion {
