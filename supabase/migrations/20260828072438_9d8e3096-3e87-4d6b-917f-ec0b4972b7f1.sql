@@ -1,0 +1,2 @@
+CREATE POLICY "Pack backgrounds readable" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'pack-backgrounds');
+CREATE POLICY "Pack backgrounds uploadable" ON storage.objects FOR INSERT TO anon, authenticated WITH CHECK (bucket_id = 'pack-backgrounds');

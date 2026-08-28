@@ -1,0 +1,516 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+
+import { useI18n } from "../lib/i18n";
+import { listClubs, type Club } from "../lib/clubs";
+import { extractPackQuestions } from "../lib/packs.functions";
+import {
+  BACKGROUND_PRESETS,
+  createPack,
+  detectKind,
+  fileToBase64,
+  listPacks,
+  type BackgroundKey,
+  type DraftQuestion,
+  type Pack,
+} from "../lib/packs";
+
+export const Route = createFileRoute("/packs")({
+  head: () => ({
+    meta: [
+      { title: "Packs temáticos — Camino a la Maestría" },
+      {
+        name: "description",
+        content:
+          "Crea packs de preguntas de ajedrez desde PGN, PDF, imágenes, vídeo, EPUB o enlaces web, revísalas y juega partidas temáticas con tu club.",
+      },
+      { property: "og:title", content: "Packs temáticos — Camino a la Maestría" },
+      {
+        property: "og:description",
+        content:
+          "Sube tus archivos de ajedrez y genera preguntas con IA para partidas temáticas de tu club o escuela.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: PacksPage,
+});
+
+type SourceMode = "file" | "url" | "text";
+
+const BG_KEYS: BackgroundKey[] = ["default", "pupitre", "torneo", "biblioteca", "custom"];
+
+function PacksPage() {
+  const { t, locale } = useI18n();
+  const extract = useServerFn(extractPackQuestions);
+
+  const [packs, setPacks] = useState<Pack[]>([]);
+  const [clubs, setClubs] = useState<Club[]>([]);
+
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [author, setAuthor] = useState("");
+  const [clubId, setClubId] = useState("");
+  const [topic, setTopic] = useState("");
+  const [count, setCount] = useState(8);
+  const [mode, setMode] = useState<SourceMode>("file");
+  const [file, setFile] = useState<File | null>(null);
+  const [url, setUrl] = useState("");
+  const [text, setText] = useState("");
+  const [bgKey, setBgKey] = useState<BackgroundKey>("default");
+  const [bgFile, setBgFile] = useState<File | null>(null);
+  const [bgPreview, setBgPreview] = useState<string | null>(null);
+
+  const [questions, setQuestions] = useState<DraftQuestion[]>([]);
+  const [busy, setBusy] = useState<"idle" | "ai" | "save">("idle");
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    listPacks().then(setPacks).catch(() => setPacks([]));
+    listClubs().then(setClubs).catch(() => setClubs([]));
+  }, []);
+
+  useEffect(() => {
+    if (!bgFile) {
+      setBgPreview(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(bgFile);
+    setBgPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [bgFile]);
+
+  async function handleGenerate() {
+    setError("");
+    setSaved(false);
+    let payload: Record<string, unknown> = {
+      lang: locale,
+      count,
+      topic: topic.trim() || undefined,
+    };
+    if (mode === "file") {
+      if (!file) return setError(t("pack.needSource"));
+      payload = {
+        ...payload,
+        kind: detectKind(file),
+        mime: file.type || "application/octet-stream",
+        filename: file.name,
+        fileBase64: await fileToBase64(file),
+      };
+      if (payload["kind"] === "texto" || payload["kind"] === "pgn" || payload["kind"] === "html") {
+        payload["text"] = await file.text();
+        delete payload["fileBase64"];
+      }
+    } else if (mode === "url") {
+      if (!url.trim()) return setError(t("pack.needSource"));
+      payload = { ...payload, kind: "web", url: url.trim() };
+    } else {
+      if (!text.trim()) return setError(t("pack.needSource"));
+      payload = { ...payload, kind: "texto", text };
+    }
+
+    setBusy("ai");
+    try {
+      const res = await extract({ data: payload });
+      setQuestions(res.questions as DraftQuestion[]);
+      if (!res.questions.length) setError(t("pack.aiError"));
+    } catch (e) {
+      const msg = String((e as Error)?.message ?? "");
+      setError(
+        msg.includes("RATE_LIMIT")
+          ? t("pack.rateLimit")
+          : msg.includes("NO_CREDITS")
+            ? t("pack.noCredits")
+            : t("pack.aiError"),
+      );
+    } finally {
+      setBusy("idle");
+    }
+  }
+
+  function updateQuestion(index: number, patch: Partial<DraftQuestion>) {
+    setQuestions((prev) => prev.map((q, i) => (i === index ? { ...q, ...patch } : q)));
+  }
+
+  function updateOption(index: number, optIndex: number, value: string) {
+    setQuestions((prev) =>
+      prev.map((q, i) =>
+        i === index
+          ? { ...q, opciones: q.opciones.map((o, j) => (j === optIndex ? value : o)) }
+          : q,
+      ),
+    );
+  }
+
+  async function handleSave() {
+    setError("");
+    if (!name.trim()) return setError(t("pack.needName"));
+    const clean = questions.filter(
+      (q) => q.pregunta.trim().length >= 5 && q.opciones.filter((o) => o.trim()).length >= 2,
+    );
+    if (clean.length === 0) return setError(t("pack.needQuestions"));
+
+    setBusy("save");
+    try {
+      let backgroundPath: string | null = null;
+      let key = bgKey;
+      if (bgKey === "custom") {
+        if (!bgFile) {
+          key = "default";
+        } else {
+          const { uploadBackground } = await import("../lib/packs");
+          backgroundPath = await uploadBackground(bgFile);
+        }
+      }
+      const pack = await createPack({
+        name,
+        description,
+        lang: locale,
+        clubId: clubId || null,
+        authorName: author,
+        sourceType: mode === "url" ? "web" : file ? detectKind(file) : "texto",
+        backgroundKey: key,
+        backgroundPath,
+        questions: clean.map((q) => ({
+          ...q,
+          opciones: q.opciones.filter((o) => o.trim()),
+        })),
+      });
+      setPacks((prev) => [pack, ...prev]);
+      setQuestions([]);
+      setName("");
+      setDescription("");
+      setSaved(true);
+    } catch {
+      setError(t("pack.saveError"));
+    } finally {
+      setBusy("idle");
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#071b1d] text-[#f4ead8]">
+      <section className="mx-auto max-w-3xl px-5 py-10">
+        <nav className="flex flex-wrap gap-3 text-sm font-semibold">
+          <Link to="/" className="text-[#e0a63c] hover:underline">
+            {t("nav.home")}
+          </Link>
+          <Link
+            to="/tematico"
+            search={{ pack: undefined }}
+            className="text-[#e0a63c] hover:underline"
+          >
+            {t("theme.title")}
+          </Link>
+          <Link to="/torneo" className="text-[#e0a63c] hover:underline">
+            {t("nav.tournament")}
+          </Link>
+          <Link to="/clasificacion" className="text-[#e0a63c] hover:underline">
+            {t("nav.leaderboard")}
+          </Link>
+        </nav>
+
+        <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl">{t("pack.title")}</h1>
+        <p className="mt-2 text-[#f4ead8]/75">{t("pack.desc")}</p>
+
+        <div className="mt-6 space-y-5 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+          <h2 className="text-lg font-bold">{t("pack.new")}</h2>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Labelled label={t("pack.name")}>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("pack.namePh")}
+                className={inputCls}
+              />
+            </Labelled>
+            <Labelled label={t("pack.author")}>
+              <input value={author} onChange={(e) => setAuthor(e.target.value)} className={inputCls} />
+            </Labelled>
+          </div>
+
+          <Labelled label={t("pack.description")}>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={inputCls}
+            />
+          </Labelled>
+
+          <Labelled label={t("pack.club")}>
+            <select value={clubId} onChange={(e) => setClubId(e.target.value)} className={inputCls}>
+              <option value="">{t("pack.noClub")}</option>
+              {clubs.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </Labelled>
+
+          <Labelled label={t("pack.source")}>
+            <div className="flex flex-wrap gap-2">
+              {(["file", "url", "text"] as SourceMode[]).map((m) => (
+                <Toggle key={m} active={mode === m} onClick={() => setMode(m)}>
+                  {m === "file"
+                    ? t("pack.sourceFile")
+                    : m === "url"
+                      ? t("pack.sourceUrl")
+                      : t("pack.sourceText")}
+                </Toggle>
+              ))}
+            </div>
+            <div className="mt-3">
+              {mode === "file" && (
+                <>
+                  <input
+                    type="file"
+                    accept=".pgn,.txt,.md,.pdf,.epub,.html,.htm,image/*,video/*"
+                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                    className="w-full text-sm"
+                  />
+                  <p className="mt-1 text-xs text-[#f4ead8]/55">{t("pack.pickFile")}</p>
+                </>
+              )}
+              {mode === "url" && (
+                <input
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder={t("pack.urlPh")}
+                  className={inputCls}
+                />
+              )}
+              {mode === "text" && (
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t("pack.textPh")}
+                  rows={6}
+                  className={inputCls}
+                />
+              )}
+            </div>
+          </Labelled>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Labelled label={t("pack.topic")}>
+              <input
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                placeholder={t("pack.topicPh")}
+                className={inputCls}
+              />
+            </Labelled>
+            <Labelled label={t("pack.count")}>
+              <input
+                type="number"
+                min={3}
+                max={20}
+                value={count}
+                onChange={(e) => setCount(Number(e.target.value))}
+                className={inputCls}
+              />
+            </Labelled>
+          </div>
+
+          <Labelled label={t("pack.background")}>
+            <div className="flex flex-wrap gap-2">
+              {BG_KEYS.map((k) => (
+                <Toggle key={k} active={bgKey === k} onClick={() => setBgKey(k)}>
+                  {t(`pack.bg.${k}`)}
+                </Toggle>
+              ))}
+            </div>
+            {bgKey === "custom" ? (
+              <div className="mt-3">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setBgFile(e.target.files?.[0] ?? null)}
+                  className="w-full text-sm"
+                />
+                {bgPreview && (
+                  <img
+                    src={bgPreview}
+                    alt={t("pack.background")}
+                    loading="lazy"
+                    className="mt-2 h-28 w-full rounded-lg object-cover"
+                  />
+                )}
+              </div>
+            ) : (
+              BACKGROUND_PRESETS[bgKey as Exclude<BackgroundKey, "custom">] && (
+                <img
+                  src={BACKGROUND_PRESETS[bgKey as Exclude<BackgroundKey, "custom">]!}
+                  alt={t(`pack.bg.${bgKey}`)}
+                  loading="lazy"
+                  width={1536}
+                  height={1024}
+                  className="mt-3 h-28 w-full rounded-lg object-cover"
+                />
+              )
+            )}
+          </Labelled>
+
+          <button
+            onClick={handleGenerate}
+            disabled={busy !== "idle"}
+            className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a] disabled:opacity-60"
+          >
+            {busy === "ai" ? t("pack.generating") : t("pack.generate")}
+          </button>
+
+          {error && <p className="text-sm text-red-300">{error}</p>}
+          {saved && <p className="text-sm text-emerald-300">{t("pack.saved")}</p>}
+        </div>
+
+        {questions.length > 0 && (
+          <div className="mt-6 space-y-4 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <div>
+              <h2 className="text-lg font-bold">{t("pack.review")}</h2>
+              <p className="text-sm text-[#f4ead8]/70">{t("pack.reviewHint")}</p>
+            </div>
+
+            {questions.map((q, i) => (
+              <div key={i} className="rounded-xl border border-[#f4ead8]/15 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs uppercase tracking-wide text-[#e0a63c]">
+                    {t("pack.question")} {i + 1}
+                  </span>
+                  <button
+                    onClick={() => setQuestions((prev) => prev.filter((_, j) => j !== i))}
+                    className="text-xs text-red-300 hover:underline"
+                  >
+                    {t("pack.remove")}
+                  </button>
+                </div>
+                <textarea
+                  value={q.pregunta}
+                  onChange={(e) => updateQuestion(i, { pregunta: e.target.value })}
+                  rows={2}
+                  className={`${inputCls} mt-2`}
+                />
+                <div className="mt-2 grid gap-2">
+                  {q.opciones.map((o, j) => (
+                    <div key={j} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`correct-${i}`}
+                        checked={q.correcta === j}
+                        onChange={() => updateQuestion(i, { correcta: j })}
+                        aria-label={t("pack.correct")}
+                      />
+                      <input
+                        value={o}
+                        onChange={(e) => updateOption(i, j, e.target.value)}
+                        className={inputCls}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            <button
+              onClick={() =>
+                setQuestions((prev) => [
+                  ...prev,
+                  {
+                    pregunta: "",
+                    opciones: ["", "", "", ""],
+                    correcta: 0,
+                    categoria: "Temático",
+                    nivel: "iniciacion",
+                  },
+                ])
+              }
+              className="rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-2 text-sm font-semibold"
+            >
+              {t("pack.addQuestion")}
+            </button>
+
+            <div>
+              <button
+                onClick={handleSave}
+                disabled={busy !== "idle"}
+                className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a] disabled:opacity-60"
+              >
+                {busy === "save" ? t("pack.saving") : t("pack.save")}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-8">
+          <h2 className="text-lg font-bold">{t("pack.list")}</h2>
+          {packs.length === 0 ? (
+            <p className="mt-2 text-sm text-[#f4ead8]/70">{t("pack.empty")}</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {packs.map((p) => (
+                <li
+                  key={p.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f4ead8]/15 bg-black/25 p-3"
+                >
+                  <div>
+                    <p className="font-semibold">{p.name}</p>
+                    {p.description && (
+                      <p className="text-sm text-[#f4ead8]/65">{p.description}</p>
+                    )}
+                  </div>
+                  <Link
+                    to="/tematico"
+                    search={{ pack: p.id }}
+                    className="rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-1.5 text-sm font-semibold"
+                  >
+                    {t("pack.play")}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+const inputCls =
+  "w-full rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2 text-[#f4ead8]";
+
+function Labelled({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <span className="text-xs uppercase tracking-wide text-[#e0a63c]">{label}</span>
+      <div className="mt-1">{children}</div>
+    </div>
+  );
+}
+
+function Toggle({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-lg border px-3 py-2 text-sm font-semibold ${
+        active
+          ? "border-[#e0a63c] bg-[#e0a63c] text-[#25150a]"
+          : "border-[#f4ead8]/25 bg-[#0d2c2f] text-[#f4ead8]"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

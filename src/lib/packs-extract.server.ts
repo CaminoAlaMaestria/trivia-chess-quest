@@ -1,0 +1,199 @@
+import { unzipSync, strFromU8 } from "fflate";
+
+export type SourceKind =
+  | "pgn"
+  | "texto"
+  | "pdf"
+  | "imagen"
+  | "video"
+  | "ebook"
+  | "web"
+  | "html"
+  | "manual";
+
+export interface ExtractInput {
+  kind: SourceKind;
+  lang: "es" | "en";
+  count: number;
+  topic?: string | undefined;
+  text?: string | undefined;
+  url?: string | undefined;
+  fileBase64?: string | undefined;
+  mime?: string | undefined;
+  filename?: string | undefined;
+}
+
+export interface DraftQuestion {
+  pregunta: string;
+  opciones: string[];
+  correcta: number;
+  categoria: string;
+  nivel: "iniciacion" | "avanzado";
+}
+
+const MAX_TEXT = 24000;
+
+export function stripHtml(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function epubToText(base64: string): string {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const files = unzipSync(bytes);
+  const parts: string[] = [];
+  for (const name of Object.keys(files).sort()) {
+    if (!/\.x?html?$/i.test(name)) continue;
+    const raw = files[name];
+    if (!raw) continue;
+    parts.push(stripHtml(strFromU8(raw)));
+    if (parts.join(" ").length > MAX_TEXT) break;
+  }
+  return parts.join("\n").slice(0, MAX_TEXT);
+}
+
+export async function fetchUrlText(url: string): Promise<string> {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("URL no válida");
+  }
+  const res = await fetch(parsed.toString(), {
+    headers: { "user-agent": "Mozilla/5.0 (compatible; ChessTriviaBot/1.0)" },
+  });
+  if (!res.ok) throw new Error(`No se pudo leer el enlace (${res.status})`);
+  const body = await res.text();
+  return stripHtml(body).slice(0, MAX_TEXT);
+}
+
+function systemPrompt(lang: string, count: number): string {
+  const language = lang === "en" ? "English" : "Spanish";
+  return [
+    `You are a chess educator building a trivia question pack in ${language}.`,
+    `Create exactly ${count} multiple-choice questions strictly grounded in the provided source material.`,
+    `Each question must have 4 plausible options and exactly one correct answer.`,
+    `Never invent facts that are not supported by the source.`,
+    `Return ONLY JSON: {"questions":[{"pregunta":string,"opciones":[string,string,string,string],"correcta":number,"categoria":string,"nivel":"iniciacion"|"avanzado"}]}`,
+    `"correcta" is the 0-based index of the correct option. "categoria" is a short thematic label (max 40 chars).`,
+  ].join(" ");
+}
+
+export async function buildUserContent(
+  input: ExtractInput,
+): Promise<Array<Record<string, unknown>>> {
+  const blocks: Array<Record<string, unknown>> = [];
+  const intro =
+    (input.topic ? `Theme: ${input.topic}. ` : "") +
+    `Source type: ${input.kind}. Build the question pack from this material:`;
+  blocks.push({ type: "text", text: intro });
+
+  const mime = input.mime ?? "application/octet-stream";
+  switch (input.kind) {
+    case "web":
+      blocks.push({ type: "text", text: await fetchUrlText(input.url ?? "") });
+      break;
+    case "ebook":
+      blocks.push({ type: "text", text: epubToText(input.fileBase64 ?? "") });
+      break;
+    case "html":
+      blocks.push({
+        type: "text",
+        text: input.url
+          ? await fetchUrlText(input.url)
+          : stripHtml(input.text ?? "").slice(0, MAX_TEXT),
+      });
+      break;
+    case "pdf":
+      blocks.push({
+        type: "file",
+        file: {
+          filename: input.filename ?? "documento.pdf",
+          file_data: `data:${mime};base64,${input.fileBase64 ?? ""}`,
+        },
+      });
+      break;
+    case "imagen":
+      blocks.push({
+        type: "image_url",
+        image_url: { url: `data:${mime};base64,${input.fileBase64 ?? ""}` },
+      });
+      break;
+    case "video":
+      blocks.push({
+        type: "video_url",
+        video_url: { url: `data:${mime};base64,${input.fileBase64 ?? ""}` },
+      });
+      break;
+    default:
+      blocks.push({ type: "text", text: (input.text ?? "").slice(0, MAX_TEXT) });
+  }
+  return blocks;
+}
+
+export async function generateDraftQuestions(
+  input: ExtractInput,
+): Promise<DraftQuestion[]> {
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) throw new Error("AI no configurada");
+
+  const content = await buildUserContent(input);
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: "google/gemini-3.7-flash",
+      messages: [
+        { role: "system", content: systemPrompt(input.lang, input.count) },
+        { role: "user", content },
+      ],
+      response_format: { type: "json_object" },
+    }),
+  });
+
+  if (res.status === 429) throw new Error("RATE_LIMIT");
+  if (res.status === 402) throw new Error("NO_CREDITS");
+  if (!res.ok) throw new Error(`AI_ERROR_${res.status}: ${await res.text()}`);
+
+  const json = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const raw = json.choices?.[0]?.message?.content ?? "{}";
+  const cleaned = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  let parsed: { questions?: unknown };
+  try {
+    parsed = JSON.parse(cleaned) as { questions?: unknown };
+  } catch {
+    throw new Error("La IA no devolvió preguntas válidas");
+  }
+  const list = Array.isArray(parsed.questions) ? parsed.questions : [];
+  return list
+    .map((raw): DraftQuestion | null => {
+      const q = raw as Partial<DraftQuestion>;
+      const opciones = (Array.isArray(q.opciones) ? q.opciones : [])
+        .map((o) => String(o).trim())
+        .filter(Boolean)
+        .slice(0, 6);
+      const pregunta = String(q.pregunta ?? "").trim();
+      if (pregunta.length < 5 || opciones.length < 2) return null;
+      const correcta = Number(q.correcta ?? 0);
+      return {
+        pregunta: pregunta.slice(0, 400),
+        opciones,
+        correcta: correcta >= 0 && correcta < opciones.length ? correcta : 0,
+        categoria: String(q.categoria ?? "Temático").trim().slice(0, 40) || "Temático",
+        nivel: q.nivel === "avanzado" ? "avanzado" : "iniciacion",
+      };
+    })
+    .filter((q): q is DraftQuestion => q !== null)
+    .slice(0, 30);
+}

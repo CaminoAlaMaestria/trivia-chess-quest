@@ -88,6 +88,19 @@ function Index() {
           >
             {t("nav.leaderboard")}
           </Link>
+          <Link
+            to="/packs"
+            className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
+          >
+            {t("nav.packs")}
+          </Link>
+          <Link
+            to="/tematico"
+            search={{ pack: undefined }}
+            className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
+          >
+            {t("theme.title")}
+          </Link>
         </div>
 
 
