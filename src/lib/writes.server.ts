@@ -1,0 +1,172 @@
+// Server-side validated writes. All client-facing mutations go through here so
+// anonymous users cannot write arbitrary rows directly via the Data API.
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+
+const BUCKET = "pack-backgrounds";
+
+function str(value: unknown, min: number, max: number, label: string): string {
+  const v = String(value ?? "").trim();
+  if (v.length < min || v.length > max) throw new Error(`Invalid ${label}`);
+  return v;
+}
+
+function optStr(value: unknown, max: number, label: string): string | null {
+  const v = String(value ?? "").trim();
+  if (!v) return null;
+  if (v.length > max) throw new Error(`Invalid ${label}`);
+  return v;
+}
+
+function lang(value: unknown): "es" | "en" {
+  return value === "en" ? "en" : "es";
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function uuid(value: unknown, label: string): string {
+  const v = String(value ?? "");
+  if (!UUID.test(v)) throw new Error(`Invalid ${label}`);
+  return v;
+}
+
+export async function createClubServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const name = str(i["name"], 2, 80, "club name");
+  const city = optStr(i["city"], 80, "city");
+  const country = optStr(i["country"], 80, "country");
+
+  const { data: existing } = await supabaseAdmin
+    .from("clubs")
+    .select("id, name, city, country")
+    .ilike("name", name)
+    .limit(1)
+    .maybeSingle();
+  if (existing) return existing;
+
+  const { data, error } = await supabaseAdmin
+    .from("clubs")
+    .insert({ name, city, country })
+    .select("id, name, city, country")
+    .single();
+  if (error) throw new Error("Could not create club");
+  return data;
+}
+
+export async function submitScoreServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const club_id = uuid(i["clubId"], "club");
+  const player_name = str(i["playerName"], 2, 40, "player name");
+  const points = Math.max(0, Math.min(10000, Math.round(Number(i["points"]) || 0)));
+  const mode = String(i["mode"] ?? "partida");
+  if (!["partida", "torneo_bracket", "torneo_liga"].includes(mode)) {
+    throw new Error("Invalid mode");
+  }
+
+  const { error } = await supabaseAdmin
+    .from("scores")
+    .insert({ club_id, player_name, points, mode, lang: lang(i["lang"]) });
+  if (error) throw new Error("Could not submit score");
+  return { ok: true as const };
+}
+
+export async function uploadBackgroundServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const mime = String(i["mime"] ?? "image/jpeg");
+  if (!/^image\/(jpeg|png|webp|gif)$/.test(mime)) throw new Error("Invalid image type");
+  const base64 = String(i["fileBase64"] ?? "");
+  if (!base64 || base64.length > 8_000_000) throw new Error("Invalid image");
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  if (bytes.byteLength > 5_000_000) throw new Error("Image too large");
+
+  const ext = mime.split("/")[1]!.replace("jpeg", "jpg");
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabaseAdmin.storage
+    .from(BUCKET)
+    .upload(path, bytes, { contentType: mime, upsert: false });
+  if (error) throw new Error("Could not upload background");
+  return { path };
+}
+
+export async function signBackgroundServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const path = String(i["path"] ?? "");
+  if (!/^[0-9a-f-]{36}\.(jpg|png|webp|gif)$/i.test(path)) throw new Error("Invalid path");
+
+  const { data: pack } = await supabaseAdmin
+    .from("packs")
+    .select("id")
+    .eq("background_url", path)
+    .limit(1)
+    .maybeSingle();
+  if (!pack) throw new Error("Unknown background");
+
+  const { data } = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
+  return { url: data?.signedUrl ?? null };
+}
+
+export async function createPackServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const name = str(i["name"], 2, 80, "pack name");
+  const description = optStr(i["description"], 400, "description");
+  const author_name = optStr(i["authorName"], 40, "author name");
+  const source_type = String(i["sourceType"] ?? "texto");
+  if (
+    !["pgn", "texto", "pdf", "imagen", "video", "ebook", "web", "html", "manual"].includes(
+      source_type,
+    )
+  ) {
+    throw new Error("Invalid source type");
+  }
+  const background_key = String(i["backgroundKey"] ?? "default");
+  if (!["default", "pupitre", "torneo", "biblioteca", "custom"].includes(background_key)) {
+    throw new Error("Invalid background");
+  }
+  const background_url = optStr(i["backgroundPath"], 500, "background url");
+  const clubId = i["clubId"] ? uuid(i["clubId"], "club") : null;
+
+  const rawQuestions = Array.isArray(i["questions"]) ? (i["questions"] as unknown[]) : [];
+  if (rawQuestions.length === 0 || rawQuestions.length > 100) throw new Error("Invalid questions");
+
+  const questions = rawQuestions.map((raw) => {
+    const q = raw as Record<string, unknown>;
+    const opciones = (Array.isArray(q["opciones"]) ? q["opciones"] : [])
+      .map((o) => String(o).trim().slice(0, 200))
+      .filter(Boolean);
+    if (opciones.length < 2 || opciones.length > 6) throw new Error("Invalid options");
+    const correcta = Math.round(Number(q["correcta"]) || 0);
+    if (correcta < 0 || correcta >= opciones.length) throw new Error("Invalid correct index");
+    return {
+      categoria: optStr(q["categoria"], 60, "category") ?? "Temático",
+      nivel: q["nivel"] === "avanzado" ? "avanzado" : "iniciacion",
+      pregunta: str(q["pregunta"], 5, 400, "question"),
+      opciones,
+      correcta,
+    };
+  });
+
+  const { data, error } = await supabaseAdmin
+    .from("packs")
+    .insert({
+      name,
+      description,
+      lang: lang(i["lang"]),
+      club_id: clubId,
+      author_name,
+      source_type,
+      background_key,
+      background_url,
+    })
+    .select(
+      "id, name, description, lang, club_id, author_name, source_type, background_key, background_url, created_at",
+    )
+    .single();
+  if (error || !data) throw new Error("Could not create pack");
+
+  const rows = questions.map((q, index) => ({ ...q, pack_id: data.id, orden: index }));
+  const { error: qError } = await supabaseAdmin.from("pack_questions").insert(rows);
+  if (qError) {
+    await supabaseAdmin.from("packs").delete().eq("id", data.id);
+    throw new Error("Could not create pack questions");
+  }
+  return data;
+}

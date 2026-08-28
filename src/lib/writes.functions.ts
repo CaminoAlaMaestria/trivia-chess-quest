@@ -1,0 +1,36 @@
+import { createServerFn } from "@tanstack/react-start";
+
+export const createClubFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { createClubServer } = await import("./writes.server");
+    return createClubServer(data);
+  });
+
+export const submitScoreFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { submitScoreServer } = await import("./writes.server");
+    return submitScoreServer(data);
+  });
+
+export const createPackFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { createPackServer } = await import("./writes.server");
+    return createPackServer(data);
+  });
+
+export const uploadBackgroundFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { uploadBackgroundServer } = await import("./writes.server");
+    return uploadBackgroundServer(data);
+  });
+
+export const signBackgroundFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { signBackgroundServer } = await import("./writes.server");
+    return signBackgroundServer(data);
+  });
