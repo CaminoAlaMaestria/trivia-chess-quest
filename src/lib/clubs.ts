@@ -40,17 +40,14 @@ export async function createClub(input: {
   city?: string;
   country?: string;
 }): Promise<Club> {
-  const { data, error } = await supabase
-    .from("clubs")
-    .insert({
-      name: input.name.trim(),
-      city: input.city?.trim() || null,
-      country: input.country?.trim() || null,
-    })
-    .select("id, name, city, country")
-    .single();
-  if (error) throw error;
-  return data;
+  const { createClubFn } = await import("./writes.functions");
+  return (await createClubFn({
+    data: {
+      name: input.name,
+      city: input.city ?? null,
+      country: input.country ?? null,
+    },
+  })) as Club;
 }
 
 export async function submitScore(input: {
@@ -60,15 +57,10 @@ export async function submitScore(input: {
   mode: ScoreMode;
   lang: string;
 }): Promise<void> {
-  const { error } = await supabase.from("scores").insert({
-    club_id: input.clubId,
-    player_name: input.playerName.trim().slice(0, 40),
-    points: Math.max(0, Math.min(10000, Math.round(input.points))),
-    mode: input.mode,
-    lang: input.lang,
-  });
-  if (error) throw error;
+  const { submitScoreFn } = await import("./writes.functions");
+  await submitScoreFn({ data: { ...input } });
 }
+
 
 export async function listScores(limit = 500): Promise<ScoreRow[]> {
   const { data, error } = await supabase
