@@ -1053,6 +1053,21 @@ async function init(){
   pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
   S.jugadores=[nuevoJugador(0)];
   dibujarTablero(); ajustarEscena();
+  const packId=new URLSearchParams(location.search).get("pack");
+  if(packId){
+    try{
+      const SB="https://xqtddgjzbopcpczirvnn.supabase.co";
+      const KEY="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
+      const rp=await fetch(SB+"/rest/v1/pack_questions?select=categoria,nivel,pregunta,opciones,correcta&order=orden&pack_id=eq."+encodeURIComponent(packId),{headers:{apikey:KEY}});
+      const rows=await rp.json();
+      if(Array.isArray(rows)&&rows.length){
+        BANCO=rows;
+        S.jugadores=[];
+        aviso(t("ready",{n:BANCO.length}));
+        return;
+      }
+    }catch(e){}
+  }
   try{
     const r=await fetch("data/preguntas.json",{cache:"no-store"});
     BANCO=(await r.json()).preguntas;
