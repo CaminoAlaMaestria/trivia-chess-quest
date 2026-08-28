@@ -17,6 +17,7 @@ import {
   type StandingRow,
 } from "../lib/tournament";
 import { createClub, listClubs, submitScore, type Club } from "../lib/clubs";
+import { listPackQuestions, listPacks, type Pack } from "../lib/packs";
 
 export const Route = createFileRoute("/torneo")({
   head: () => ({
@@ -65,6 +66,8 @@ function TournamentPage() {
   const [newClub, setNewClub] = useState({ name: "", city: "", country: "" });
   const [creatingClub, setCreatingClub] = useState(false);
   const [setupError, setSetupError] = useState("");
+  const [packs, setPacks] = useState<Pack[]>([]);
+  const [packId, setPackId] = useState("");
 
   // tournament state
   const [phase, setPhase] = useState<Phase>("setup");
@@ -91,6 +94,9 @@ function TournamentPage() {
     listClubs()
       .then(setClubs)
       .catch(() => setClubs([]));
+    listPacks()
+      .then(setPacks)
+      .catch(() => setPacks([]));
   }, []);
 
   const options = useMemo(() => {
@@ -113,16 +119,20 @@ function TournamentPage() {
       setSetupError(t("tour.needClub"));
       return;
     }
-    let all = bank;
-    if (all.length === 0) {
-      try {
-        all = await loadQuestions();
-        setBank(all);
-      } catch {
-        setSetupError(t("lb.error"));
-        return;
-      }
+    let all: Question[] = [];
+    try {
+      all = packId
+        ? ((await listPackQuestions(packId)) as Question[])
+        : await loadQuestions();
+    } catch {
+      setSetupError(t("lb.error"));
+      return;
     }
+    if (all.length === 0) {
+      setSetupError(t("lb.error"));
+      return;
+    }
+    setBank(all);
     const n = format === "liga" ? 4 : size;
     const list = buildParticipants(playerName.trim(), n);
     const rounds =
@@ -335,6 +345,9 @@ function TournamentPage() {
           <Link to="/clasificacion" className="text-[#e0a63c] hover:underline">
             {t("nav.leaderboard")}
           </Link>
+          <Link to="/packs" className="text-[#e0a63c] hover:underline">
+            {t("nav.packs")}
+          </Link>
         </nav>
 
         <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl">{t("tour.title")}</h1>
@@ -373,6 +386,21 @@ function TournamentPage() {
                 </div>
               </Field>
             )}
+
+            <Field label={t("tour.pack")}>
+              <select
+                value={packId}
+                onChange={(e) => setPackId(e.target.value)}
+                className="w-full rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2"
+              >
+                <option value="">{t("tour.defaultBank")}</option>
+                {packs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
 
             <Field label={t("tour.mode")}>
               <div className="flex flex-wrap gap-2">
