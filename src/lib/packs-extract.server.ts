@@ -28,7 +28,9 @@ export interface DraftQuestion {
   opciones: string[];
   correcta: number;
   categoria: string;
-  nivel: "iniciacion" | "avanzado";
+  nivel: string;
+  fen?: string | null;
+  solucion?: string | null;
 }
 
 const MAX_TEXT = 24000;
@@ -80,7 +82,8 @@ function systemPrompt(lang: string, count: number): string {
     `Create exactly ${count} multiple-choice questions strictly grounded in the provided source material.`,
     `Each question must have 4 plausible options and exactly one correct answer.`,
     `Never invent facts that are not supported by the source.`,
-    `Return ONLY JSON: {"questions":[{"pregunta":string,"opciones":[string,string,string,string],"correcta":number,"categoria":string,"nivel":"iniciacion"|"avanzado"}]}`,
+    `When the source contains chess diagrams, positions or annotated games, build board questions: include "fen" with the FEN of the position (board placement plus side to move) and, when the question asks for the best move, "solucion" with that move in coordinate form (from-square + to-square, e.g. "e2e4"). Make sure the move matches the FEN. Omit "fen" and "solucion" for purely textual questions.`,
+    `Return ONLY JSON: {"questions":[{"pregunta":string,"opciones":[string,string,string,string],"correcta":number,"categoria":string,"nivel":"iniciacion"|"avanzado","fen":string|null,"solucion":string|null}]}`,
     `"correcta" is the 0-based index of the correct option. "categoria" is a short thematic label (max 40 chars).`,
   ].join(" ");
 }
@@ -186,7 +189,15 @@ export async function generateDraftQuestions(
       const pregunta = String(q.pregunta ?? "").trim();
       if (pregunta.length < 5 || opciones.length < 2) return null;
       const correcta = Number(q.correcta ?? 0);
+      const fenRaw = String(q.fen ?? "").trim();
+      const fen = /^([1-8prnbqkPRNBQK]+\/){7}[1-8prnbqkPRNBQK]+(\s|$)/.test(fenRaw)
+        ? fenRaw.slice(0, 120)
+        : null;
+      const solRaw = String(q.solucion ?? "").trim().toLowerCase().replace(/[^a-h1-8]/g, "");
+      const solucion = fen && /^[a-h][1-8][a-h][1-8]$/.test(solRaw) ? solRaw : null;
       return {
+        fen,
+        solucion,
         pregunta: pregunta.slice(0, 400),
         opciones,
         correcta: correcta >= 0 && correcta < opciones.length ? correcta : 0,
