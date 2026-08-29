@@ -169,7 +169,7 @@
   "pack.category": "Category",
   "pack.toTrivial": "Send to Trivial",
   "pack.toTrivialHint": "Flagged questions show up in the board game with their level and category.",
-  "pack.trivialCount": "{n} questions sent to Trivial",
+  "pack.trivialCount": "{{n}} questions sent to Trivial",
   "cat.historia": "History",
   "cat.actuales": "Current players",
   "cat.historicos": "Historic players",
@@ -184,10 +184,10 @@
   "lvl.experto": "Expert",
   "time.label": "Time per question",
   "time.none": "No limit",
-  "time.seconds": "{n}s",
-  "time.left": "{n}s",
+  "time.seconds": "{{n}}s",
+  "time.left": "{{n}}s",
   "time.out": "Time's up!",
   "board.play": "Move the pieces to answer",
-  "board.yourMove": "Your move: {m}",
-  "board.solution": "Correct move: {m}"
+  "board.yourMove": "Your move: {{m}}",
+  "board.solution": "Correct move: {{m}}"
 }

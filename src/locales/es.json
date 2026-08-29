@@ -169,7 +169,7 @@
   "pack.category": "Categoría",
   "pack.toTrivial": "Enviar al Trivial",
   "pack.toTrivialHint": "Las preguntas marcadas aparecen en el juego de tablero con su nivel y categoría.",
-  "pack.trivialCount": "{n} preguntas enviadas al Trivial",
+  "pack.trivialCount": "{{n}} preguntas enviadas al Trivial",
   "cat.historia": "Historia",
   "cat.actuales": "Jugadores actuales",
   "cat.historicos": "Jugadores históricos",
@@ -184,10 +184,10 @@
   "lvl.experto": "Experto",
   "time.label": "Tiempo por pregunta",
   "time.none": "Sin límite",
-  "time.seconds": "{n} s",
-  "time.left": "{n} s",
+  "time.seconds": "{{n}} s",
+  "time.left": "{{n}} s",
   "time.out": "¡Tiempo agotado!",
   "board.play": "Mueve las piezas para responder",
-  "board.yourMove": "Tu jugada: {m}",
-  "board.solution": "Jugada correcta: {m}"
+  "board.yourMove": "Tu jugada: {{m}}",
+  "board.solution": "Jugada correcta: {{m}}"
 }
