@@ -162,3 +162,24 @@ export function detectKind(file: File): string {
   if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
   return "texto";
 }
+
+export async function updatePack(input: {
+  id: string;
+  name: string;
+  description?: string;
+  lang: string;
+  clubId?: string | null;
+  authorName?: string;
+  sourceType: string;
+  backgroundKey: BackgroundKey;
+  backgroundPath?: string | null;
+  questions: DraftQuestion[];
+}): Promise<Pack> {
+  const { updatePackFn } = await import("./writes.functions");
+  return (await updatePackFn({ data: { ...input } })) as Pack;
+}
+
+export async function deletePack(id: string): Promise<void> {
+  const { deletePackFn } = await import("./writes.functions");
+  await deletePackFn({ data: { id } });
+}
