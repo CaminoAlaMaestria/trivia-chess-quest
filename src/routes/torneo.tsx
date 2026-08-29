@@ -346,6 +346,14 @@ function TournamentPage() {
   }
 
   const q = questions[qIndex];
+  const boardMode = Boolean(q?.fen && q?.solucion);
+
+  const left = useQuestionTimer(
+    limit,
+    `${roundIndex}-${qIndex}`,
+    phase === "playing" && !!q && picked === null,
+    () => answer(-1, true),
+  );
 
   return (
     <main className="min-h-screen bg-[#071b1d] text-[#f4ead8]">
@@ -412,6 +420,16 @@ function TournamentPage() {
                   </option>
                 ))}
               </select>
+            </Field>
+
+            <Field label={t("time.label")}>
+              <div className="flex flex-wrap gap-2">
+                {TIME_OPTIONS.map((s2) => (
+                  <Toggle key={s2} active={limit === s2} onClick={() => setLimit(s2)}>
+                    {s2 === 0 ? t("time.none") : t("time.seconds", { n: String(s2) })}
+                  </Toggle>
+                ))}
+              </div>
             </Field>
 
             <Field label={t("tour.mode")}>
@@ -489,15 +507,46 @@ function TournamentPage() {
 
         {phase === "playing" && q && (
           <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
-            <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
-              {t("tour.round", { n: String(roundIndex + 1), total: String(totalRounds) })} ·{" "}
-              {t("tour.question", {
-                n: String(qIndex + 1),
-                total: String(questions.length),
-              })}
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
+                {t("tour.round", { n: String(roundIndex + 1), total: String(totalRounds) })} ·{" "}
+                {t("tour.question", {
+                  n: String(qIndex + 1),
+                  total: String(questions.length),
+                })}
+              </p>
+              {left !== null && (
+                <span
+                  className={`rounded-lg px-2 py-1 text-sm font-bold ${
+                    left <= 5 ? "bg-red-900/60 text-red-200" : "bg-black/40 text-[#f4ead8]"
+                  }`}
+                >
+                  {t("time.left", { n: String(left) })}
+                </span>
+              )}
+            </div>
             <h2 className="mt-3 text-lg font-bold">{q.pregunta}</h2>
-            <div className="mt-4 grid gap-2">
+            {q.fen && (
+              <div className="mt-4">
+                <ChessDiagram
+                  fen={q.fen}
+                  solution={q.solucion ?? null}
+                  disabled={picked !== null}
+                  onMove={answerMove}
+                  result={picked === null ? null : picked === q.correcta ? "correct" : "wrong"}
+                  label={q.pregunta}
+                />
+                {boardMode && picked === null && (
+                  <p className="mt-2 text-sm text-[#f4ead8]/70">{t("board.play")}</p>
+                )}
+                {boardMode && move && (
+                  <p className="mt-1 text-sm text-[#f4ead8]/70">
+                    {t("board.yourMove", { m: move })}
+                  </p>
+                )}
+              </div>
+            )}
+            <div className={`mt-4 grid gap-2 ${boardMode ? "hidden" : ""}`}>
               {options.map((o) => {
                 const isCorrect = o.i === q.correcta;
                 const chosen = picked === o.i;
@@ -525,7 +574,11 @@ function TournamentPage() {
                 <p className="text-sm">
                   {picked === q.correcta
                     ? t("tour.correct")
-                    : t("tour.wrong", { a: q.opciones[q.correcta] ?? "" })}
+                    : boardMode
+                      ? t("board.solution", { m: q.solucion ?? "" })
+                      : picked === -1
+                        ? t("time.out")
+                        : t("tour.wrong", { a: q.opciones[q.correcta] ?? "" })}
                 </p>
                 <button
                   onClick={nextQuestion}
