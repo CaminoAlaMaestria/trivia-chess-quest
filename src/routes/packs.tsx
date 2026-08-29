@@ -93,6 +93,7 @@ function PacksPage() {
 
   async function handleGenerate() {
     setError("");
+    setNotice("");
     setSaved(false);
     let payload: Record<string, unknown> = {
       lang: locale,
