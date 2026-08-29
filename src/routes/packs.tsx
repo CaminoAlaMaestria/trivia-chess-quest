@@ -493,6 +493,17 @@ function PacksPage() {
               <p className="mt-1 text-xs text-[#e0a63c]">
                 {t("pack.trivialCount", { n: String(trivialCount) })}
               </p>
+              <div className="mt-3">
+                <button
+                  onClick={handleGenerateMore}
+                  disabled={busy !== "idle"}
+                  className="rounded-xl border border-[#e0a63c]/50 bg-[#1d4b50] px-4 py-2 text-sm font-bold text-[#e0a63c] disabled:opacity-60"
+                >
+                  {busy === "ai" ? t("pack.generating") : t("pack.addMore")}
+                </button>
+                <p className="mt-1 text-xs text-[#f4ead8]/55">{t("pack.addMoreHint")}</p>
+                {notice && <p className="mt-1 text-sm text-emerald-300">{notice}</p>}
+              </div>
             </div>
 
             {questions.map((q, i) => (
