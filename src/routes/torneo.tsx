@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
+import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
+import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
 import { loadQuestions, pickQuestions, shuffle, type Question } from "../lib/questions";
 import {
   buildParticipants,
@@ -68,6 +70,7 @@ function TournamentPage() {
   const [setupError, setSetupError] = useState("");
   const [packs, setPacks] = useState<Pack[]>([]);
   const [packId, setPackId] = useState("");
+  const [limit, setLimit] = useState(0);
 
   // tournament state
   const [phase, setPhase] = useState<Phase>("setup");
@@ -80,6 +83,7 @@ function TournamentPage() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [qIndex, setQIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
+  const [move, setMove] = useState<string | null>(null);
   const [roundCorrect, setRoundCorrect] = useState(0);
   const [totalCorrect, setTotalCorrect] = useState(0);
   const [totalAnswered, setTotalAnswered] = useState(0);
@@ -164,21 +168,29 @@ function TournamentPage() {
     return pairRound(alive);
   }
 
-  function answer(optionIndex: number) {
+  function answer(optionIndex: number, forceWrong = false) {
     if (picked !== null) return;
     const q = questions[qIndex];
     if (!q) return;
     setPicked(optionIndex);
-    const ok = optionIndex === q.correcta;
+    const ok = !forceWrong && optionIndex === q.correcta;
     if (ok) setRoundCorrect((c) => c + 1);
     setTotalCorrect((c) => c + (ok ? 1 : 0));
     setTotalAnswered((c) => c + 1);
+  }
+
+  function answerMove(played: string, ok: boolean) {
+    const q = questions[qIndex];
+    if (!q || picked !== null) return;
+    setMove(played);
+    answer(ok ? q.correcta : -2, !ok);
   }
 
   function nextQuestion() {
     if (qIndex + 1 < questions.length) {
       setQIndex((i) => i + 1);
       setPicked(null);
+      setMove(null);
       return;
     }
     finishRound();

@@ -4,6 +4,8 @@ export interface Question {
   pregunta: string;
   opciones: string[];
   correcta: number;
+  fen?: string | null;
+  solucion?: string | null;
 }
 
 interface Bank {
