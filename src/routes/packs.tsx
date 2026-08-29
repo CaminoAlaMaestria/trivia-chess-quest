@@ -2,15 +2,21 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 
+import { ChessDiagram, isValidFen } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
 import { listClubs, type Club } from "../lib/clubs";
 import { extractPackQuestions } from "../lib/packs.functions";
 import {
   BACKGROUND_PRESETS,
+  TRIVIA_CATEGORIES,
+  TRIVIA_LEVELS,
   createPack,
+  deletePack,
   detectKind,
   fileToBase64,
+  listPackQuestions,
   listPacks,
+  updatePack,
   type BackgroundKey,
   type DraftQuestion,
   type Pack,
@@ -67,6 +73,7 @@ function PacksPage() {
   const [busy, setBusy] = useState<"idle" | "ai" | "save">("idle");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     listPacks().then(setPacks).catch(() => setPacks([]));
@@ -165,7 +172,7 @@ function PacksPage() {
           backgroundPath = await uploadBackground(bgFile);
         }
       }
-      const pack = await createPack({
+      const payload = {
         name,
         description,
         lang: locale,
@@ -178,11 +185,15 @@ function PacksPage() {
           ...q,
           opciones: q.opciones.filter((o) => o.trim()),
         })),
-      });
-      setPacks((prev) => [pack, ...prev]);
-      setQuestions([]);
-      setName("");
-      setDescription("");
+      };
+      if (editingId) {
+        const pack = await updatePack({ ...payload, id: editingId });
+        setPacks((prev) => prev.map((p) => (p.id === pack.id ? pack : p)));
+      } else {
+        const pack = await createPack(payload);
+        setPacks((prev) => [pack, ...prev]);
+      }
+      resetForm();
       setSaved(true);
     } catch {
       setError(t("pack.saveError"));
@@ -190,6 +201,48 @@ function PacksPage() {
       setBusy("idle");
     }
   }
+
+  function resetForm() {
+    setEditingId(null);
+    setQuestions([]);
+    setName("");
+    setDescription("");
+    setAuthor("");
+    setClubId("");
+    setBgKey("default");
+    setBgFile(null);
+  }
+
+  async function handleEdit(p: Pack) {
+    setError("");
+    setSaved(false);
+    setEditingId(p.id);
+    setName(p.name);
+    setDescription(p.description ?? "");
+    setAuthor(p.author_name ?? "");
+    setClubId(p.club_id ?? "");
+    setBgKey(p.background_key as BackgroundKey);
+    try {
+      const qs = await listPackQuestions(p.id);
+      setQuestions(qs as DraftQuestion[]);
+    } catch {
+      setError(t("pack.saveError"));
+    }
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function handleDelete(p: Pack) {
+    if (typeof window !== "undefined" && !window.confirm(t("pack.confirmDelete"))) return;
+    try {
+      await deletePack(p.id);
+      setPacks((prev) => prev.filter((x) => x.id !== p.id));
+      if (editingId === p.id) resetForm();
+    } catch {
+      setError(t("pack.saveError"));
+    }
+  }
+
+  const trivialCount = questions.filter((q) => q.en_trivial).length;
 
   return (
     <main className="min-h-screen bg-[#071b1d] text-[#f4ead8]">
@@ -217,7 +270,19 @@ function PacksPage() {
         <p className="mt-2 text-[#f4ead8]/75">{t("pack.desc")}</p>
 
         <div className="mt-6 space-y-5 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
-          <h2 className="text-lg font-bold">{t("pack.new")}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">
+              {editingId ? t("pack.editing") : t("pack.new")}
+            </h2>
+            {editingId && (
+              <button
+                onClick={resetForm}
+                className="rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-1.5 text-sm font-semibold"
+              >
+                {t("pack.cancelEdit")}
+              </button>
+            )}
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Labelled label={t("pack.name")}>
@@ -365,7 +430,11 @@ function PacksPage() {
           </button>
 
           {error && <p className="text-sm text-red-300">{error}</p>}
-          {saved && <p className="text-sm text-emerald-300">{t("pack.saved")}</p>}
+          {saved && (
+            <p className="text-sm text-emerald-300">
+              {editingId ? t("pack.updated") : t("pack.saved")}
+            </p>
+          )}
         </div>
 
         {questions.length > 0 && (
@@ -373,6 +442,11 @@ function PacksPage() {
             <div>
               <h2 className="text-lg font-bold">{t("pack.review")}</h2>
               <p className="text-sm text-[#f4ead8]/70">{t("pack.reviewHint")}</p>
+              <p className="mt-1 text-xs text-[#f4ead8]/55">{t("pack.boardHint")}</p>
+              <p className="text-xs text-[#f4ead8]/55">{t("pack.toTrivialHint")}</p>
+              <p className="mt-1 text-xs text-[#e0a63c]">
+                {t("pack.trivialCount", { n: String(trivialCount) })}
+              </p>
             </div>
 
             {questions.map((q, i) => (
@@ -394,6 +468,76 @@ function PacksPage() {
                   rows={2}
                   className={`${inputCls} mt-2`}
                 />
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  <Labelled label={t("pack.level")}>
+                    <select
+                      value={q.nivel}
+                      onChange={(e) => updateQuestion(i, { nivel: e.target.value })}
+                      className={inputCls}
+                    >
+                      {TRIVIA_LEVELS.map((lv) => (
+                        <option key={lv} value={lv}>
+                          {t(`lvl.${lv}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </Labelled>
+                  <Labelled label={t("pack.category")}>
+                    <select
+                      value={
+                        TRIVIA_CATEGORIES.includes(
+                          q.categoria as (typeof TRIVIA_CATEGORIES)[number],
+                        )
+                          ? q.categoria
+                          : ""
+                      }
+                      onChange={(e) => updateQuestion(i, { categoria: e.target.value || "Temático" })}
+                      className={inputCls}
+                    >
+                      <option value="">{t("pack.noClub")}</option>
+                      {TRIVIA_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {t(`cat.${c}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </Labelled>
+                  <Labelled label={t("pack.toTrivial")}>
+                    <label className="mt-2 flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={q.en_trivial ?? false}
+                        onChange={(e) => updateQuestion(i, { en_trivial: e.target.checked })}
+                      />
+                      {t("pack.toTrivial")}
+                    </label>
+                  </Labelled>
+                </div>
+
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <Labelled label={t("pack.fen")}>
+                    <input
+                      value={q.fen ?? ""}
+                      onChange={(e) => updateQuestion(i, { fen: e.target.value })}
+                      placeholder={t("pack.fenPh")}
+                      className={inputCls}
+                    />
+                  </Labelled>
+                  <Labelled label={t("pack.solution")}>
+                    <input
+                      value={q.solucion ?? ""}
+                      onChange={(e) => updateQuestion(i, { solucion: e.target.value })}
+                      placeholder="e2e4"
+                      className={inputCls}
+                    />
+                  </Labelled>
+                </div>
+                {q.fen && isValidFen(q.fen) && (
+                  <div className="mt-2">
+                    <ChessDiagram fen={q.fen} label={t("pack.board")} />
+                  </div>
+                )}
+
                 <div className="mt-2 grid gap-2">
                   {q.opciones.map((o, j) => (
                     <div key={j} className="flex items-center gap-2">
@@ -425,6 +569,9 @@ function PacksPage() {
                     correcta: 0,
                     categoria: "Temático",
                     nivel: "iniciacion",
+                    fen: "",
+                    solucion: "",
+                    en_trivial: false,
                   },
                 ])
               }
@@ -439,7 +586,11 @@ function PacksPage() {
                 disabled={busy !== "idle"}
                 className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a] disabled:opacity-60"
               >
-                {busy === "save" ? t("pack.saving") : t("pack.save")}
+                {busy === "save"
+                  ? t("pack.saving")
+                  : editingId
+                    ? t("pack.update")
+                    : t("pack.save")}
               </button>
             </div>
           </div>
@@ -462,13 +613,27 @@ function PacksPage() {
                       <p className="text-sm text-[#f4ead8]/65">{p.description}</p>
                     )}
                   </div>
-                  <Link
-                    to="/tematico"
-                    search={{ pack: p.id }}
-                    className="rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-1.5 text-sm font-semibold"
-                  >
-                    {t("pack.play")}
-                  </Link>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      to="/tematico"
+                      search={{ pack: p.id }}
+                      className="rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-1.5 text-sm font-semibold"
+                    >
+                      {t("pack.play")}
+                    </Link>
+                    <button
+                      onClick={() => handleEdit(p)}
+                      className="rounded-lg border border-[#f4ead8]/30 bg-[#0d2c2f] px-3 py-1.5 text-sm font-semibold"
+                    >
+                      {t("pack.edit")}
+                    </button>
+                    <button
+                      onClick={() => handleDelete(p)}
+                      className="rounded-lg border border-red-400/40 bg-red-900/30 px-3 py-1.5 text-sm font-semibold text-red-200"
+                    >
+                      {t("pack.delete")}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
