@@ -34,3 +34,17 @@ export const signBackgroundFn = createServerFn({ method: "POST" })
     const { signBackgroundServer } = await import("./writes.server");
     return signBackgroundServer(data);
   });
+
+export const updatePackFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { updatePackServer } = await import("./writes.server");
+    return updatePackServer(data);
+  });
+
+export const deletePackFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { deletePackServer } = await import("./writes.server");
+    return deletePackServer(data);
+  });
