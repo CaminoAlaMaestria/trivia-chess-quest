@@ -104,11 +104,36 @@ export async function signBackgroundServer(input: unknown) {
   return { url: data?.signedUrl ?? null };
 }
 
-export async function createPackServer(input: unknown) {
-  const i = input as Record<string, unknown>;
-  const name = str(i["name"], 2, 80, "pack name");
-  const description = optStr(i["description"], 400, "description");
-  const author_name = optStr(i["authorName"], 40, "author name");
+const LEVELS = ["iniciacion", "basico1", "basico2", "medio", "avanzado", "experto"];
+
+function normalizeQuestions(input: unknown) {
+  const rawQuestions = Array.isArray(input) ? (input as unknown[]) : [];
+  if (rawQuestions.length === 0 || rawQuestions.length > 100) throw new Error("Invalid questions");
+  return rawQuestions.map((raw) => {
+    const q = raw as Record<string, unknown>;
+    const opciones = (Array.isArray(q["opciones"]) ? q["opciones"] : [])
+      .map((o) => String(o).trim().slice(0, 200))
+      .filter(Boolean);
+    if (opciones.length < 2 || opciones.length > 6) throw new Error("Invalid options");
+    const correcta = Math.round(Number(q["correcta"]) || 0);
+    if (correcta < 0 || correcta >= opciones.length) throw new Error("Invalid correct index");
+    const nivelRaw = String(q["nivel"] ?? "iniciacion");
+    const fen = optStr(q["fen"], 120, "fen");
+    const solucion = optStr(q["solucion"], 20, "solution");
+    return {
+      categoria: optStr(q["categoria"], 60, "category") ?? "Temático",
+      nivel: LEVELS.includes(nivelRaw) ? nivelRaw : "iniciacion",
+      pregunta: str(q["pregunta"], 5, 400, "question"),
+      opciones,
+      correcta,
+      fen,
+      solucion,
+      en_trivial: q["en_trivial"] === true,
+    };
+  });
+}
+
+function packFields(i: Record<string, unknown>) {
   const source_type = String(i["sourceType"] ?? "texto");
   if (
     !["pgn", "texto", "pdf", "imagen", "video", "ebook", "web", "html", "manual"].includes(
@@ -121,44 +146,30 @@ export async function createPackServer(input: unknown) {
   if (!["default", "pupitre", "torneo", "biblioteca", "custom"].includes(background_key)) {
     throw new Error("Invalid background");
   }
-  const background_url = optStr(i["backgroundPath"], 500, "background url");
-  const clubId = i["clubId"] ? uuid(i["clubId"], "club") : null;
+  return {
+    name: str(i["name"], 2, 80, "pack name"),
+    description: optStr(i["description"], 400, "description"),
+    author_name: optStr(i["authorName"], 40, "author name"),
+    source_type,
+    background_key,
+    background_url: optStr(i["backgroundPath"], 500, "background url"),
+    club_id: i["clubId"] ? uuid(i["clubId"], "club") : null,
+    lang: lang(i["lang"]),
+  };
+}
 
-  const rawQuestions = Array.isArray(i["questions"]) ? (i["questions"] as unknown[]) : [];
-  if (rawQuestions.length === 0 || rawQuestions.length > 100) throw new Error("Invalid questions");
+const PACK_COLS =
+  "id, name, description, lang, club_id, author_name, source_type, background_key, background_url, created_at";
 
-  const questions = rawQuestions.map((raw) => {
-    const q = raw as Record<string, unknown>;
-    const opciones = (Array.isArray(q["opciones"]) ? q["opciones"] : [])
-      .map((o) => String(o).trim().slice(0, 200))
-      .filter(Boolean);
-    if (opciones.length < 2 || opciones.length > 6) throw new Error("Invalid options");
-    const correcta = Math.round(Number(q["correcta"]) || 0);
-    if (correcta < 0 || correcta >= opciones.length) throw new Error("Invalid correct index");
-    return {
-      categoria: optStr(q["categoria"], 60, "category") ?? "Temático",
-      nivel: q["nivel"] === "avanzado" ? "avanzado" : "iniciacion",
-      pregunta: str(q["pregunta"], 5, 400, "question"),
-      opciones,
-      correcta,
-    };
-  });
+export async function createPackServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const fields = packFields(i);
+  const questions = normalizeQuestions(i["questions"]);
 
   const { data, error } = await supabaseAdmin
     .from("packs")
-    .insert({
-      name,
-      description,
-      lang: lang(i["lang"]),
-      club_id: clubId,
-      author_name,
-      source_type,
-      background_key,
-      background_url,
-    })
-    .select(
-      "id, name, description, lang, club_id, author_name, source_type, background_key, background_url, created_at",
-    )
+    .insert(fields)
+    .select(PACK_COLS)
     .single();
   if (error || !data) throw new Error("Could not create pack");
 
@@ -170,3 +181,34 @@ export async function createPackServer(input: unknown) {
   }
   return data;
 }
+
+export async function updatePackServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const id = uuid(i["id"], "pack");
+  const fields = packFields(i);
+  const questions = normalizeQuestions(i["questions"]);
+
+  const { data, error } = await supabaseAdmin
+    .from("packs")
+    .update(fields)
+    .eq("id", id)
+    .select(PACK_COLS)
+    .single();
+  if (error || !data) throw new Error("Could not update pack");
+
+  await supabaseAdmin.from("pack_questions").delete().eq("pack_id", id);
+  const rows = questions.map((q, index) => ({ ...q, pack_id: id, orden: index }));
+  const { error: qError } = await supabaseAdmin.from("pack_questions").insert(rows);
+  if (qError) throw new Error("Could not update pack questions");
+  return data;
+}
+
+export async function deletePackServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const id = uuid(i["id"], "pack");
+  await supabaseAdmin.from("pack_questions").delete().eq("pack_id", id);
+  const { error } = await supabaseAdmin.from("packs").delete().eq("id", id);
+  if (error) throw new Error("Could not delete pack");
+  return { ok: true as const };
+}
+
