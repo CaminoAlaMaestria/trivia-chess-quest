@@ -126,7 +126,14 @@ export function ChessDiagram({
                 interactive ? "cursor-pointer" : "cursor-default"
               }`}
             >
-              <span className={piece && piece === piece.toUpperCase() ? "text-white" : "text-black"}>
+              <span
+                className={
+                  piece && piece === piece.toUpperCase()
+                    ? "text-[#fdfaf3] [text-shadow:0_0_2px_#000,0_0_1px_#000]"
+                    : "text-[#141414]"
+                }
+              >
+
                 {piece ? GLYPHS[piece] : ""}
               </span>
             </button>
