@@ -174,7 +174,7 @@ export async function generateDraftQuestions(
     body: JSON.stringify({
       model: "google/gemini-3.7-flash",
       messages: [
-        { role: "system", content: systemPrompt(input.lang, input.count) },
+        { role: "system", content: systemPrompt(input.lang, input.count, input.avoid ?? []) },
         { role: "user", content },
       ],
       response_format: { type: "json_object" },
