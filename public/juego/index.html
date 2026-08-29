@@ -1074,6 +1074,13 @@ async function init(){
   }catch(e){
     try{ BANCO=(window.PREGUNTAS_EMBEBIDAS||{preguntas:[]}).preguntas; }catch(_){ BANCO=[]; }
   }
+  try{
+    const SB2="https://xqtddgjzbopcpczirvnn.supabase.co";
+    const KEY2="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
+    const rt=await fetch(SB2+"/rest/v1/pack_questions?select=categoria,nivel,pregunta,opciones,correcta&en_trivial=eq.true&limit=500",{headers:{apikey:KEY2}});
+    const extra=await rt.json();
+    if(Array.isArray(extra)&&extra.length) BANCO=BANCO.concat(extra);
+  }catch(e){}
   if(!BANCO.length){ aviso(t("noQuestions")); return; }
   S.jugadores=[];
   aviso(t("ready", {n: BANCO.length}));
