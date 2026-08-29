@@ -197,6 +197,8 @@ export async function generateDraftQuestions(
     throw new Error("La IA no devolvió preguntas válidas");
   }
   const list = Array.isArray(parsed.questions) ? parsed.questions : [];
+  const avoidSet = new Set((input.avoid ?? []).map((q) => normText(q)));
+  const seen = new Set<string>();
   return list
     .map((raw): DraftQuestion | null => {
       const q = raw as Partial<DraftQuestion>;
