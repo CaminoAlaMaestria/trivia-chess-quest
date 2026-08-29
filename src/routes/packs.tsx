@@ -72,6 +72,7 @@ function PacksPage() {
   const [questions, setQuestions] = useState<DraftQuestion[]>([]);
   const [busy, setBusy] = useState<"idle" | "ai" | "save">("idle");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [saved, setSaved] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -124,6 +125,51 @@ function PacksPage() {
       const res = await extract({ data: payload });
       setQuestions(res.questions as DraftQuestion[]);
       if (!res.questions.length) setError(t("pack.aiError"));
+    } catch (e) {
+      const msg = String((e as Error)?.message ?? "");
+      setError(
+        msg.includes("RATE_LIMIT")
+          ? t("pack.rateLimit")
+          : msg.includes("NO_CREDITS")
+            ? t("pack.noCredits")
+            : t("pack.aiError"),
+      );
+    } finally {
+      setBusy("idle");
+    }
+  }
+
+  function normKey(s: string): string {
+    return s.toLowerCase().replace(/\s+/g, " ").trim();
+  }
+
+  async function handleGenerateMore() {
+    setError("");
+    setNotice("");
+    setSaved(false);
+    const avoid = questions.map((q) => q.pregunta);
+    setBusy("ai");
+    try {
+      const res = await extract({
+        data: {
+          kind: "texto",
+          lang: locale,
+          count: Math.max(3, Math.min(10, count)),
+          topic: topic.trim() || name.trim() || undefined,
+          text: `${name}. ${description}`.trim() || name,
+          avoid,
+        },
+      });
+      const existing = new Set(avoid.map(normKey));
+      const fresh = (res.questions as DraftQuestion[]).filter(
+        (q) => !existing.has(normKey(q.pregunta)),
+      );
+      if (fresh.length) {
+        setQuestions((prev) => [...prev, ...fresh]);
+        setNotice(t("pack.addedMore", { n: String(fresh.length) }));
+      } else {
+        setNotice(t("pack.noNewQuestions"));
+      }
     } catch (e) {
       const msg = String((e as Error)?.message ?? "");
       setError(
