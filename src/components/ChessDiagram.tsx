@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 
 const GLYPHS: Record<string, string> = {
-  K: "\u2654",
-  Q: "\u2655",
-  R: "\u2656",
-  B: "\u2657",
-  N: "\u2658",
-  P: "\u2659",
+  K: "\u265A",
+  Q: "\u265B",
+  R: "\u265C",
+  B: "\u265D",
+  N: "\u265E",
+  P: "\u265F",
   k: "\u265A",
   q: "\u265B",
   r: "\u265C",
@@ -14,6 +14,7 @@ const GLYPHS: Record<string, string> = {
   n: "\u265E",
   p: "\u265F",
 };
+
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
