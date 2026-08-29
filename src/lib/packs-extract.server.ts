@@ -225,6 +225,12 @@ export async function generateDraftQuestions(
         nivel: q.nivel === "avanzado" ? "avanzado" : "iniciacion",
       };
     })
-    .filter((q): q is DraftQuestion => q !== null)
+    .filter((q): q is DraftQuestion => {
+      if (!q) return false;
+      const key = normText(q.pregunta);
+      if (!key || avoidSet.has(key) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .slice(0, 30);
 }
