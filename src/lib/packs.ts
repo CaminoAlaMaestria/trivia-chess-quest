@@ -30,9 +30,30 @@ export interface PackQuestion {
   pregunta: string;
   opciones: string[];
   correcta: number;
+  fen?: string | null;
+  solucion?: string | null;
+  en_trivial?: boolean;
 }
 
 export interface DraftQuestion extends PackQuestion {}
+
+export const TRIVIA_CATEGORIES = [
+  "historia",
+  "actuales",
+  "historicos",
+  "reglas",
+  "teoria",
+  "problemas",
+] as const;
+
+export const TRIVIA_LEVELS = [
+  "iniciacion",
+  "basico1",
+  "basico2",
+  "medio",
+  "avanzado",
+  "experto",
+] as const;
 
 export async function listPacks(): Promise<Pack[]> {
   const { data, error } = await supabase
@@ -61,7 +82,7 @@ export async function getPack(id: string): Promise<Pack | null> {
 export async function listPackQuestions(packId: string): Promise<PackQuestion[]> {
   const { data, error } = await supabase
     .from("pack_questions")
-    .select("categoria, nivel, pregunta, opciones, correcta")
+    .select("categoria, nivel, pregunta, opciones, correcta, fen, solucion, en_trivial")
     .eq("pack_id", packId)
     .order("orden");
   if (error) throw error;
@@ -71,8 +92,12 @@ export async function listPackQuestions(packId: string): Promise<PackQuestion[]>
     pregunta: row.pregunta,
     opciones: (row.opciones as unknown as string[]) ?? [],
     correcta: row.correcta,
+    fen: row.fen,
+    solucion: row.solucion,
+    en_trivial: row.en_trivial ?? false,
   }));
 }
+
 
 export async function uploadBackground(file: File): Promise<string> {
   const { uploadBackgroundFn } = await import("./writes.functions");
@@ -136,4 +161,25 @@ export function detectKind(file: File): string {
   if (file.type.startsWith("video/")) return "video";
   if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
   return "texto";
+}
+
+export async function updatePack(input: {
+  id: string;
+  name: string;
+  description?: string;
+  lang: string;
+  clubId?: string | null;
+  authorName?: string;
+  sourceType: string;
+  backgroundKey: BackgroundKey;
+  backgroundPath?: string | null;
+  questions: DraftQuestion[];
+}): Promise<Pack> {
+  const { updatePackFn } = await import("./writes.functions");
+  return (await updatePackFn({ data: { ...input } })) as Pack;
+}
+
+export async function deletePack(id: string): Promise<void> {
+  const { deletePackFn } = await import("./writes.functions");
+  await deletePackFn({ data: { id } });
 }

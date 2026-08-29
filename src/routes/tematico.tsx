@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
+import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
 import { shuffle } from "../lib/questions";
 import {
   backgroundUrl,
@@ -50,6 +52,8 @@ function ThemedPage() {
   const [correct, setCorrect] = useState(0);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [limit, setLimit] = useState(0);
+  const [move, setMove] = useState<string | null>(null);
 
   useEffect(() => {
     listPacks().then(setPacks).catch(() => setPacks([]));
@@ -79,6 +83,14 @@ function ThemedPage() {
   }, [packId, packs]);
 
   const q = questions[index];
+  const boardMode = Boolean(q?.fen && q?.solucion);
+
+  const left = useQuestionTimer(
+    limit,
+    `${packId ?? ""}-${index}`,
+    Boolean(packId) && !loading && !done && !!q && picked === null,
+    () => setPicked(-1),
+  );
 
   function answer(i: number) {
     if (picked !== null || !q) return;
@@ -86,10 +98,18 @@ function ThemedPage() {
     if (i === q.correcta) setCorrect((c) => c + 1);
   }
 
+  function answerMove(played: string, ok: boolean) {
+    if (picked !== null || !q) return;
+    setMove(played);
+    setPicked(ok ? q.correcta : -2);
+    if (ok) setCorrect((c) => c + 1);
+  }
+
   function next() {
     if (index + 1 < questions.length) {
       setIndex((i) => i + 1);
       setPicked(null);
+      setMove(null);
     } else {
       setDone(true);
     }
@@ -143,6 +163,26 @@ function ThemedPage() {
                   ))}
                 </ul>
               )}
+              <div className="mt-4">
+                <p className="text-xs uppercase tracking-wide text-[#e0a63c]">{t("time.label")}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {TIME_OPTIONS.map((s2) => (
+                    <button
+                      key={s2}
+                      type="button"
+                      onClick={() => setLimit(s2)}
+                      className={`rounded-lg border px-3 py-2 text-sm font-semibold ${
+                        limit === s2
+                          ? "border-[#e0a63c] bg-[#e0a63c] text-[#25150a]"
+                          : "border-[#f4ead8]/25 bg-[#0d2c2f] text-[#f4ead8]"
+                      }`}
+                    >
+                      {s2 === 0 ? t("time.none") : t("time.seconds", { n: String(s2) })}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <Link
                 to="/packs"
                 className="mt-4 inline-block rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
@@ -156,11 +196,44 @@ function ThemedPage() {
 
           {packId && !loading && !done && q && (
             <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/50 p-5">
-              <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
-                {pack?.name} · {index + 1}/{questions.length}
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
+                  {pack?.name} · {index + 1}/{questions.length}
+                </p>
+                {left !== null && (
+                  <span
+                    className={`rounded-lg px-2 py-1 text-sm font-bold ${
+                      left <= 5 ? "bg-red-900/60 text-red-200" : "bg-black/40 text-[#f4ead8]"
+                    }`}
+                  >
+                    {t("time.left", { n: String(left) })}
+                  </span>
+                )}
+              </div>
               <h2 className="mt-3 text-lg font-bold">{q.pregunta}</h2>
-              <div className="mt-4 grid gap-2">
+              {q.fen && (
+                <div className="mt-4">
+                  <ChessDiagram
+                    fen={q.fen}
+                    solution={q.solucion ?? null}
+                    disabled={picked !== null}
+                    onMove={answerMove}
+                    result={
+                      picked === null ? null : picked === q.correcta ? "correct" : "wrong"
+                    }
+                    label={q.pregunta}
+                  />
+                  {boardMode && picked === null && (
+                    <p className="mt-2 text-sm text-[#f4ead8]/70">{t("board.play")}</p>
+                  )}
+                  {boardMode && move && (
+                    <p className="mt-1 text-sm text-[#f4ead8]/70">
+                      {t("board.yourMove", { m: move })}
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className={`mt-4 grid gap-2 ${boardMode ? "hidden" : ""}`}>
                 {q.opciones.map((o, i) => {
                   const isCorrect = i === q.correcta;
                   const chosen = picked === i;
@@ -188,7 +261,11 @@ function ThemedPage() {
                   <p className="text-sm">
                     {picked === q.correcta
                       ? t("theme.correct")
-                      : t("theme.wrong", { a: q.opciones[q.correcta] ?? "" })}
+                      : boardMode
+                        ? t("board.solution", { m: q.solucion ?? "" })
+                        : picked === -1
+                          ? t("time.out")
+                          : t("theme.wrong", { a: q.opciones[q.correcta] ?? "" })}
                   </p>
                   <button
                     onClick={next}
