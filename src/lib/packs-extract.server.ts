@@ -21,6 +21,7 @@ export interface ExtractInput {
   fileBase64?: string | undefined;
   mime?: string | undefined;
   filename?: string | undefined;
+  avoid?: string[] | undefined;
 }
 
 export interface DraftQuestion {
@@ -75,11 +76,28 @@ export async function fetchUrlText(url: string): Promise<string> {
   return stripHtml(body).slice(0, MAX_TEXT);
 }
 
-function systemPrompt(lang: string, count: number): string {
+function normText(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+function systemPrompt(lang: string, count: number, avoid: string[]): string {
   const language = lang === "en" ? "English" : "Spanish";
   return [
     `You are a chess educator building a trivia question pack in ${language}.`,
     `Create exactly ${count} multiple-choice questions strictly grounded in the provided source material.`,
+    ...(avoid.length
+      ? [
+          `The pack already contains the following questions; create NEW questions that do NOT repeat them or ask the same facts in different words: ${avoid
+            .slice(0, 80)
+            .map((q) => `"${q}"`)
+            .join(" | ")}`,
+        ]
+      : []),
     `Each question must have 4 plausible options and exactly one correct answer.`,
     `Never invent facts that are not supported by the source.`,
     `When the source contains chess diagrams, positions or annotated games, build board questions: include "fen" with the FEN of the position (board placement plus side to move) and, when the question asks for the best move, "solucion" with that move in coordinate form (from-square + to-square, e.g. "e2e4"). Make sure the move matches the FEN. Omit "fen" and "solucion" for purely textual questions.`,
