@@ -169,7 +169,7 @@
   "pack.category": "Categoría",
   "pack.toTrivial": "Enviar al Trivial",
   "pack.toTrivialHint": "Las preguntas marcadas aparecen en el juego de tablero con su nivel y categoría.",
-  "pack.trivialCount": "{{n}} preguntas enviadas al Trivial",
+  "pack.trivialCount": "Preguntas enviadas al Trivial: {{n}}",
   "cat.historia": "Historia",
   "cat.actuales": "Jugadores actuales",
   "cat.historicos": "Jugadores históricos",

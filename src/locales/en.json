@@ -169,7 +169,7 @@
   "pack.category": "Category",
   "pack.toTrivial": "Send to Trivial",
   "pack.toTrivialHint": "Flagged questions show up in the board game with their level and category.",
-  "pack.trivialCount": "{{n}} questions sent to Trivial",
+  "pack.trivialCount": "Questions sent to Trivial: {{n}}",
   "cat.historia": "History",
   "cat.actuales": "Current players",
   "cat.historicos": "Historic players",
