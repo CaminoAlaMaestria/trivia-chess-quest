@@ -60,7 +60,7 @@ function PacksPage() {
   const [author, setAuthor] = useState("");
   const [clubId, setClubId] = useState("");
   const [topic, setTopic] = useState("");
-  const [count, setCount] = useState(8);
+  const [count, setCount] = useState(24);
   const [mode, setMode] = useState<SourceMode>("file");
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
