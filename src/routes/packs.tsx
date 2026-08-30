@@ -515,13 +515,24 @@ function PacksPage() {
                   <span className="text-xs uppercase tracking-wide text-[#e0a63c]">
                     {t("pack.question")} {i + 1}
                   </span>
-                  <button
-                    onClick={() => setQuestions((prev) => prev.filter((_, j) => j !== i))}
-                    className="text-xs text-red-300 hover:underline"
-                  >
-                    {t("pack.remove")}
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-[#f4ead8]/70">
+                      {(q.intentos ?? 0) > 0
+                        ? t("pack.accuracy", {
+                            p: String(Math.round((100 * (q.aciertos ?? 0)) / (q.intentos ?? 1))),
+                            n: String(q.intentos ?? 0),
+                          })
+                        : t("pack.noStats")}
+                    </span>
+                    <button
+                      onClick={() => setQuestions((prev) => prev.filter((_, j) => j !== i))}
+                      className="text-xs text-red-300 hover:underline"
+                    >
+                      {t("pack.remove")}
+                    </button>
+                  </div>
                 </div>
+
                 <textarea
                   value={q.pregunta}
                   onChange={(e) => updateQuestion(i, { pregunta: e.target.value })}
