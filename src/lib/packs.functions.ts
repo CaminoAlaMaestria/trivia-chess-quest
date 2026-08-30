@@ -37,7 +37,7 @@ export const extractPackQuestions = createServerFn({ method: "POST" })
       mime: i["mime"] ? String(i["mime"]) : undefined,
       filename: i["filename"] ? String(i["filename"]) : undefined,
       avoid: Array.isArray(i["avoid"])
-        ? (i["avoid"] as unknown[]).map((s) => String(s).slice(0, 400)).slice(0, 100)
+        ? (i["avoid"] as unknown[]).map((s) => String(s).slice(0, 400)).slice(0, 200)
         : undefined,
     };
   })
