@@ -25,6 +25,9 @@ export interface Pack {
 }
 
 export interface PackQuestion {
+  id?: string;
+  intentos?: number;
+  aciertos?: number;
   categoria: string;
   nivel: string;
   pregunta: string;
@@ -82,11 +85,16 @@ export async function getPack(id: string): Promise<Pack | null> {
 export async function listPackQuestions(packId: string): Promise<PackQuestion[]> {
   const { data, error } = await supabase
     .from("pack_questions")
-    .select("categoria, nivel, pregunta, opciones, correcta, fen, solucion, en_trivial")
+    .select(
+      "id, categoria, nivel, pregunta, opciones, correcta, fen, solucion, en_trivial, intentos, aciertos",
+    )
     .eq("pack_id", packId)
     .order("orden");
   if (error) throw error;
   return (data ?? []).map((row) => ({
+    id: row.id,
+    intentos: row.intentos ?? 0,
+    aciertos: row.aciertos ?? 0,
     categoria: row.categoria,
     nivel: row.nivel,
     pregunta: row.pregunta,
@@ -182,4 +190,9 @@ export async function updatePack(input: {
 export async function deletePack(id: string): Promise<void> {
   const { deletePackFn } = await import("./writes.functions");
   await deletePackFn({ data: { id } });
+}
+
+export async function recordPackAnswer(questionId: string, correct: boolean): Promise<void> {
+  const { recordPackAnswerFn } = await import("./writes.functions");
+  await recordPackAnswerFn({ data: { questionId, correct } });
 }
