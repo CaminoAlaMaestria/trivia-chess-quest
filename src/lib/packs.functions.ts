@@ -16,7 +16,7 @@ export const extractPackQuestions = createServerFn({ method: "POST" })
       "manual",
     ];
     if (!allowed.includes(kind)) throw new Error("Tipo de fuente no válido");
-    const count = Math.max(3, Math.min(20, Number(i["count"] ?? 8)));
+    const count = Math.max(3, Math.min(48, Number(i["count"] ?? 24)));
     return {
       kind: kind as
         | "pgn"
