@@ -193,5 +193,7 @@
   "time.out": "¡Tiempo agotado!",
   "board.play": "Mueve las piezas para responder",
   "board.yourMove": "Tu jugada: {{m}}",
-  "board.solution": "Jugada correcta: {{m}}"
+  "board.solution": "Jugada correcta: {{m}}",
+  "pack.accuracy": "{{p}}% de acierto ({{n}})",
+  "pack.noStats": "Sin datos"
 }
