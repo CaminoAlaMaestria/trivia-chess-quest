@@ -273,5 +273,5 @@ export async function generateDraftQuestions(
       seen.add(key);
       return true;
     })
-    .slice(0, 30);
+    .slice(0, 60);
 }
