@@ -420,12 +420,14 @@ function PacksPage() {
             <Labelled label={t("pack.count")}>
               <input
                 type="number"
-                min={3}
-                max={20}
+                min={6}
+                max={48}
+                step={6}
                 value={count}
                 onChange={(e) => setCount(Number(e.target.value))}
                 className={inputCls}
               />
+
             </Labelled>
           </div>
 
