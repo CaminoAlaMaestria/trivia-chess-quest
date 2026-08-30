@@ -110,7 +110,7 @@
   "pack.generating": "Generating questions...",
   "pack.addMore": "Add more questions with AI",
   "pack.addMoreHint": "Generates new questions about this pack without repeating the ones it already has.",
-  "pack.addedMore": "Added {n} new questions",
+  "pack.addedMore": "Added {{n}} new questions",
   "pack.noNewQuestions": "The AI found no new questions different from the existing ones",
   "pack.review": "Review and edit",
   "pack.reviewHint": "Edit the wording, change the options and mark the correct answer before saving.",
@@ -193,5 +193,7 @@
   "time.out": "Time's up!",
   "board.play": "Move the pieces to answer",
   "board.yourMove": "Your move: {{m}}",
-  "board.solution": "Correct move: {{m}}"
+  "board.solution": "Correct move: {{m}}",
+  "pack.accuracy": "{{p}}% correct ({{n}})",
+  "pack.noStats": "No data yet"
 }

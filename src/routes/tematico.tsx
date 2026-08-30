@@ -92,10 +92,19 @@ function ThemedPage() {
     () => setPicked(-1),
   );
 
+  function report(ok: boolean) {
+    if (!q?.id) return;
+    void import("../lib/packs").then(({ recordPackAnswer }) =>
+      recordPackAnswer(q.id!, ok).catch(() => {}),
+    );
+  }
+
   function answer(i: number) {
     if (picked !== null || !q) return;
     setPicked(i);
-    if (i === q.correcta) setCorrect((c) => c + 1);
+    const ok = i === q.correcta;
+    if (ok) setCorrect((c) => c + 1);
+    report(ok);
   }
 
   function answerMove(played: string, ok: boolean) {
@@ -103,6 +112,7 @@ function ThemedPage() {
     setMove(played);
     setPicked(ok ? q.correcta : -2);
     if (ok) setCorrect((c) => c + 1);
+    report(ok);
   }
 
   function next() {

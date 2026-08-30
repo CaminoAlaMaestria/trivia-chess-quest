@@ -48,3 +48,10 @@ export const deletePackFn = createServerFn({ method: "POST" })
     const { deletePackServer } = await import("./writes.server");
     return deletePackServer(data);
   });
+
+export const recordPackAnswerFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { recordPackAnswerServer } = await import("./writes.server");
+    return recordPackAnswerServer(data);
+  });

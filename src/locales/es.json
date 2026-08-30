@@ -110,7 +110,7 @@
   "pack.generating": "Generando preguntas...",
   "pack.addMore": "Añadir más preguntas con IA",
   "pack.addMoreHint": "Genera preguntas nuevas sobre este pack sin repetir las que ya tiene.",
-  "pack.addedMore": "Se añadieron {n} preguntas nuevas",
+  "pack.addedMore": "Se añadieron {{n}} preguntas nuevas",
   "pack.noNewQuestions": "La IA no encontró preguntas nuevas distintas de las existentes",
   "pack.review": "Revisa y edita",
   "pack.reviewHint": "Edita el texto, cambia las opciones y marca la respuesta correcta antes de guardar.",
@@ -193,5 +193,7 @@
   "time.out": "¡Tiempo agotado!",
   "board.play": "Mueve las piezas para responder",
   "board.yourMove": "Tu jugada: {{m}}",
-  "board.solution": "Jugada correcta: {{m}}"
+  "board.solution": "Jugada correcta: {{m}}",
+  "pack.accuracy": "{{p}}% de acierto ({{n}})",
+  "pack.noStats": "Sin datos"
 }

@@ -120,7 +120,9 @@ function normalizeQuestions(input: unknown) {
     const nivelRaw = String(q["nivel"] ?? "iniciacion");
     const fen = optStr(q["fen"], 120, "fen");
     const solucion = optStr(q["solucion"], 20, "solution");
+    const rawId = String(q["id"] ?? "");
     return {
+      id: UUID.test(rawId) ? rawId : null,
       categoria: optStr(q["categoria"], 60, "category") ?? "Temático",
       nivel: LEVELS.includes(nivelRaw) ? nivelRaw : "iniciacion",
       pregunta: str(q["pregunta"], 5, 400, "question"),
@@ -173,7 +175,11 @@ export async function createPackServer(input: unknown) {
     .single();
   if (error || !data) throw new Error("Could not create pack");
 
-  const rows = questions.map((q, index) => ({ ...q, pack_id: data.id, orden: index }));
+  const rows = questions.map(({ id: _ignored, ...q }, index) => ({
+    ...q,
+    pack_id: data.id,
+    orden: index,
+  }));
   const { error: qError } = await supabaseAdmin.from("pack_questions").insert(rows);
   if (qError) {
     await supabaseAdmin.from("packs").delete().eq("id", data.id);
@@ -196,8 +202,26 @@ export async function updatePackServer(input: unknown) {
     .single();
   if (error || !data) throw new Error("Could not update pack");
 
+  const { data: previous } = await supabaseAdmin
+    .from("pack_questions")
+    .select("id, intentos, aciertos")
+    .eq("pack_id", id);
+  const stats = new Map(
+    (previous ?? []).map((r) => [r.id, { intentos: r.intentos ?? 0, aciertos: r.aciertos ?? 0 }]),
+  );
+
   await supabaseAdmin.from("pack_questions").delete().eq("pack_id", id);
-  const rows = questions.map((q, index) => ({ ...q, pack_id: id, orden: index }));
+  const rows = questions.map(({ id: qid, ...q }, index) => {
+    const prev = qid ? stats.get(qid) : undefined;
+    return {
+      ...q,
+      ...(qid ? { id: qid } : {}),
+      intentos: prev?.intentos ?? 0,
+      aciertos: prev?.aciertos ?? 0,
+      pack_id: id,
+      orden: index,
+    };
+  });
   const { error: qError } = await supabaseAdmin.from("pack_questions").insert(rows);
   if (qError) throw new Error("Could not update pack questions");
   return data;
@@ -212,3 +236,15 @@ export async function deletePackServer(input: unknown) {
   return { ok: true as const };
 }
 
+
+export async function recordPackAnswerServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const questionId = uuid(i["questionId"], "question");
+  const correct = i["correct"] === true;
+  const { error } = await supabaseAdmin.rpc("record_pack_answer", {
+    _question_id: questionId,
+    _correct: correct,
+  });
+  if (error) throw new Error("Could not record answer");
+  return { ok: true as const };
+}
