@@ -60,7 +60,7 @@ function PacksPage() {
   const [author, setAuthor] = useState("");
   const [clubId, setClubId] = useState("");
   const [topic, setTopic] = useState("");
-  const [count, setCount] = useState(8);
+  const [count, setCount] = useState(24);
   const [mode, setMode] = useState<SourceMode>("file");
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
@@ -155,7 +155,7 @@ function PacksPage() {
         data: {
           kind: "texto",
           lang: locale,
-          count: Math.max(3, Math.min(10, count)),
+          count: 24,
           topic: topic.trim() || name.trim() || undefined,
           text: `${name}. ${description}`.trim() || name,
           avoid,
@@ -420,12 +420,14 @@ function PacksPage() {
             <Labelled label={t("pack.count")}>
               <input
                 type="number"
-                min={3}
-                max={20}
+                min={6}
+                max={48}
+                step={6}
                 value={count}
                 onChange={(e) => setCount(Number(e.target.value))}
                 className={inputCls}
               />
+
             </Labelled>
           </div>
 
