@@ -85,26 +85,67 @@ function normText(s: string): string {
     .trim();
 }
 
+export const CATEGORY_KEYS = [
+  "historia",
+  "historicos",
+  "actuales",
+  "reglas",
+  "teoria",
+  "problemas",
+] as const;
+
+const CATEGORY_LABELS: Record<string, string> = {
+  historia: "History of chess",
+  historicos: "Historic players",
+  actuales: "Current players",
+  reglas: "Chess rules",
+  teoria: "Chess theory",
+  problemas: "Chess problems / tactics",
+};
+
+function normalizeCategory(value: string): string {
+  const v = normText(value);
+  for (const key of CATEGORY_KEYS) {
+    if (v === key) return key;
+  }
+  if (/histor/.test(v) && /(jugador|player)/.test(v)) return "historicos";
+  if (/histor/.test(v)) return "historia";
+  if (/(actual|current|moderno|modern)/.test(v)) return "actuales";
+  if (/(regla|rule)/.test(v)) return "reglas";
+  if (/(teor|theor|apertur|opening|final|endgame)/.test(v)) return "teoria";
+  if (/(problem|tact|puzzle|mate)/.test(v)) return "problemas";
+  return "problemas";
+}
+
 function systemPrompt(lang: string, count: number, avoid: string[]): string {
   const language = lang === "en" ? "English" : "Spanish";
+  const perCategory = Math.floor(count / CATEGORY_KEYS.length);
   return [
     `You are a chess educator building a trivia question pack in ${language}.`,
     `Create exactly ${count} multiple-choice questions strictly grounded in the provided source material.`,
+    `Balance them across these six categories, using the exact key in "categoria": ${CATEGORY_KEYS.map(
+      (k) => `"${k}" (${CATEGORY_LABELS[k]})`,
+    ).join(", ")}.`,
+    perCategory > 0
+      ? `Whenever the source allows it, produce exactly ${perCategory} questions per category; if the source lacks material for one category, use general chess knowledge related to the source theme to complete that category instead of leaving it empty.`
+      : `Spread the questions over as many of those categories as possible.`,
     ...(avoid.length
       ? [
           `The pack already contains the following questions; create NEW questions that do NOT repeat them or ask the same facts in different words: ${avoid
-            .slice(0, 80)
+            .slice(0, 120)
             .map((q) => `"${q}"`)
             .join(" | ")}`,
         ]
       : []),
     `Each question must have 4 plausible options and exactly one correct answer.`,
-    `Never invent facts that are not supported by the source.`,
+    `Prefer facts supported by the source; only fall back to well-established chess knowledge when a category cannot be covered by the source.`,
     `When the source contains chess diagrams, positions or annotated games, build board questions: include "fen" with the FEN of the position (board placement plus side to move) and, when the question asks for the best move, "solucion" with that move in coordinate form (from-square + to-square, e.g. "e2e4"). Make sure the move matches the FEN. Omit "fen" and "solucion" for purely textual questions.`,
     `Return ONLY JSON: {"questions":[{"pregunta":string,"opciones":[string,string,string,string],"correcta":number,"categoria":string,"nivel":"iniciacion"|"avanzado","fen":string|null,"solucion":string|null}]}`,
-    `"correcta" is the 0-based index of the correct option. "categoria" is a short thematic label (max 40 chars).`,
+    `"correcta" is the 0-based index of the correct option. "categoria" MUST be one of the six keys above.`,
   ].join(" ");
 }
+
+
 
 export async function buildUserContent(
   input: ExtractInput,
