@@ -155,7 +155,7 @@ function PacksPage() {
         data: {
           kind: "texto",
           lang: locale,
-          count: Math.max(3, Math.min(10, count)),
+          count: 24,
           topic: topic.trim() || name.trim() || undefined,
           text: `${name}. ${description}`.trim() || name,
           avoid,
