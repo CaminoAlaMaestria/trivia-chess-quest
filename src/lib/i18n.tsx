@@ -65,8 +65,22 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useI18n() {
+function translate(locale: Locale, key: string, replacements?: Record<string, string>) {
+  const text = LOCALES[locale]?.[key] ?? LOCALES.es[key] ?? key;
+  if (!replacements) return text;
+  return Object.entries(replacements).reduce(
+    (acc, [k, v]) => acc.replace(new RegExp(`{{${k}}}`, "g"), v),
+    text,
+  );
+}
+
+export function useI18n(): I18nContextType {
   const ctx = useContext(I18nContext);
-  if (!ctx) throw new Error("useI18n must be used within I18nProvider");
-  return ctx;
+  if (ctx) return ctx;
+  // Fallback (e.g. during HMR when the provider module identity changes)
+  return {
+    locale: "es",
+    setLocale: () => {},
+    t: (key, replacements) => translate("es", key, replacements),
+  };
 }
