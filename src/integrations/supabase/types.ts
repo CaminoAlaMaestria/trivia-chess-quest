@@ -40,12 +40,14 @@ export type Database = {
       }
       pack_questions: {
         Row: {
+          aciertos: number
           categoria: string
           correcta: number
           created_at: string
           en_trivial: boolean
           fen: string | null
           id: string
+          intentos: number
           nivel: string
           opciones: Json
           orden: number
@@ -54,12 +56,14 @@ export type Database = {
           solucion: string | null
         }
         Insert: {
+          aciertos?: number
           categoria?: string
           correcta?: number
           created_at?: string
           en_trivial?: boolean
           fen?: string | null
           id?: string
+          intentos?: number
           nivel?: string
           opciones: Json
           orden?: number
@@ -68,12 +72,14 @@ export type Database = {
           solucion?: string | null
         }
         Update: {
+          aciertos?: number
           categoria?: string
           correcta?: number
           created_at?: string
           en_trivial?: boolean
           fen?: string | null
           id?: string
+          intentos?: number
           nivel?: string
           opciones?: Json
           orden?: number
@@ -181,7 +187,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      record_pack_answer: {
+        Args: { _correct: boolean; _question_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
