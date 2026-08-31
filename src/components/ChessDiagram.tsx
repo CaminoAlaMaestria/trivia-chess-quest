@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 
 const GLYPHS: Record<string, string> = {
-  K: "\u265A",
-  Q: "\u265B",
-  R: "\u265C",
-  B: "\u265D",
-  N: "\u265E",
-  P: "\u265F",
-  k: "\u265A",
-  q: "\u265B",
-  r: "\u265C",
-  b: "\u265D",
-  n: "\u265E",
-  p: "\u265F",
-};
+  // Piezas Blancas (Unicode \u2654 - \u2659 + \uFE0E para forzar modo texto)
+  K: "\u2654\uFE0E",
+  Q: "\u2655\uFE0E",
+  R: "\u2656\uFE0E",
+  B: "\u2657\uFE0E",
+  N: "\u2658\uFE0E",
+  P: "\u2659\uFE0E",
 
+  // Piezas Negras (Unicode \u265A - \u265F + \uFE0E para forzar modo texto)
+  k: "\u265A\uFE0E",
+  q: "\u265B\uFE0E",
+  r: "\u265C\uFE0E",
+  b: "\u265D\uFE0E",
+  n: "\u265E\uFE0E",
+  p: "\u265F\uFE0E",
+};
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
@@ -53,14 +55,7 @@ interface Props {
   label?: string;
 }
 
-export function ChessDiagram({
-  fen,
-  solution,
-  disabled,
-  onMove,
-  result,
-  label,
-}: Props) {
+export function ChessDiagram({ fen, solution, disabled, onMove, result, label }: Props) {
   const [from, setFrom] = useState<number | null>(null);
   const [moved, setMoved] = useState<{ from: number; to: number } | null>(null);
 
@@ -94,7 +89,14 @@ export function ChessDiagram({
     const move = `${squareName(from)}${squareName(index)}`;
     setMoved({ from, to: index });
     setFrom(null);
-    onMove?.(move, move === (solution ?? "").trim().toLowerCase().replace(/[^a-h1-8]/g, ""));
+    onMove?.(
+      move,
+      move ===
+        (solution ?? "")
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-h1-8]/g, ""),
+    );
   }
 
   return (
@@ -103,11 +105,7 @@ export function ChessDiagram({
         role="group"
         aria-label={label ?? "Diagrama de ajedrez"}
         className={`grid aspect-square w-full max-w-xs grid-cols-8 overflow-hidden rounded-lg border-2 ${
-          result === "correct"
-            ? "border-emerald-400"
-            : result === "wrong"
-              ? "border-red-400"
-              : "border-[#f4ead8]/30"
+          result === "correct" ? "border-emerald-400" : result === "wrong" ? "border-red-400" : "border-[#f4ead8]/30"
         }`}
       >
         {board.map((piece, index) => {
@@ -133,7 +131,6 @@ export function ChessDiagram({
                     : "text-[#141414]"
                 }
               >
-
                 {piece ? GLYPHS[piece] : ""}
               </span>
             </button>
