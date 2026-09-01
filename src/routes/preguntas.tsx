@@ -5,7 +5,6 @@ import { useI18n } from "../lib/i18n";
 import {
   TRIVIA_CATEGORIES,
   TRIVIA_LEVELS,
-  baseKeyOf,
   deleteTriviaQuestion,
   listTriviaQuestions,
   saveTriviaQuestion,
@@ -308,14 +307,8 @@ function PreguntasPage() {
           ))}
         </div>
 
-        <p className="mt-6 text-xs text-[#f4ead8]/50">{baseKeyHint(t)}</p>
+        <p className="mt-6 text-xs text-[#f4ead8]/50">{t("trivia.hint")}</p>
       </section>
     </main>
   );
-}
-
-function baseKeyHint(t: (k: string) => string): string {
-  // keeps baseKeyOf imported/used for potential future keys
-  void baseKeyOf;
-  return t("trivia.hint");
 }
