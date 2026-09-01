@@ -287,9 +287,27 @@ export async function saveTriviaQuestionServer(input: unknown) {
     return { id: data.id };
   }
 
+  if (row.base_key) {
+    const { data: existing } = await supabaseAdmin
+      .from("trivia_questions")
+      .select("id")
+      .eq("base_key", row.base_key)
+      .maybeSingle();
+    if (existing) {
+      const { data, error } = await supabaseAdmin
+        .from("trivia_questions")
+        .update(row)
+        .eq("id", existing.id)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error("Could not save question");
+      return { id: data.id };
+    }
+  }
+
   const { data, error } = await supabaseAdmin
     .from("trivia_questions")
-    .upsert(row, { onConflict: "base_key", ignoreDuplicates: false })
+    .insert(row)
     .select("id")
     .single();
   if (error || !data) throw new Error("Could not save question");
