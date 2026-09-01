@@ -158,7 +158,7 @@ function PreguntasPage() {
                   : "border border-[#f4ead8]/25 text-[#f4ead8]/80"
               }`}
             >
-              {t(`level.${l}`)}
+              {t(`lvl.${l}`)}
             </button>
           ))}
         </div>
@@ -262,7 +262,7 @@ function PreguntasPage() {
                 >
                   {TRIVIA_LEVELS.map((l) => (
                     <option key={l} value={l}>
-                      {t(`level.${l}`)}
+                      {t(`lvl.${l}`)}
                     </option>
                   ))}
                 </select>
