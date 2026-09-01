@@ -55,3 +55,17 @@ export const recordPackAnswerFn = createServerFn({ method: "POST" })
     const { recordPackAnswerServer } = await import("./writes.server");
     return recordPackAnswerServer(data);
   });
+
+export const saveTriviaQuestionFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { saveTriviaQuestionServer } = await import("./writes.server");
+    return saveTriviaQuestionServer(data);
+  });
+
+export const deleteTriviaQuestionFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { deleteTriviaQuestionServer } = await import("./writes.server");
+    return deleteTriviaQuestionServer(data);
+  });

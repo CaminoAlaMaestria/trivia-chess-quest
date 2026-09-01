@@ -255,3 +255,51 @@ export async function recordPackAnswerServer(input: unknown) {
   if (error) throw new Error("Could not record answer");
   return { ok: true as const };
 }
+
+export async function saveTriviaQuestionServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const opciones = (Array.isArray(i["opciones"]) ? i["opciones"] : [])
+    .map((o) => String(o).trim().slice(0, 200))
+    .filter(Boolean);
+  if (opciones.length < 2 || opciones.length > 6) throw new Error("Invalid options");
+  const correcta = Math.round(Number(i["correcta"]) || 0);
+  if (correcta < 0 || correcta >= opciones.length) throw new Error("Invalid correct index");
+  const nivelRaw = String(i["nivel"] ?? "iniciacion");
+  const row = {
+    categoria: optStr(i["categoria"], 60, "category") ?? "historia",
+    nivel: LEVELS.includes(nivelRaw) ? nivelRaw : "iniciacion",
+    pregunta: str(i["pregunta"], 5, 400, "question"),
+    opciones,
+    correcta,
+    hidden: i["hidden"] === true,
+    base_key: optStr(i["baseKey"], 200, "base key"),
+  };
+
+  const rawId = String(i["id"] ?? "");
+  if (UUID.test(rawId)) {
+    const { data, error } = await supabaseAdmin
+      .from("trivia_questions")
+      .update(row)
+      .eq("id", rawId)
+      .select("id")
+      .single();
+    if (error || !data) throw new Error("Could not save question");
+    return { id: data.id };
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("trivia_questions")
+    .upsert(row, { onConflict: "base_key", ignoreDuplicates: false })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error("Could not save question");
+  return { id: data.id };
+}
+
+export async function deleteTriviaQuestionServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const id = uuid(i["id"], "question");
+  const { error } = await supabaseAdmin.from("trivia_questions").delete().eq("id", id);
+  if (error) throw new Error("Could not delete question");
+  return { ok: true as const };
+}
