@@ -108,7 +108,7 @@ const LEVELS = ["iniciacion", "basico1", "basico2", "medio", "avanzado", "expert
 
 function normalizeQuestions(input: unknown) {
   const rawQuestions = Array.isArray(input) ? (input as unknown[]) : [];
-  if (rawQuestions.length === 0 || rawQuestions.length > 100) throw new Error("Invalid questions");
+  if (rawQuestions.length === 0 || rawQuestions.length > 400) throw new Error("Invalid questions");
   return rawQuestions.map((raw) => {
     const q = raw as Record<string, unknown>;
     const opciones = (Array.isArray(q["opciones"]) ? q["opciones"] : [])
@@ -209,13 +209,15 @@ export async function updatePackServer(input: unknown) {
   const stats = new Map(
     (previous ?? []).map((r) => [r.id, { intentos: r.intentos ?? 0, aciertos: r.aciertos ?? 0 }]),
   );
+  const oldIds = (previous ?? []).map((r) => r.id);
 
-  await supabaseAdmin.from("pack_questions").delete().eq("pack_id", id);
+  // Insert the new rows FIRST (with fresh ids) so a failure never leaves the
+  // pack without questions; only then remove the previous ones.
   const rows = questions.map(({ id: qid, ...q }, index) => {
     const prev = qid ? stats.get(qid) : undefined;
     return {
       ...q,
-      ...(qid ? { id: qid } : {}),
+      id: crypto.randomUUID(),
       intentos: prev?.intentos ?? 0,
       aciertos: prev?.aciertos ?? 0,
       pack_id: id,
@@ -224,7 +226,12 @@ export async function updatePackServer(input: unknown) {
   });
   const { error: qError } = await supabaseAdmin.from("pack_questions").insert(rows);
   if (qError) throw new Error("Could not update pack questions");
+
+  if (oldIds.length) {
+    await supabaseAdmin.from("pack_questions").delete().in("id", oldIds);
+  }
   return data;
+
 }
 
 export async function deletePackServer(input: unknown) {
