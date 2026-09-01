@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ClasificacionRouteImport } from './routes/clasificacion'
 import { Route as PacksRouteImport } from './routes/packs'
+import { Route as PreguntasRouteImport } from './routes/preguntas'
 import { Route as TematicoRouteImport } from './routes/tematico'
 import { Route as TorneoRouteImport } from './routes/torneo'
 
@@ -30,6 +31,11 @@ const PacksRoute = PacksRouteImport.update({
   path: '/packs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PreguntasRoute = PreguntasRouteImport.update({
+  id: '/preguntas',
+  path: '/preguntas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TematicoRoute = TematicoRouteImport.update({
   id: '/tematico',
   path: '/tematico',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/clasificacion': typeof ClasificacionRoute
   '/packs': typeof PacksRoute
+  '/preguntas': typeof PreguntasRoute
   '/tematico': typeof TematicoRoute
   '/torneo': typeof TorneoRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/clasificacion': typeof ClasificacionRoute
   '/packs': typeof PacksRoute
+  '/preguntas': typeof PreguntasRoute
   '/tematico': typeof TematicoRoute
   '/torneo': typeof TorneoRoute
 }
@@ -60,21 +68,31 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/clasificacion': typeof ClasificacionRoute
   '/packs': typeof PacksRoute
+  '/preguntas': typeof PreguntasRoute
   '/tematico': typeof TematicoRoute
   '/torneo': typeof TorneoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/clasificacion' | '/packs' | '/tematico' | '/torneo'
+  fullPaths:
+    '/' | '/clasificacion' | '/packs' | '/preguntas' | '/tematico' | '/torneo'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/clasificacion' | '/packs' | '/tematico' | '/torneo'
-  id: '__root__' | '/' | '/clasificacion' | '/packs' | '/tematico' | '/torneo'
+  to: '/' | '/clasificacion' | '/packs' | '/preguntas' | '/tematico' | '/torneo'
+  id:
+    | '__root__'
+    | '/'
+    | '/clasificacion'
+    | '/packs'
+    | '/preguntas'
+    | '/tematico'
+    | '/torneo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ClasificacionRoute: typeof ClasificacionRoute
   PacksRoute: typeof PacksRoute
+  PreguntasRoute: typeof PreguntasRoute
   TematicoRoute: typeof TematicoRoute
   TorneoRoute: typeof TorneoRoute
 }
@@ -102,6 +120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PacksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/preguntas': {
+      id: '/preguntas'
+      path: '/preguntas'
+      fullPath: '/preguntas'
+      preLoaderRoute: typeof PreguntasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tematico': {
       id: '/tematico'
       path: '/tematico'
@@ -123,6 +148,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ClasificacionRoute: ClasificacionRoute,
   PacksRoute: PacksRoute,
+  PreguntasRoute: PreguntasRoute,
   TematicoRoute: TematicoRoute,
   TorneoRoute: TorneoRoute,
 }
