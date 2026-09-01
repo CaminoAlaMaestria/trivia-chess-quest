@@ -108,7 +108,7 @@ const LEVELS = ["iniciacion", "basico1", "basico2", "medio", "avanzado", "expert
 
 function normalizeQuestions(input: unknown) {
   const rawQuestions = Array.isArray(input) ? (input as unknown[]) : [];
-  if (rawQuestions.length === 0 || rawQuestions.length > 100) throw new Error("Invalid questions");
+  if (rawQuestions.length === 0 || rawQuestions.length > 400) throw new Error("Invalid questions");
   return rawQuestions.map((raw) => {
     const q = raw as Record<string, unknown>;
     const opciones = (Array.isArray(q["opciones"]) ? q["opciones"] : [])
