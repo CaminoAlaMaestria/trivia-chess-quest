@@ -315,6 +315,9 @@ function PacksPage() {
           <Link to="/torneo" className="text-[#e0a63c] hover:underline">
             {t("nav.tournament")}
           </Link>
+          <Link to="/preguntas" className="text-[#e0a63c] hover:underline">
+            {t("nav.trivia")}
+          </Link>
           <Link to="/clasificacion" className="text-[#e0a63c] hover:underline">
             {t("nav.leaderboard")}
           </Link>
