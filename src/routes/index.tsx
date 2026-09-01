@@ -101,7 +101,14 @@ function Index() {
           >
             {t("theme.title")}
           </Link>
+          <Link
+            to="/preguntas"
+            className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
+          >
+            {t("nav.trivia")}
+          </Link>
         </div>
+
 
 
         <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">

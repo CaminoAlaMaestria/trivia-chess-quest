@@ -1081,6 +1081,23 @@ async function init(){
     const extra=await rt.json();
     if(Array.isArray(extra)&&extra.length) BANCO=BANCO.concat(extra);
   }catch(e){}
+  /* preguntas del Trivial editadas desde el creador */
+  try{
+    const SB3="https://xqtddgjzbopcpczirvnn.supabase.co";
+    const KEY3="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
+    const ro=await fetch(SB3+"/rest/v1/trivia_questions?select=base_key,categoria,nivel,pregunta,opciones,correcta,hidden&limit=2000",{headers:{apikey:KEY3}});
+    const ov=await ro.json();
+    if(Array.isArray(ov)&&ov.length){
+      const bk=(txt)=>String(txt||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim().slice(0,180);
+      const porClave={}; const nuevas=[];
+      ov.forEach(o=>{ if(o.base_key) porClave[o.base_key]=o; else if(!o.hidden) nuevas.push(o); });
+      BANCO=BANCO.map(q=>{
+        const o=porClave[bk(q.pregunta)];
+        if(!o) return q;
+        return o.hidden?null:{categoria:o.categoria,nivel:o.nivel,pregunta:o.pregunta,opciones:o.opciones,correcta:o.correcta};
+      }).filter(Boolean).concat(nuevas.map(o=>({categoria:o.categoria,nivel:o.nivel,pregunta:o.pregunta,opciones:o.opciones,correcta:o.correcta})));
+    }
+  }catch(e){}
   if(!BANCO.length){ aviso(t("noQuestions")); return; }
   S.jugadores=[];
   aviso(t("ready", {n: BANCO.length}));

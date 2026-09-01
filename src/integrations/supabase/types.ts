@@ -182,6 +182,48 @@ export type Database = {
           },
         ]
       }
+      trivia_questions: {
+        Row: {
+          base_key: string | null
+          categoria: string
+          correcta: number
+          created_at: string
+          hidden: boolean
+          id: string
+          lang: string
+          nivel: string
+          opciones: Json
+          pregunta: string
+          updated_at: string
+        }
+        Insert: {
+          base_key?: string | null
+          categoria: string
+          correcta?: number
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          lang?: string
+          nivel?: string
+          opciones: Json
+          pregunta: string
+          updated_at?: string
+        }
+        Update: {
+          base_key?: string | null
+          categoria?: string
+          correcta?: number
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          lang?: string
+          nivel?: string
+          opciones?: Json
+          pregunta?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
