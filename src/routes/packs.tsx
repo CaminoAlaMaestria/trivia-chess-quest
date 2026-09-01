@@ -91,19 +91,9 @@ function PacksPage() {
     return () => URL.revokeObjectURL(objectUrl);
   }, [bgFile]);
 
-  async function handleGenerate() {
-    setError("");
-    setNotice("");
-    setSaved(false);
-    let payload: Record<string, unknown> = {
-      lang: locale,
-      count,
-      topic: topic.trim() || undefined,
-    };
-    if (mode === "file") {
-      if (!file) return setError(t("pack.needSource"));
-      payload = {
-        ...payload,
+  async function buildSourcePayload(): Promise<Record<string, unknown> | null> {
+    if (mode === "file" && file) {
+      const payload: Record<string, unknown> = {
         kind: detectKind(file),
         mime: file.type || "application/octet-stream",
         filename: file.name,
@@ -113,13 +103,25 @@ function PacksPage() {
         payload["text"] = await file.text();
         delete payload["fileBase64"];
       }
-    } else if (mode === "url") {
-      if (!url.trim()) return setError(t("pack.needSource"));
-      payload = { ...payload, kind: "web", url: url.trim() };
-    } else {
-      if (!text.trim()) return setError(t("pack.needSource"));
-      payload = { ...payload, kind: "texto", text };
+      return payload;
     }
+    if (mode === "url" && url.trim()) return { kind: "web", url: url.trim() };
+    if (mode === "text" && text.trim()) return { kind: "texto", text };
+    return null;
+  }
+
+  async function handleGenerate() {
+    setError("");
+    setNotice("");
+    setSaved(false);
+    const source = await buildSourcePayload();
+    if (!source) return setError(t("pack.needSource"));
+    const payload: Record<string, unknown> = {
+      lang: locale,
+      count,
+      topic: topic.trim() || undefined,
+      ...source,
+    };
 
     setBusy("ai");
     try {
@@ -139,6 +141,7 @@ function PacksPage() {
       setBusy("idle");
     }
   }
+
 
   function normKey(s: string): string {
     return s.toLowerCase().replace(/\s+/g, " ").trim();
