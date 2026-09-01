@@ -154,16 +154,20 @@ function PacksPage() {
     const avoid = questions.map((q) => q.pregunta);
     setBusy("ai");
     try {
+      const source = await buildSourcePayload();
       const res = await extract({
         data: {
-          kind: "texto",
           lang: locale,
           count: 24,
           topic: topic.trim() || name.trim() || undefined,
-          text: `${name}. ${description}`.trim() || name,
           avoid,
+          ...(source ?? {
+            kind: "texto",
+            text: `${name}. ${description}`.trim() || name,
+          }),
         },
       });
+
       const existing = new Set(avoid.map(normKey));
       const fresh = (res.questions as DraftQuestion[]).filter(
         (q) => !existing.has(normKey(q.pregunta)),
