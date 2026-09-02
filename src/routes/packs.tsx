@@ -59,6 +59,7 @@ function PacksPage() {
   const [description, setDescription] = useState("");
   const [author, setAuthor] = useState("");
   const [clubId, setClubId] = useState("");
+  const [packNivel, setPackNivel] = useState("");
   const [topic, setTopic] = useState("");
   const [count, setCount] = useState(24);
   const [mode, setMode] = useState<SourceMode>("file");
@@ -209,6 +210,7 @@ function PacksPage() {
   async function handleSave() {
     setError("");
     if (!name.trim()) return setError(t("pack.needName"));
+    if (!packNivel) return setError(t("pack.needLevel"));
     const clean = questions.filter(
       (q) => q.pregunta.trim().length >= 5 && q.opciones.filter((o) => o.trim()).length >= 2,
     );
@@ -230,6 +232,7 @@ function PacksPage() {
         name,
         description,
         lang: locale,
+        nivel: packNivel,
         clubId: clubId || null,
         authorName: author,
         sourceType: mode === "url" ? "web" : file ? detectKind(file) : "texto",
@@ -263,6 +266,7 @@ function PacksPage() {
     setDescription("");
     setAuthor("");
     setClubId("");
+    setPackNivel("");
     setBgKey("default");
     setBgFile(null);
   }
@@ -275,6 +279,7 @@ function PacksPage() {
     setDescription(p.description ?? "");
     setAuthor(p.author_name ?? "");
     setClubId(p.club_id ?? "");
+    setPackNivel(p.nivel ?? "iniciacion");
     setBgKey(p.background_key as BackgroundKey);
     try {
       const qs = await listPackQuestions(p.id);
@@ -369,6 +374,21 @@ function PacksPage() {
               {clubs.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
+                </option>
+              ))}
+            </select>
+          </Labelled>
+
+          <Labelled label={t("pack.level")}>
+            <select
+              value={packNivel}
+              onChange={(e) => setPackNivel(e.target.value)}
+              className={inputCls}
+            >
+              <option value="">{t("pack.pickLevel")}</option>
+              {TRIVIA_LEVELS.map((lv) => (
+                <option key={lv} value={lv}>
+                  {t(`level.${lv}`)}
                 </option>
               ))}
             </select>
