@@ -388,7 +388,7 @@ function PacksPage() {
               <option value="">{t("pack.pickLevel")}</option>
               {TRIVIA_LEVELS.map((lv) => (
                 <option key={lv} value={lv}>
-                  {t(`level.${lv}`)}
+                  {t(`lvl.${lv}`)}
                 </option>
               ))}
             </select>
