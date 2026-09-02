@@ -4,7 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
 import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
-import { loadQuestions, pickQuestions, shuffle, type Question } from "../lib/questions";
+import {
+  loadQuestions,
+  pickQuestions,
+  pickQuestionsSeeded,
+  shuffle,
+  type Question,
+} from "../lib/questions";
 import {
   buildParticipants,
   finalScore,
@@ -17,7 +23,20 @@ import {
   type MatchResult,
   type Participant,
   type StandingRow,
+  type Difficulty,
+  DIFFICULTIES,
 } from "../lib/tournament";
+import {
+  clientId,
+  createRoom,
+  joinRoom,
+  listRoomPlayers,
+  getRoom,
+  startRoom,
+  submitRoomResult,
+  type Room,
+  type RoomPlayer,
+} from "../lib/rooms";
 import { createClub, listClubs, submitScore, type Club } from "../lib/clubs";
 import { listPackQuestions, listPacks, type Pack } from "../lib/packs";
 
@@ -45,7 +64,11 @@ export const Route = createFileRoute("/torneo")({
 
 const Q_PER_MATCH = 5;
 
-type Phase = "setup" | "playing" | "roundResult" | "done";
+type Phase = "setup" | "lobby" | "turn" | "playing" | "roundResult" | "done";
+
+type Opponents = "bots" | "local" | "online";
+
+const HUMAN_QUESTIONS = 10;
 
 interface RoundSummary {
   playerScore: number;
@@ -61,6 +84,14 @@ function TournamentPage() {
   // setup state
   const [playerName, setPlayerName] = useState("");
   const [format, setFormat] = useState<Format>("bracket");
+  const [opponents, setOpponents] = useState<Opponents>("bots");
+  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  const [localNames, setLocalNames] = useState<string[]>(["", ""]);
+  const [room, setRoom] = useState<Room | null>(null);
+  const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
+  const [joinCode, setJoinCode] = useState("");
+  const [humanIdx, setHumanIdx] = useState(0);
+  const [humanScores, setHumanScores] = useState<number[]>([]);
   const [size, setSize] = useState(4);
   const [online, setOnline] = useState(true);
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -119,7 +150,7 @@ function TournamentPage() {
       setSetupError(t("tour.needName"));
       return;
     }
-    if (online && !clubId) {
+    if (online && opponents !== "local" && !clubId) {
       setSetupError(t("tour.needClub"));
       return;
     }
@@ -137,6 +168,10 @@ function TournamentPage() {
       return;
     }
     setBank(all);
+    if (opponents !== "bots") {
+      startHuman(all);
+      return;
+    }
     const n = format === "liga" ? 4 : size;
     const list = buildParticipants(playerName.trim(), n);
     const rounds =
@@ -161,6 +196,101 @@ function TournamentPage() {
     setRoundCorrect(0);
     setRoundIndex(index);
     setPhase("playing");
+  }
+
+  const humanNames = opponents === "local" ? localNames.map((n) => n.trim()).filter(Boolean) : [];
+
+  function startHuman(all: Question[]) {
+    const qs =
+      opponents === "online" && room
+        ? pickQuestionsSeeded(all, room.questions, room.seed)
+        : pickQuestions(all, HUMAN_QUESTIONS);
+    setQuestions(qs);
+    setQIndex(0);
+    setPicked(null);
+    setMove(null);
+    setRoundCorrect(0);
+    setRoundIndex(0);
+    setTotalRounds(1);
+    setTotalCorrect(0);
+    setTotalAnswered(0);
+    setHumanIdx(0);
+    setHumanScores([]);
+    setSaveState("idle");
+    setPhase(opponents === "local" ? "turn" : "playing");
+  }
+
+  function finishHumanTurn() {
+    const scores = [...humanScores, roundCorrect];
+    setHumanScores(scores);
+    if (opponents === "local" && humanIdx + 1 < humanNames.length) {
+      setHumanIdx(humanIdx + 1);
+      setQIndex(0);
+      setPicked(null);
+      setMove(null);
+      setRoundCorrect(0);
+      setPhase("turn");
+      return;
+    }
+    if (opponents === "online" && room) {
+      submitRoomResult({ roomId: room.id, points: roundCorrect * 10, correct: roundCorrect }).catch(
+        () => setSetupError(t("tour.roomError")),
+      );
+    }
+    setPhase("done");
+  }
+
+  function beginTurn() {
+    setQIndex(0);
+    setPicked(null);
+    setMove(null);
+    setRoundCorrect(0);
+    setPhase("playing");
+  }
+
+  async function handleCreateRoom() {
+    setSetupError("");
+    if (!playerName.trim()) return setSetupError(t("tour.needName"));
+    try {
+      const res = await createRoom({
+        hostName: playerName.trim(),
+        format,
+        packId: packId || null,
+        timeLimit: limit,
+        difficulty,
+        questions: HUMAN_QUESTIONS,
+        lang: locale,
+        clubId: clubId || null,
+      });
+      setRoom(res.room);
+      setRoomPlayers([res.player]);
+      setPhase("lobby");
+    } catch {
+      setSetupError(t("tour.roomError"));
+    }
+  }
+
+  async function handleJoinRoom() {
+    setSetupError("");
+    if (!playerName.trim()) return setSetupError(t("tour.needName"));
+    try {
+      const res = await joinRoom(joinCode, playerName.trim());
+      setRoom(res.room);
+      setLimit(res.room.time_limit);
+      setPackId(res.room.pack_id ?? "");
+      setPhase("lobby");
+    } catch {
+      setSetupError(t("tour.roomError"));
+    }
+  }
+
+  async function handleStartRoom() {
+    if (!room) return;
+    try {
+      await startRoom(room.id);
+    } catch {
+      setSetupError(t("tour.roomError"));
+    }
   }
 
   function currentPairs(index: number): [Participant, Participant][] {
@@ -193,6 +323,10 @@ function TournamentPage() {
       setMove(null);
       return;
     }
+    if (opponents !== "bots") {
+      finishHumanTurn();
+      return;
+    }
     finishRound();
   }
 
@@ -208,10 +342,10 @@ function TournamentPage() {
     let oppScore = 0;
     let playerWon = false;
     if (opponent) {
-      oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy);
+      oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy, difficulty);
       if (format === "bracket") {
         while (oppScore === roundCorrect) {
-          oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy);
+          oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy, difficulty);
           if (oppScore === roundCorrect && Math.random() < 0.5) oppScore = Math.max(0, oppScore - 1);
         }
       }
@@ -220,7 +354,7 @@ function TournamentPage() {
 
     const others = pairs
       .filter(([a, b]) => a.id !== "player" && b.id !== "player")
-      .map(([a, b]) => simulateMatch(a, b, Q_PER_MATCH, playerAccuracy));
+      .map(([a, b]) => simulateMatch(a, b, Q_PER_MATCH, playerAccuracy, difficulty));
 
     // update standings
     const next = standings.map((row) => ({ ...row }));
@@ -284,7 +418,7 @@ function TournamentPage() {
     while (remaining.length > 1) {
       const winners: Participant[] = [];
       for (const [a, b] of pairRound(remaining)) {
-        const m = simulateMatch(a, b, Q_PER_MATCH, playerAccuracy);
+        const m = simulateMatch(a, b, Q_PER_MATCH, playerAccuracy, difficulty);
         const w = m.winnerId === m.a.id ? m.a : m.b;
         const rowA = next.find((r) => r.participant.id === m.a.id);
         const rowB = next.find((r) => r.participant.id === m.b.id);
