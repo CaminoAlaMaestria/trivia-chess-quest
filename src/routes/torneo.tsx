@@ -717,11 +717,73 @@ function TournamentPage() {
 
             {setupError && <p className="text-sm text-red-300">{setupError}</p>}
 
+            {opponents === "online" ? (
+              <div className="space-y-3">
+                <button
+                  onClick={handleCreateRoom}
+                  className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+                >
+                  {t("tour.createRoom")}
+                </button>
+                <Field label={t("tour.roomCode")}>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      value={joinCode}
+                      onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                      placeholder={t("tour.codePh")}
+                      className="w-32 rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2 uppercase"
+                    />
+                    <button
+                      onClick={handleJoinRoom}
+                      disabled={joinCode.trim().length < 4}
+                      className="rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-4 py-2 font-semibold disabled:opacity-50"
+                    >
+                      {t("tour.joinRoom")}
+                    </button>
+                  </div>
+                </Field>
+              </div>
+            ) : (
+              <button
+                onClick={handleStart}
+                className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+              >
+                {t("tour.start")}
+              </button>
+            )}
+          </div>
+        )}
+
+        {phase === "lobby" && room && (
+          <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <h2 className="text-xl font-bold">{t("tour.lobby", { code: room.code })}</h2>
+            <p className="mt-1 text-sm text-[#f4ead8]/70">{t("tour.share")}</p>
+            <ul className="mt-4 space-y-1 text-sm">
+              {roomPlayers.map((p) => (
+                <li key={p.id}>• {p.name}</li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-[#f4ead8]/70">{t("tour.waiting")}</p>
             <button
-              onClick={handleStart}
-              className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+              onClick={handleStartRoom}
+              className="mt-4 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
             >
-              {t("tour.start")}
+              {t("tour.startNow")}
+            </button>
+            {setupError && <p className="mt-3 text-sm text-red-300">{setupError}</p>}
+          </div>
+        )}
+
+        {phase === "turn" && (
+          <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <h2 className="text-xl font-bold">
+              {t("tour.turnOf", { name: humanNames[humanIdx] ?? "" })}
+            </h2>
+            <button
+              onClick={beginTurn}
+              className="mt-4 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+            >
+              {t("tour.startTurn")}
             </button>
           </div>
         )}
@@ -730,7 +792,12 @@ function TournamentPage() {
           <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
-                {t("tour.round", { n: String(roundIndex + 1), total: String(totalRounds) })} ·{" "}
+                {opponents === "local"
+                  ? `${t("tour.turnOf", { name: humanNames[humanIdx] ?? "" })} · `
+                  : ""}
+                {opponents === "bots"
+                  ? t("tour.round", { n: String(roundIndex + 1), total: String(totalRounds) }) + " · "
+                  : ""}
                 {t("tour.question", {
                   n: String(qIndex + 1),
                   total: String(questions.length),
