@@ -30,6 +30,9 @@ export interface TriviaQuestion {
   opciones: string[];
   correcta: number;
   hidden: boolean;
+  /** optional interactive board */
+  fen?: string | null;
+  solucion?: string | null;
   /** true when the row only exists in the static file (not customised yet) */
   isBase: boolean;
 }
