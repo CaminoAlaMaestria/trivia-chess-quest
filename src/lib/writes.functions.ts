@@ -69,3 +69,31 @@ export const deleteTriviaQuestionFn = createServerFn({ method: "POST" })
     const { deleteTriviaQuestionServer } = await import("./writes.server");
     return deleteTriviaQuestionServer(data);
   });
+
+export const createRoomFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { createRoomServer } = await import("./writes.server");
+    return createRoomServer(data);
+  });
+
+export const joinRoomFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { joinRoomServer } = await import("./writes.server");
+    return joinRoomServer(data);
+  });
+
+export const startRoomFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { startRoomServer } = await import("./writes.server");
+    return startRoomServer(data);
+  });
+
+export const submitRoomResultFn = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { submitRoomResultServer } = await import("./writes.server");
+    return submitRoomResultServer(data);
+  });

@@ -323,3 +323,158 @@ export async function deleteTriviaQuestionServer(input: unknown) {
   if (error) throw new Error("Could not delete question");
   return { ok: true as const };
 }
+
+const ROOM_COLS =
+  "id, code, host_name, format, pack_id, time_limit, difficulty, questions, seed, status, lang, club_id";
+const ROOM_PLAYER_COLS = "id, room_id, name, client_id, points, correct, finished";
+
+function difficulty(value: unknown): "facil" | "normal" | "dificil" {
+  const v = String(value ?? "normal");
+  return v === "facil" || v === "dificil" ? v : "normal";
+}
+
+function clientToken(value: unknown): string {
+  const v = String(value ?? "").trim();
+  if (v.length < 8 || v.length > 64) throw new Error("Invalid client");
+  return v;
+}
+
+function roomCode(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 5; i++) {
+    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return out;
+}
+
+export async function createRoomServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const host_name = str(i["hostName"], 2, 40, "player name");
+  const client_id = clientToken(i["clientId"]);
+  const format = String(i["format"] ?? "liga") === "bracket" ? "bracket" : "liga";
+  const questions = Math.max(3, Math.min(30, Math.round(Number(i["questions"]) || 10)));
+  const time_limit = Math.max(0, Math.min(120, Math.round(Number(i["timeLimit"]) || 0)));
+
+  let room: Record<string, unknown> | null = null;
+  for (let attempt = 0; attempt < 6 && !room; attempt++) {
+    const { data, error } = await supabaseAdmin
+      .from("tournament_rooms")
+      .insert({
+        code: roomCode(),
+        host_name,
+        format,
+        questions,
+        time_limit,
+        difficulty: difficulty(i["difficulty"]),
+        seed: Math.floor(Math.random() * 2_000_000_000),
+        pack_id: i["packId"] ? uuid(i["packId"], "pack") : null,
+        club_id: i["clubId"] ? uuid(i["clubId"], "club") : null,
+        lang: lang(i["lang"]),
+        status: "lobby",
+      })
+      .select(ROOM_COLS)
+      .single();
+    if (!error && data) room = data as Record<string, unknown>;
+  }
+  if (!room) throw new Error("Could not create room");
+
+  const { data: player, error: pError } = await supabaseAdmin
+    .from("tournament_players")
+    .insert({ room_id: room["id"] as string, name: host_name, client_id })
+    .select(ROOM_PLAYER_COLS)
+    .single();
+  if (pError || !player) throw new Error("Could not join room");
+  return { room, player };
+}
+
+export async function joinRoomServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const name = str(i["name"], 2, 40, "player name");
+  const client_id = clientToken(i["clientId"]);
+  const code = str(i["code"], 4, 8, "code").toUpperCase();
+
+  const { data: room } = await supabaseAdmin
+    .from("tournament_rooms")
+    .select(ROOM_COLS)
+    .eq("code", code)
+    .maybeSingle();
+  if (!room) throw new Error("Room not found");
+  if (room.status === "finished") throw new Error("Room closed");
+
+  const { data: existing } = await supabaseAdmin
+    .from("tournament_players")
+    .select(ROOM_PLAYER_COLS)
+    .eq("room_id", room.id)
+    .eq("client_id", client_id)
+    .maybeSingle();
+  if (existing) {
+    const { data: renamed } = await supabaseAdmin
+      .from("tournament_players")
+      .update({ name })
+      .eq("id", existing.id)
+      .select(ROOM_PLAYER_COLS)
+      .single();
+    return { room, player: renamed ?? existing };
+  }
+
+  const { count } = await supabaseAdmin
+    .from("tournament_players")
+    .select("id", { count: "exact", head: true })
+    .eq("room_id", room.id);
+  if ((count ?? 0) >= 16) throw new Error("Room full");
+
+  const { data: player, error } = await supabaseAdmin
+    .from("tournament_players")
+    .insert({ room_id: room.id, name, client_id })
+    .select(ROOM_PLAYER_COLS)
+    .single();
+  if (error || !player) throw new Error("Could not join room");
+  return { room, player };
+}
+
+export async function startRoomServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const roomId = uuid(i["roomId"], "room");
+  const client_id = clientToken(i["clientId"]);
+
+  const { data: member } = await supabaseAdmin
+    .from("tournament_players")
+    .select("id")
+    .eq("room_id", roomId)
+    .eq("client_id", client_id)
+    .maybeSingle();
+  if (!member) throw new Error("Not in room");
+
+  const { error } = await supabaseAdmin
+    .from("tournament_rooms")
+    .update({ status: "playing" })
+    .eq("id", roomId);
+  if (error) throw new Error("Could not start room");
+  return { ok: true as const };
+}
+
+export async function submitRoomResultServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const roomId = uuid(i["roomId"], "room");
+  const client_id = clientToken(i["clientId"]);
+  const points = Math.max(0, Math.min(10000, Math.round(Number(i["points"]) || 0)));
+  const correct = Math.max(0, Math.min(500, Math.round(Number(i["correct"]) || 0)));
+
+  const { error } = await supabaseAdmin
+    .from("tournament_players")
+    .update({ points, correct, finished: true })
+    .eq("room_id", roomId)
+    .eq("client_id", client_id);
+  if (error) throw new Error("Could not submit result");
+
+  const { count: pending } = await supabaseAdmin
+    .from("tournament_players")
+    .select("id", { count: "exact", head: true })
+    .eq("room_id", roomId)
+    .eq("finished", false);
+  if ((pending ?? 0) === 0) {
+    await supabaseAdmin.from("tournament_rooms").update({ status: "finished" }).eq("id", roomId);
+  }
+  return { ok: true as const };
+}
