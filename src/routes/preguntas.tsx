@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
+import ChessDiagram, { isValidFen } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
 import {
   TRIVIA_CATEGORIES,
