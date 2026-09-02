@@ -241,6 +241,29 @@ function PreguntasPage() {
                 ))}
               </div>
 
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <input
+                  value={q.fen ?? ""}
+                  onChange={(e) => patch(q, { fen: e.target.value })}
+                  placeholder={t("pack.fenPh")}
+                  aria-label={t("pack.fen")}
+                  className={inputCls}
+                />
+                <input
+                  value={q.solucion ?? ""}
+                  onChange={(e) => patch(q, { solucion: e.target.value })}
+                  placeholder="e2e4"
+                  aria-label={t("pack.solution")}
+                  className={inputCls}
+                />
+              </div>
+              {q.fen && isValidFen(q.fen) && (
+                <div className="mt-3">
+                  <ChessDiagram fen={q.fen} label={t("pack.fen")} />
+                </div>
+              )}
+              <p className="mt-2 text-xs text-[#f4ead8]/50">{t("pack.boardHint")}</p>
+
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <select
                   value={q.categoria}
