@@ -148,7 +148,10 @@ function packFields(i: Record<string, unknown>) {
   if (!["default", "pupitre", "torneo", "biblioteca", "custom"].includes(background_key)) {
     throw new Error("Invalid background");
   }
+  const nivel = String(i["nivel"] ?? "");
+  if (!LEVELS.includes(nivel)) throw new Error("Invalid pack level");
   return {
+    nivel,
     name: str(i["name"], 2, 80, "pack name"),
     description: optStr(i["description"], 400, "description"),
     author_name: optStr(i["authorName"], 40, "author name"),
@@ -161,7 +164,7 @@ function packFields(i: Record<string, unknown>) {
 }
 
 const PACK_COLS =
-  "id, name, description, lang, club_id, author_name, source_type, background_key, background_url, created_at";
+  "id, name, description, lang, nivel, club_id, author_name, source_type, background_key, background_url, created_at";
 
 export async function createPackServer(input: unknown) {
   const i = input as Record<string, unknown>;

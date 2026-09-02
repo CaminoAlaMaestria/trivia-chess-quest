@@ -16,6 +16,7 @@ export interface Pack {
   name: string;
   description: string | null;
   lang: string;
+  nivel: string;
   club_id: string | null;
   author_name: string | null;
   source_type: string;
@@ -62,7 +63,7 @@ export async function listPacks(): Promise<Pack[]> {
   const { data, error } = await supabase
     .from("packs")
     .select(
-      "id, name, description, lang, club_id, author_name, source_type, background_key, background_url, created_at",
+      "id, name, description, lang, nivel, club_id, author_name, source_type, background_key, background_url, created_at",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -74,7 +75,7 @@ export async function getPack(id: string): Promise<Pack | null> {
   const { data, error } = await supabase
     .from("packs")
     .select(
-      "id, name, description, lang, club_id, author_name, source_type, background_key, background_url, created_at",
+      "id, name, description, lang, nivel, club_id, author_name, source_type, background_key, background_url, created_at",
     )
     .eq("id", id)
     .maybeSingle();
@@ -135,6 +136,7 @@ export async function createPack(input: {
   name: string;
   description?: string;
   lang: string;
+  nivel: string;
   clubId?: string | null;
   authorName?: string;
   sourceType: string;
@@ -176,6 +178,7 @@ export async function updatePack(input: {
   name: string;
   description?: string;
   lang: string;
+  nivel: string;
   clubId?: string | null;
   authorName?: string;
   sourceType: string;
