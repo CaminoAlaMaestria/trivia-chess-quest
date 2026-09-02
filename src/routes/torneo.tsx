@@ -134,6 +134,37 @@ function TournamentPage() {
       .catch(() => setPacks([]));
   }, []);
 
+  useEffect(() => {
+    if (opponents !== "online" || !room) return;
+    if (phase !== "lobby" && phase !== "done") return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const [r, ps] = await Promise.all([getRoom(room.id), listRoomPlayers(room.id)]);
+        if (stop) return;
+        setRoomPlayers(ps);
+        if (r) setRoom(r);
+        if (phase === "lobby" && r?.status === "playing") {
+          const all = packId
+            ? ((await listPackQuestions(packId)) as Question[])
+            : await loadQuestions();
+          if (stop) return;
+          setBank(all);
+          startHuman(all);
+        }
+      } catch {
+        /* keep polling */
+      }
+    };
+    void tick();
+    const id = setInterval(() => void tick(), 2500);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opponents, room?.id, phase, packId]);
+
   const options = useMemo(() => {
     const q = questions[qIndex];
     if (!q) return [];
@@ -446,6 +477,7 @@ function TournamentPage() {
 
   useEffect(() => {
     if (phase !== "done" || !online || saveState !== "idle" || !clubId) return;
+    if (opponents === "local") return;
     setSaveState("saving");
     submitScore({
       clubId,
@@ -518,6 +550,60 @@ function TournamentPage() {
               />
             </Field>
 
+            <Field label={t("tour.opponents")}>
+              <div className="flex flex-wrap gap-2">
+                <Toggle active={opponents === "bots"} onClick={() => setOpponents("bots")}>
+                  {t("tour.vsBots")}
+                </Toggle>
+                <Toggle active={opponents === "local"} onClick={() => setOpponents("local")}>
+                  {t("tour.vsLocal")}
+                </Toggle>
+                <Toggle active={opponents === "online"} onClick={() => setOpponents("online")}>
+                  {t("tour.vsOnline")}
+                </Toggle>
+              </div>
+            </Field>
+
+            {opponents === "bots" && (
+              <Field label={t("tour.difficulty")}>
+                <div className="flex flex-wrap gap-2">
+                  {DIFFICULTIES.map((d) => (
+                    <Toggle key={d} active={difficulty === d} onClick={() => setDifficulty(d)}>
+                      {t(`diff.${d}`)}
+                    </Toggle>
+                  ))}
+                </div>
+              </Field>
+            )}
+
+            {opponents === "local" && (
+              <Field label={t("tour.players")}>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {localNames.map((n, i) => (
+                    <input
+                      key={i}
+                      value={n}
+                      onChange={(e) =>
+                        setLocalNames((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))
+                      }
+                      placeholder={t("tour.playerName", { n: String(i + 1) })}
+                      className="rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2"
+                    />
+                  ))}
+                </div>
+                {localNames.length < 6 && (
+                  <button
+                    type="button"
+                    onClick={() => setLocalNames((prev) => [...prev, ""])}
+                    className="mt-2 rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-1.5 text-sm font-semibold"
+                  >
+                    +
+                  </button>
+                )}
+              </Field>
+            )}
+
+            {opponents === "bots" && (
             <Field label={t("tour.format")}>
               <div className="flex flex-wrap gap-2">
                 <Toggle active={format === "bracket"} onClick={() => setFormat("bracket")}>
@@ -528,8 +614,9 @@ function TournamentPage() {
                 </Toggle>
               </div>
             </Field>
+            )}
 
-            {format === "bracket" && (
+            {opponents === "bots" && format === "bracket" && (
               <Field label={t("tour.size")}>
                 <div className="flex gap-2">
                   {[4, 8].map((n) => (
