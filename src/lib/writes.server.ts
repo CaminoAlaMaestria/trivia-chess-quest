@@ -273,6 +273,8 @@ export async function saveTriviaQuestionServer(input: unknown) {
     correcta,
     hidden: i["hidden"] === true,
     base_key: optStr(i["baseKey"], 200, "base key"),
+    fen: optStr(i["fen"], 120, "fen") ?? null,
+    solucion: optStr(i["solucion"], 20, "solution") ?? null,
   };
 
   const rawId = String(i["id"] ?? "");
