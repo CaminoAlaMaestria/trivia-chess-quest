@@ -331,6 +331,21 @@ const ROOM_COLS =
   "id, code, host_name, format, pack_id, time_limit, difficulty, questions, seed, status, lang, club_id";
 const ROOM_PLAYER_COLS = "id, room_id, name, client_id, points, correct, finished";
 
+interface RoomRow {
+  id: string;
+  code: string;
+  host_name: string;
+  format: string;
+  pack_id: string | null;
+  time_limit: number;
+  difficulty: string;
+  questions: number;
+  seed: number;
+  status: string;
+  lang: string;
+  club_id: string | null;
+}
+
 function difficulty(value: unknown): "facil" | "normal" | "dificil" {
   const v = String(value ?? "normal");
   return v === "facil" || v === "dificil" ? v : "normal";
@@ -359,7 +374,7 @@ export async function createRoomServer(input: unknown) {
   const questions = Math.max(3, Math.min(30, Math.round(Number(i["questions"]) || 10)));
   const time_limit = Math.max(0, Math.min(120, Math.round(Number(i["timeLimit"]) || 0)));
 
-  let room: Record<string, unknown> | null = null;
+  let room: RoomRow | null = null;
   for (let attempt = 0; attempt < 6 && !room; attempt++) {
     const { data, error } = await supabaseAdmin
       .from("tournament_rooms")
@@ -378,13 +393,13 @@ export async function createRoomServer(input: unknown) {
       })
       .select(ROOM_COLS)
       .single();
-    if (!error && data) room = data as Record<string, unknown>;
+    if (!error && data) room = data as RoomRow;
   }
   if (!room) throw new Error("Could not create room");
 
   const { data: player, error: pError } = await supabaseAdmin
     .from("tournament_players")
-    .insert({ room_id: room["id"] as string, name: host_name, client_id })
+    .insert({ room_id: room.id, name: host_name, client_id })
     .select(ROOM_PLAYER_COLS)
     .single();
   if (pError || !player) throw new Error("Could not join room");
