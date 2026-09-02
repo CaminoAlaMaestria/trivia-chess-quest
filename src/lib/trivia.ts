@@ -64,7 +64,7 @@ export async function listBaseQuestions(): Promise<BaseRow[]> {
 export async function listOverrides() {
   const { data, error } = await supabase
     .from("trivia_questions")
-    .select("id, base_key, categoria, nivel, pregunta, opciones, correcta, hidden")
+    .select("id, base_key, categoria, nivel, pregunta, opciones, correcta, hidden, fen, solucion")
     .limit(2000);
   if (error) throw error;
   return data ?? [];
@@ -93,6 +93,8 @@ export async function listTriviaQuestions(): Promise<TriviaQuestion[]> {
         opciones: (o.opciones as unknown as string[]) ?? [],
         correcta: o.correcta,
         hidden: o.hidden,
+        fen: o.fen ?? null,
+        solucion: o.solucion ?? null,
         isBase: false,
       };
     }
@@ -105,6 +107,8 @@ export async function listTriviaQuestions(): Promise<TriviaQuestion[]> {
       opciones: b.opciones,
       correcta: b.correcta,
       hidden: false,
+      fen: null,
+      solucion: null,
       isBase: true,
     };
   });
@@ -120,6 +124,8 @@ export async function listTriviaQuestions(): Promise<TriviaQuestion[]> {
       opciones: (o.opciones as unknown as string[]) ?? [],
       correcta: o.correcta,
       hidden: o.hidden,
+      fen: o.fen ?? null,
+      solucion: o.solucion ?? null,
       isBase: false,
     });
   }
@@ -138,6 +144,8 @@ export async function saveTriviaQuestion(q: TriviaQuestion): Promise<{ id: strin
       opciones: q.opciones,
       correcta: q.correcta,
       hidden: q.hidden,
+      fen: q.fen ?? null,
+      solucion: q.solucion ?? null,
     },
   })) as { id: string };
 }
