@@ -4,7 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
 import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
-import { loadQuestions, pickQuestions, shuffle, type Question } from "../lib/questions";
+import {
+  loadQuestions,
+  pickQuestions,
+  pickQuestionsSeeded,
+  shuffle,
+  type Question,
+} from "../lib/questions";
 import {
   buildParticipants,
   finalScore,
@@ -17,7 +23,20 @@ import {
   type MatchResult,
   type Participant,
   type StandingRow,
+  type Difficulty,
+  DIFFICULTIES,
 } from "../lib/tournament";
+import {
+  clientId,
+  createRoom,
+  joinRoom,
+  listRoomPlayers,
+  getRoom,
+  startRoom,
+  submitRoomResult,
+  type Room,
+  type RoomPlayer,
+} from "../lib/rooms";
 import { createClub, listClubs, submitScore, type Club } from "../lib/clubs";
 import { listPackQuestions, listPacks, type Pack } from "../lib/packs";
 
@@ -45,7 +64,11 @@ export const Route = createFileRoute("/torneo")({
 
 const Q_PER_MATCH = 5;
 
-type Phase = "setup" | "playing" | "roundResult" | "done";
+type Phase = "setup" | "lobby" | "turn" | "playing" | "roundResult" | "done";
+
+type Opponents = "bots" | "local" | "online";
+
+const HUMAN_QUESTIONS = 10;
 
 interface RoundSummary {
   playerScore: number;
@@ -61,6 +84,14 @@ function TournamentPage() {
   // setup state
   const [playerName, setPlayerName] = useState("");
   const [format, setFormat] = useState<Format>("bracket");
+  const [opponents, setOpponents] = useState<Opponents>("bots");
+  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  const [localNames, setLocalNames] = useState<string[]>(["", ""]);
+  const [room, setRoom] = useState<Room | null>(null);
+  const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
+  const [joinCode, setJoinCode] = useState("");
+  const [humanIdx, setHumanIdx] = useState(0);
+  const [humanScores, setHumanScores] = useState<number[]>([]);
   const [size, setSize] = useState(4);
   const [online, setOnline] = useState(true);
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -103,6 +134,37 @@ function TournamentPage() {
       .catch(() => setPacks([]));
   }, []);
 
+  useEffect(() => {
+    if (opponents !== "online" || !room) return;
+    if (phase !== "lobby" && phase !== "done") return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const [r, ps] = await Promise.all([getRoom(room.id), listRoomPlayers(room.id)]);
+        if (stop) return;
+        setRoomPlayers(ps);
+        if (r) setRoom(r);
+        if (phase === "lobby" && r?.status === "playing") {
+          const all = packId
+            ? ((await listPackQuestions(packId)) as Question[])
+            : await loadQuestions();
+          if (stop) return;
+          setBank(all);
+          startHuman(all);
+        }
+      } catch {
+        /* keep polling */
+      }
+    };
+    void tick();
+    const id = setInterval(() => void tick(), 2500);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opponents, room?.id, phase, packId]);
+
   const options = useMemo(() => {
     const q = questions[qIndex];
     if (!q) return [];
@@ -119,7 +181,7 @@ function TournamentPage() {
       setSetupError(t("tour.needName"));
       return;
     }
-    if (online && !clubId) {
+    if (online && opponents !== "local" && !clubId) {
       setSetupError(t("tour.needClub"));
       return;
     }
@@ -137,6 +199,14 @@ function TournamentPage() {
       return;
     }
     setBank(all);
+    if (opponents !== "bots") {
+      if (opponents === "local" && localNames.map((n) => n.trim()).filter(Boolean).length < 2) {
+        setSetupError(t("tour.needName"));
+        return;
+      }
+      startHuman(all);
+      return;
+    }
     const n = format === "liga" ? 4 : size;
     const list = buildParticipants(playerName.trim(), n);
     const rounds =
@@ -161,6 +231,101 @@ function TournamentPage() {
     setRoundCorrect(0);
     setRoundIndex(index);
     setPhase("playing");
+  }
+
+  const humanNames = opponents === "local" ? localNames.map((n) => n.trim()).filter(Boolean) : [];
+
+  function startHuman(all: Question[]) {
+    const qs =
+      opponents === "online" && room
+        ? pickQuestionsSeeded(all, room.questions, room.seed)
+        : pickQuestions(all, HUMAN_QUESTIONS);
+    setQuestions(qs);
+    setQIndex(0);
+    setPicked(null);
+    setMove(null);
+    setRoundCorrect(0);
+    setRoundIndex(0);
+    setTotalRounds(1);
+    setTotalCorrect(0);
+    setTotalAnswered(0);
+    setHumanIdx(0);
+    setHumanScores([]);
+    setSaveState("idle");
+    setPhase(opponents === "local" ? "turn" : "playing");
+  }
+
+  function finishHumanTurn() {
+    const scores = [...humanScores, roundCorrect];
+    setHumanScores(scores);
+    if (opponents === "local" && humanIdx + 1 < humanNames.length) {
+      setHumanIdx(humanIdx + 1);
+      setQIndex(0);
+      setPicked(null);
+      setMove(null);
+      setRoundCorrect(0);
+      setPhase("turn");
+      return;
+    }
+    if (opponents === "online" && room) {
+      submitRoomResult({ roomId: room.id, points: roundCorrect * 10, correct: roundCorrect }).catch(
+        () => setSetupError(t("tour.roomError")),
+      );
+    }
+    setPhase("done");
+  }
+
+  function beginTurn() {
+    setQIndex(0);
+    setPicked(null);
+    setMove(null);
+    setRoundCorrect(0);
+    setPhase("playing");
+  }
+
+  async function handleCreateRoom() {
+    setSetupError("");
+    if (!playerName.trim()) return setSetupError(t("tour.needName"));
+    try {
+      const res = await createRoom({
+        hostName: playerName.trim(),
+        format,
+        packId: packId || null,
+        timeLimit: limit,
+        difficulty,
+        questions: HUMAN_QUESTIONS,
+        lang: locale,
+        clubId: clubId || null,
+      });
+      setRoom(res.room);
+      setRoomPlayers([res.player]);
+      setPhase("lobby");
+    } catch {
+      setSetupError(t("tour.roomError"));
+    }
+  }
+
+  async function handleJoinRoom() {
+    setSetupError("");
+    if (!playerName.trim()) return setSetupError(t("tour.needName"));
+    try {
+      const res = await joinRoom(joinCode, playerName.trim());
+      setRoom(res.room);
+      setLimit(res.room.time_limit);
+      setPackId(res.room.pack_id ?? "");
+      setPhase("lobby");
+    } catch {
+      setSetupError(t("tour.roomError"));
+    }
+  }
+
+  async function handleStartRoom() {
+    if (!room) return;
+    try {
+      await startRoom(room.id);
+    } catch {
+      setSetupError(t("tour.roomError"));
+    }
   }
 
   function currentPairs(index: number): [Participant, Participant][] {
@@ -193,6 +358,10 @@ function TournamentPage() {
       setMove(null);
       return;
     }
+    if (opponents !== "bots") {
+      finishHumanTurn();
+      return;
+    }
     finishRound();
   }
 
@@ -208,10 +377,10 @@ function TournamentPage() {
     let oppScore = 0;
     let playerWon = false;
     if (opponent) {
-      oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy);
+      oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy, difficulty);
       if (format === "bracket") {
         while (oppScore === roundCorrect) {
-          oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy);
+          oppScore = simulateBotScore(Q_PER_MATCH, playerAccuracy, difficulty);
           if (oppScore === roundCorrect && Math.random() < 0.5) oppScore = Math.max(0, oppScore - 1);
         }
       }
@@ -220,7 +389,7 @@ function TournamentPage() {
 
     const others = pairs
       .filter(([a, b]) => a.id !== "player" && b.id !== "player")
-      .map(([a, b]) => simulateMatch(a, b, Q_PER_MATCH, playerAccuracy));
+      .map(([a, b]) => simulateMatch(a, b, Q_PER_MATCH, playerAccuracy, difficulty));
 
     // update standings
     const next = standings.map((row) => ({ ...row }));
@@ -284,7 +453,7 @@ function TournamentPage() {
     while (remaining.length > 1) {
       const winners: Participant[] = [];
       for (const [a, b] of pairRound(remaining)) {
-        const m = simulateMatch(a, b, Q_PER_MATCH, playerAccuracy);
+        const m = simulateMatch(a, b, Q_PER_MATCH, playerAccuracy, difficulty);
         const w = m.winnerId === m.a.id ? m.a : m.b;
         const rowA = next.find((r) => r.participant.id === m.a.id);
         const rowB = next.find((r) => r.participant.id === m.b.id);
@@ -312,6 +481,7 @@ function TournamentPage() {
 
   useEffect(() => {
     if (phase !== "done" || !online || saveState !== "idle" || !clubId) return;
+    if (opponents === "local") return;
     setSaveState("saving");
     submitScore({
       clubId,
@@ -340,6 +510,8 @@ function TournamentPage() {
   }
 
   function reset() {
+    setRoom(null);
+    setRoomPlayers([]);
     setPhase("setup");
     setSummary(null);
     setSaveState("idle");
@@ -384,6 +556,60 @@ function TournamentPage() {
               />
             </Field>
 
+            <Field label={t("tour.opponents")}>
+              <div className="flex flex-wrap gap-2">
+                <Toggle active={opponents === "bots"} onClick={() => setOpponents("bots")}>
+                  {t("tour.vsBots")}
+                </Toggle>
+                <Toggle active={opponents === "local"} onClick={() => setOpponents("local")}>
+                  {t("tour.vsLocal")}
+                </Toggle>
+                <Toggle active={opponents === "online"} onClick={() => setOpponents("online")}>
+                  {t("tour.vsOnline")}
+                </Toggle>
+              </div>
+            </Field>
+
+            {opponents === "bots" && (
+              <Field label={t("tour.difficulty")}>
+                <div className="flex flex-wrap gap-2">
+                  {DIFFICULTIES.map((d) => (
+                    <Toggle key={d} active={difficulty === d} onClick={() => setDifficulty(d)}>
+                      {t(`diff.${d}`)}
+                    </Toggle>
+                  ))}
+                </div>
+              </Field>
+            )}
+
+            {opponents === "local" && (
+              <Field label={t("tour.players")}>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {localNames.map((n, i) => (
+                    <input
+                      key={i}
+                      value={n}
+                      onChange={(e) =>
+                        setLocalNames((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))
+                      }
+                      placeholder={t("tour.playerName", { n: String(i + 1) })}
+                      className="rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2"
+                    />
+                  ))}
+                </div>
+                {localNames.length < 6 && (
+                  <button
+                    type="button"
+                    onClick={() => setLocalNames((prev) => [...prev, ""])}
+                    className="mt-2 rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-1.5 text-sm font-semibold"
+                  >
+                    +
+                  </button>
+                )}
+              </Field>
+            )}
+
+            {opponents === "bots" && (
             <Field label={t("tour.format")}>
               <div className="flex flex-wrap gap-2">
                 <Toggle active={format === "bracket"} onClick={() => setFormat("bracket")}>
@@ -394,8 +620,9 @@ function TournamentPage() {
                 </Toggle>
               </div>
             </Field>
+            )}
 
-            {format === "bracket" && (
+            {opponents === "bots" && format === "bracket" && (
               <Field label={t("tour.size")}>
                 <div className="flex gap-2">
                   {[4, 8].map((n) => (
@@ -496,11 +723,73 @@ function TournamentPage() {
 
             {setupError && <p className="text-sm text-red-300">{setupError}</p>}
 
+            {opponents === "online" ? (
+              <div className="space-y-3">
+                <button
+                  onClick={handleCreateRoom}
+                  className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+                >
+                  {t("tour.createRoom")}
+                </button>
+                <Field label={t("tour.roomCode")}>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      value={joinCode}
+                      onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                      placeholder={t("tour.codePh")}
+                      className="w-32 rounded-lg border border-[#f4ead8]/25 bg-[#0d2c2f] px-3 py-2 uppercase"
+                    />
+                    <button
+                      onClick={handleJoinRoom}
+                      disabled={joinCode.trim().length < 4}
+                      className="rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-4 py-2 font-semibold disabled:opacity-50"
+                    >
+                      {t("tour.joinRoom")}
+                    </button>
+                  </div>
+                </Field>
+              </div>
+            ) : (
+              <button
+                onClick={handleStart}
+                className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+              >
+                {t("tour.start")}
+              </button>
+            )}
+          </div>
+        )}
+
+        {phase === "lobby" && room && (
+          <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <h2 className="text-xl font-bold">{t("tour.lobby", { code: room.code })}</h2>
+            <p className="mt-1 text-sm text-[#f4ead8]/70">{t("tour.share")}</p>
+            <ul className="mt-4 space-y-1 text-sm">
+              {roomPlayers.map((p) => (
+                <li key={p.id}>• {p.name}</li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-[#f4ead8]/70">{t("tour.waiting")}</p>
             <button
-              onClick={handleStart}
-              className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+              onClick={handleStartRoom}
+              className="mt-4 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
             >
-              {t("tour.start")}
+              {t("tour.startNow")}
+            </button>
+            {setupError && <p className="mt-3 text-sm text-red-300">{setupError}</p>}
+          </div>
+        )}
+
+        {phase === "turn" && (
+          <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <h2 className="text-xl font-bold">
+              {t("tour.turnOf", { name: humanNames[humanIdx] ?? "" })}
+            </h2>
+            <button
+              onClick={beginTurn}
+              className="mt-4 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+            >
+              {t("tour.startTurn")}
             </button>
           </div>
         )}
@@ -509,7 +798,12 @@ function TournamentPage() {
           <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
-                {t("tour.round", { n: String(roundIndex + 1), total: String(totalRounds) })} ·{" "}
+                {opponents === "local"
+                  ? `${t("tour.turnOf", { name: humanNames[humanIdx] ?? "" })} · `
+                  : ""}
+                {opponents === "bots"
+                  ? t("tour.round", { n: String(roundIndex + 1), total: String(totalRounds) }) + " · "
+                  : ""}
                 {t("tour.question", {
                   n: String(qIndex + 1),
                   total: String(questions.length),
@@ -639,7 +933,50 @@ function TournamentPage() {
           </div>
         )}
 
-        {phase === "done" && (
+        {phase === "done" && opponents !== "bots" && (
+          <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <h2 className="text-xl font-bold">{t("tour.finished")}</h2>
+            {opponents === "local" ? (
+              <ul className="mt-4 space-y-1 text-sm">
+                {humanNames
+                  .map((n, i) => ({ n, c: humanScores[i] ?? 0 }))
+                  .sort((a, b) => b.c - a.c)
+                  .map((r, i) => (
+                    <li key={r.n} className={i === 0 ? "font-bold text-[#e0a63c]" : ""}>
+                      {i + 1}. {r.n} — {r.c * 10} {t("tour.pts")} · {r.c}
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <>
+                <p className="mt-2 text-xs uppercase tracking-wide text-[#e0a63c]">
+                  {t("tour.liveResults")}
+                </p>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {[...roomPlayers]
+                    .sort((a, b) => b.points - a.points)
+                    .map((p, i) => (
+                      <li
+                        key={p.id}
+                        className={p.client_id === clientId() ? "font-bold text-[#e0a63c]" : ""}
+                      >
+                        {i + 1}. {p.name} —{" "}
+                        {p.finished ? `${p.points} ${t("tour.pts")} · ${p.correct}` : t("tour.pending")}
+                      </li>
+                    ))}
+                </ul>
+              </>
+            )}
+            <button
+              onClick={reset}
+              className="mt-5 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+            >
+              {t("tour.playAgain")}
+            </button>
+          </div>
+        )}
+
+        {phase === "done" && opponents === "bots" && (
           <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
             <h2 className="text-xl font-bold">{t("tour.finished")}</h2>
             <p className="mt-1 text-[#e0a63c] font-semibold">

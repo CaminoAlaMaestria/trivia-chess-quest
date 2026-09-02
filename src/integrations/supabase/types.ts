@@ -108,6 +108,7 @@ export type Database = {
           id: string
           lang: string
           name: string
+          nivel: string
           source_type: string
         }
         Insert: {
@@ -120,6 +121,7 @@ export type Database = {
           id?: string
           lang?: string
           name: string
+          nivel?: string
           source_type?: string
         }
         Update: {
@@ -132,6 +134,7 @@ export type Database = {
           id?: string
           lang?: string
           name?: string
+          nivel?: string
           source_type?: string
         }
         Relationships: [
@@ -178,6 +181,116 @@ export type Database = {
             columns: ["club_id"]
             isOneToOne: false
             referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tournament_players: {
+        Row: {
+          client_id: string
+          correct: number
+          created_at: string
+          finished: boolean
+          id: string
+          name: string
+          points: number
+          room_id: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          correct?: number
+          created_at?: string
+          finished?: boolean
+          id?: string
+          name: string
+          points?: number
+          room_id: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          correct?: number
+          created_at?: string
+          finished?: boolean
+          id?: string
+          name?: string
+          points?: number
+          room_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournament_players_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "tournament_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tournament_rooms: {
+        Row: {
+          club_id: string | null
+          code: string
+          created_at: string
+          difficulty: string
+          format: string
+          host_name: string
+          id: string
+          lang: string
+          pack_id: string | null
+          questions: number
+          seed: number
+          status: string
+          time_limit: number
+          updated_at: string
+        }
+        Insert: {
+          club_id?: string | null
+          code: string
+          created_at?: string
+          difficulty?: string
+          format?: string
+          host_name: string
+          id?: string
+          lang?: string
+          pack_id?: string | null
+          questions?: number
+          seed?: number
+          status?: string
+          time_limit?: number
+          updated_at?: string
+        }
+        Update: {
+          club_id?: string | null
+          code?: string
+          created_at?: string
+          difficulty?: string
+          format?: string
+          host_name?: string
+          id?: string
+          lang?: string
+          pack_id?: string | null
+          questions?: number
+          seed?: number
+          status?: string
+          time_limit?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournament_rooms_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tournament_rooms_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
+            referencedRelation: "packs"
             referencedColumns: ["id"]
           },
         ]
