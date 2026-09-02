@@ -33,17 +33,32 @@ export function buildParticipants(playerName: string, size: number): Participant
   return shuffle([{ id: "player", name: playerName, isBot: false }, ...bots]);
 }
 
+export type Difficulty = "facil" | "normal" | "dificil";
+
+export const DIFFICULTIES: Difficulty[] = ["facil", "normal", "dificil"];
+
+const DIFF_TUNING: Record<Difficulty, { offset: number; min: number; max: number }> = {
+  facil: { offset: -0.18, min: 0.15, max: 0.6 },
+  normal: { offset: 0, min: 0.25, max: 0.9 },
+  dificil: { offset: 0.18, min: 0.45, max: 0.97 },
+};
+
 /**
  * Adaptive bot accuracy: tracks the human player's running accuracy so bots
- * stay slightly challenging without becoming impossible.
+ * stay challenging, then shifts the curve with the chosen difficulty.
  */
-export function botAccuracy(playerAccuracy: number): number {
-  const target = 0.3 + playerAccuracy * 0.55;
-  return Math.min(0.9, Math.max(0.25, target));
+export function botAccuracy(playerAccuracy: number, difficulty: Difficulty = "normal"): number {
+  const tune = DIFF_TUNING[difficulty] ?? DIFF_TUNING.normal;
+  const target = 0.3 + playerAccuracy * 0.55 + tune.offset;
+  return Math.min(tune.max, Math.max(tune.min, target));
 }
 
-export function simulateBotScore(questions: number, playerAccuracy: number): number {
-  const p = botAccuracy(playerAccuracy);
+export function simulateBotScore(
+  questions: number,
+  playerAccuracy: number,
+  difficulty: Difficulty = "normal",
+): number {
+  const p = botAccuracy(playerAccuracy, difficulty);
   let score = 0;
   for (let i = 0; i < questions; i++) {
     if (Math.random() < p) score++;
@@ -56,9 +71,10 @@ export function simulateMatch(
   b: Participant,
   questions: number,
   playerAccuracy: number,
+  difficulty: Difficulty = "normal",
 ): MatchResult {
-  let scoreA = simulateBotScore(questions, playerAccuracy);
-  let scoreB = simulateBotScore(questions, playerAccuracy);
+  let scoreA = simulateBotScore(questions, playerAccuracy, difficulty);
+  let scoreB = simulateBotScore(questions, playerAccuracy, difficulty);
   while (scoreA === scoreB) {
     if (Math.random() < 0.5) scoreA++;
     else scoreB++;
