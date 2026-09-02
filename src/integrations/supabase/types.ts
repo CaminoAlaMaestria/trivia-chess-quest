@@ -188,12 +188,14 @@ export type Database = {
           categoria: string
           correcta: number
           created_at: string
+          fen: string | null
           hidden: boolean
           id: string
           lang: string
           nivel: string
           opciones: Json
           pregunta: string
+          solucion: string | null
           updated_at: string
         }
         Insert: {
@@ -201,12 +203,14 @@ export type Database = {
           categoria: string
           correcta?: number
           created_at?: string
+          fen?: string | null
           hidden?: boolean
           id?: string
           lang?: string
           nivel?: string
           opciones: Json
           pregunta: string
+          solucion?: string | null
           updated_at?: string
         }
         Update: {
@@ -214,12 +218,14 @@ export type Database = {
           categoria?: string
           correcta?: number
           created_at?: string
+          fen?: string | null
           hidden?: boolean
           id?: string
           lang?: string
           nivel?: string
           opciones?: Json
           pregunta?: string
+          solucion?: string | null
           updated_at?: string
         }
         Relationships: []
