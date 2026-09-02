@@ -200,6 +200,10 @@ function TournamentPage() {
     }
     setBank(all);
     if (opponents !== "bots") {
+      if (opponents === "local" && localNames.map((n) => n.trim()).filter(Boolean).length < 2) {
+        setSetupError(t("tour.needName"));
+        return;
+      }
       startHuman(all);
       return;
     }
@@ -506,6 +510,8 @@ function TournamentPage() {
   }
 
   function reset() {
+    setRoom(null);
+    setRoomPlayers([]);
     setPhase("setup");
     setSummary(null);
     setSaveState("idle");
@@ -927,7 +933,50 @@ function TournamentPage() {
           </div>
         )}
 
-        {phase === "done" && (
+        {phase === "done" && opponents !== "bots" && (
+          <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
+            <h2 className="text-xl font-bold">{t("tour.finished")}</h2>
+            {opponents === "local" ? (
+              <ul className="mt-4 space-y-1 text-sm">
+                {humanNames
+                  .map((n, i) => ({ n, c: humanScores[i] ?? 0 }))
+                  .sort((a, b) => b.c - a.c)
+                  .map((r, i) => (
+                    <li key={r.n} className={i === 0 ? "font-bold text-[#e0a63c]" : ""}>
+                      {i + 1}. {r.n} — {r.c * 10} {t("tour.pts")} · {r.c}
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <>
+                <p className="mt-2 text-xs uppercase tracking-wide text-[#e0a63c]">
+                  {t("tour.liveResults")}
+                </p>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {[...roomPlayers]
+                    .sort((a, b) => b.points - a.points)
+                    .map((p, i) => (
+                      <li
+                        key={p.id}
+                        className={p.client_id === clientId() ? "font-bold text-[#e0a63c]" : ""}
+                      >
+                        {i + 1}. {p.name} —{" "}
+                        {p.finished ? `${p.points} ${t("tour.pts")} · ${p.correct}` : t("tour.pending")}
+                      </li>
+                    ))}
+                </ul>
+              </>
+            )}
+            <button
+              onClick={reset}
+              className="mt-5 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+            >
+              {t("tour.playAgain")}
+            </button>
+          </div>
+        )}
+
+        {phase === "done" && opponents === "bots" && (
           <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
             <h2 className="text-xl font-bold">{t("tour.finished")}</h2>
             <p className="mt-1 text-[#e0a63c] font-semibold">
