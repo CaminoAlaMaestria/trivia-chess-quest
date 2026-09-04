@@ -64,12 +64,12 @@ function Index() {
 
         <div className="mt-6 flex flex-wrap gap-3">
           <a
-
             href="/juego/index.html"
-            className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
+            className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
           >
             {t("fullscreen")}
           </a>
+
           <Link
             to="/torneo"
             className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
