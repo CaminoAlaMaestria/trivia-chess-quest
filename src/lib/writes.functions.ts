@@ -1,5 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+async function assertCreator(context: {
+  supabase: { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown }> };
+  userId: string;
+}) {
+  const { data } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "creator",
+  });
+  if (data !== true) throw new Response("Forbidden", { status: 403 });
+}
+
+
 export const createClubFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => input as Record<string, unknown>)
   .handler(async ({ data }) => {
