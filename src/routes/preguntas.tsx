@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import ChessDiagram, { isValidFen } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
+import { useCreator, signOut } from "../lib/auth";
+
 import {
   TRIVIA_CATEGORIES,
   TRIVIA_LEVELS,
@@ -41,6 +43,57 @@ const inputCls =
   "w-full rounded-lg border border-[#f4ead8]/25 bg-black/40 px-3 py-2 text-sm text-[#f4ead8] outline-none focus:border-[#e0a63c]";
 
 function PreguntasPage() {
+  const { t } = useI18n();
+  const { loading, email, isCreator } = useCreator();
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-[#071b1d] px-5 py-16 text-[#f4ead8]">
+        <p className="mx-auto max-w-3xl text-sm text-[#f4ead8]/70">{t("auth.loading")}</p>
+      </main>
+    );
+  }
+
+  if (!isCreator) {
+    return (
+      <main className="min-h-screen bg-[#071b1d] px-5 py-16 text-[#f4ead8]">
+        <div className="mx-auto max-w-md">
+          <h1 className="text-2xl font-extrabold">{t("trivia.title")}</h1>
+          <p className="mt-3 text-sm text-[#f4ead8]/80">
+            {email ? t("auth.notCreator") : t("auth.needLogin")}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3 text-sm font-semibold">
+            {!email && (
+              <Link
+                to="/auth"
+                className="rounded-full bg-[#e0a63c] px-4 py-2 font-bold text-[#071b1d]"
+              >
+                {t("auth.signIn")}
+              </Link>
+            )}
+            {email && (
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="rounded-full border border-[#f4ead8]/30 px-4 py-2"
+              >
+                {t("auth.signOut")}
+              </button>
+            )}
+            <Link to="/" className="px-2 py-2 text-[#e0a63c] hover:underline">
+              {t("nav.home")}
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return <TriviaEditor />;
+}
+
+function TriviaEditor() {
+
   const { t } = useI18n();
   const [all, setAll] = useState<TriviaQuestion[]>([]);
   const [level, setLevel] = useState<string>(TRIVIA_LEVELS[0]);

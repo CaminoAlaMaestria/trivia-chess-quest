@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { useI18n } from "../lib/i18n";
+import { useCreator } from "../lib/auth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { isCreator } = useCreator();
   const { locale, setLocale, t } = useI18n();
 
   const cats = [
@@ -95,13 +97,16 @@ function Index() {
           >
             {t("theme.title")}
           </Link>
-          <Link
-            to="/preguntas"
-            className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
-          >
-            {t("nav.trivia")}
-          </Link>
+          {isCreator && (
+            <Link
+              to="/preguntas"
+              className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
+            >
+              {t("nav.trivia")}
+            </Link>
+          )}
         </div>
+
 
 
 

@@ -242,5 +242,20 @@
   "tour.share": "Share this code so others can join",
   "tour.roomError": "Could not connect to the room",
   "tour.liveResults": "Live results",
-  "tour.pending": "Playing…"
+  "tour.pending": "Playing…",
+  "auth.title": "Creator sign in",
+  "auth.desc": "Sign in to edit the Trivia questions. The rest of the app stays open to everyone.",
+  "auth.email": "Email",
+  "auth.password": "Password",
+  "auth.signIn": "Sign in",
+  "auth.signUp": "Create account",
+  "auth.toSignUp": "No account yet? Create one",
+  "auth.toSignIn": "I already have an account",
+  "auth.signInError": "Could not sign in. Check your email and password.",
+  "auth.signUpError": "The account could not be created.",
+  "auth.checkEmail": "Check your email to confirm the account.",
+  "auth.signOut": "Sign out",
+  "auth.needLogin": "This page is for the creator only. Sign in to continue.",
+  "auth.notCreator": "Your account is not allowed to edit the Trivia questions.",
+  "auth.loading": "Checking access…"
 }

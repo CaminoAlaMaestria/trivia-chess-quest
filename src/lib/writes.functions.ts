@@ -1,4 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Database } from "@/integrations/supabase/types";
+
+async function assertCreator(context: {
+  supabase: SupabaseClient<Database>;
+  userId: string;
+}) {
+  const { data } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "creator",
+  });
+  if (data !== true) throw new Response("Forbidden", { status: 403 });
+}
+
+
 
 export const createClubFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => input as Record<string, unknown>)
@@ -57,18 +74,23 @@ export const recordPackAnswerFn = createServerFn({ method: "POST" })
   });
 
 export const saveTriviaQuestionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => input as Record<string, unknown>)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertCreator(context);
     const { saveTriviaQuestionServer } = await import("./writes.server");
     return saveTriviaQuestionServer(data);
   });
 
 export const deleteTriviaQuestionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => input as Record<string, unknown>)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertCreator(context);
     const { deleteTriviaQuestionServer } = await import("./writes.server");
     return deleteTriviaQuestionServer(data);
   });
+
 
 export const createRoomFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => input as Record<string, unknown>)

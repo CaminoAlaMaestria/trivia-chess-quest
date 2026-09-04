@@ -242,5 +242,20 @@
   "tour.share": "Comparte este código para que otros se unan",
   "tour.roomError": "No se pudo conectar con la sala",
   "tour.liveResults": "Resultados en directo",
-  "tour.pending": "Jugando…"
+  "tour.pending": "Jugando…",
+  "auth.title": "Acceso del creador",
+  "auth.desc": "Entra con tu cuenta para editar las preguntas del Trivial. El resto de la aplicación sigue abierta para todos.",
+  "auth.email": "Correo electrónico",
+  "auth.password": "Contraseña",
+  "auth.signIn": "Entrar",
+  "auth.signUp": "Crear cuenta",
+  "auth.toSignUp": "¿No tienes cuenta? Créala",
+  "auth.toSignIn": "Ya tengo cuenta",
+  "auth.signInError": "No se pudo entrar. Revisa el correo y la contraseña.",
+  "auth.signUpError": "No se pudo crear la cuenta.",
+  "auth.checkEmail": "Revisa tu correo para confirmar la cuenta.",
+  "auth.signOut": "Cerrar sesión",
+  "auth.needLogin": "Esta página es solo para el creador. Inicia sesión para continuar.",
+  "auth.notCreator": "Tu cuenta no tiene permiso para editar las preguntas del Trivial.",
+  "auth.loading": "Comprobando acceso…"
 }
