@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { useI18n } from "../lib/i18n";
+import { useCreator } from "../lib/auth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { isCreator } = useCreator();
   const { locale, setLocale, t } = useI18n();
 
   const cats = [

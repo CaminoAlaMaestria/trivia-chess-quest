@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ChessDiagram, isValidFen } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
+import { useCreator } from "../lib/auth";
 import { listClubs, type Club } from "../lib/clubs";
 import { extractPackQuestions } from "../lib/packs.functions";
 import {
@@ -49,6 +50,7 @@ type SourceMode = "file" | "url" | "text";
 const BG_KEYS: BackgroundKey[] = ["default", "pupitre", "torneo", "biblioteca", "custom"];
 
 function PacksPage() {
+  const { isCreator } = useCreator();
   const { t, locale } = useI18n();
   const extract = useServerFn(extractPackQuestions);
 
@@ -320,9 +322,11 @@ function PacksPage() {
           <Link to="/torneo" className="text-[#e0a63c] hover:underline">
             {t("nav.tournament")}
           </Link>
-          <Link to="/preguntas" className="text-[#e0a63c] hover:underline">
-            {t("nav.trivia")}
-          </Link>
+          {isCreator && (
+            <Link to="/preguntas" className="text-[#e0a63c] hover:underline">
+              {t("nav.trivia")}
+            </Link>
+          )}
           <Link to="/clasificacion" className="text-[#e0a63c] hover:underline">
             {t("nav.leaderboard")}
           </Link>
