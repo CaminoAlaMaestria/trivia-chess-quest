@@ -9,6 +9,7 @@ import { listClubs, type Club } from "../lib/clubs";
 import { extractPackQuestions } from "../lib/packs.functions";
 import {
   BACKGROUND_PRESETS,
+  backgroundUrl,
   TRIVIA_CATEGORIES,
   TRIVIA_LEVELS,
   createPack,
