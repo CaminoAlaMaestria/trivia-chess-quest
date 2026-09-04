@@ -57,18 +57,23 @@ export const recordPackAnswerFn = createServerFn({ method: "POST" })
   });
 
 export const saveTriviaQuestionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => input as Record<string, unknown>)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertCreator(context);
     const { saveTriviaQuestionServer } = await import("./writes.server");
     return saveTriviaQuestionServer(data);
   });
 
 export const deleteTriviaQuestionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => input as Record<string, unknown>)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertCreator(context);
     const { deleteTriviaQuestionServer } = await import("./writes.server");
     return deleteTriviaQuestionServer(data);
   });
+
 
 export const createRoomFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => input as Record<string, unknown>)
