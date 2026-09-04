@@ -71,6 +71,8 @@ function PacksPage() {
   const [bgKey, setBgKey] = useState<BackgroundKey>("default");
   const [bgFile, setBgFile] = useState<File | null>(null);
   const [bgPreview, setBgPreview] = useState<string | null>(null);
+  const [bgPath, setBgPath] = useState<string | null>(null);
+  const [savedBgs, setSavedBgs] = useState<{ path: string; url: string; name: string }[]>([]);
 
   const [questions, setQuestions] = useState<DraftQuestion[]>([]);
   const [busy, setBusy] = useState<"idle" | "ai" | "save">("idle");
@@ -85,10 +87,30 @@ function PacksPage() {
   }, []);
 
   useEffect(() => {
-    if (!bgFile) {
-      setBgPreview(null);
-      return;
-    }
+    let cancelled = false;
+    const customs = packs.filter((p) => p.background_key === "custom" && p.background_url);
+    const seen = new Set<string>();
+    const unique = customs.filter((p) => {
+      const path = p.background_url as string;
+      if (seen.has(path)) return false;
+      seen.add(path);
+      return true;
+    });
+    Promise.all(
+      unique.map(async (p) => {
+        const url = await backgroundUrl(p).catch(() => null);
+        return url ? { path: p.background_url as string, url, name: p.name } : null;
+      }),
+    ).then((items) => {
+      if (!cancelled) setSavedBgs(items.filter(Boolean) as { path: string; url: string; name: string }[]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [packs]);
+
+  useEffect(() => {
+    if (!bgFile) return;
     const objectUrl = URL.createObjectURL(bgFile);
     setBgPreview(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
@@ -223,11 +245,13 @@ function PacksPage() {
       let backgroundPath: string | null = null;
       let key = bgKey;
       if (bgKey === "custom") {
-        if (!bgFile) {
-          key = "default";
-        } else {
+        if (bgFile) {
           const { uploadBackground } = await import("../lib/packs");
           backgroundPath = await uploadBackground(bgFile);
+        } else if (bgPath) {
+          backgroundPath = bgPath;
+        } else {
+          key = "default";
         }
       }
       const payload = {
@@ -271,6 +295,8 @@ function PacksPage() {
     setPackNivel("");
     setBgKey("default");
     setBgFile(null);
+    setBgPath(null);
+    setBgPreview(null);
   }
 
   async function handleEdit(p: Pack) {
@@ -283,6 +309,11 @@ function PacksPage() {
     setClubId(p.club_id ?? "");
     setPackNivel(p.nivel ?? "iniciacion");
     setBgKey(p.background_key as BackgroundKey);
+    setBgFile(null);
+    setBgPath(p.background_url ?? null);
+    setBgPreview(
+      p.background_key === "custom" ? await backgroundUrl(p).catch(() => null) : null,
+    );
     try {
       const qs = await listPackQuestions(p.id);
       setQuestions(qs as DraftQuestion[]);
@@ -468,17 +499,66 @@ function PacksPage() {
           <Labelled label={t("pack.background")}>
             <div className="flex flex-wrap gap-2">
               {BG_KEYS.map((k) => (
-                <Toggle key={k} active={bgKey === k} onClick={() => setBgKey(k)}>
+                <Toggle
+                  key={k}
+                  active={bgKey === k}
+                  onClick={() => {
+                    setBgKey(k);
+                    if (k !== "custom") {
+                      setBgFile(null);
+                      setBgPath(null);
+                      setBgPreview(null);
+                    }
+                  }}
+                >
                   {t(`pack.bg.${k}`)}
                 </Toggle>
               ))}
             </div>
             {bgKey === "custom" ? (
               <div className="mt-3">
+                {savedBgs.length > 0 && (
+                  <div className="mb-3">
+                    <p className="text-xs uppercase tracking-wide text-[#e0a63c]">
+                      {t("pack.bg.saved")}
+                    </p>
+                    <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {savedBgs.map((b) => (
+                        <button
+                          key={b.path}
+                          type="button"
+                          title={b.name}
+                          onClick={() => {
+                            setBgFile(null);
+                            setBgPath(b.path);
+                            setBgPreview(b.url);
+                          }}
+                          className={`overflow-hidden rounded-lg border-2 ${
+                            !bgFile && bgPath === b.path
+                              ? "border-[#e0a63c]"
+                              : "border-[#f4ead8]/20"
+                          }`}
+                        >
+                          <img
+                            src={b.url}
+                            alt={b.name}
+                            loading="lazy"
+                            className="h-16 w-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) => setBgFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setBgFile(f);
+                    if (f) setBgPath(null);
+                    else setBgPreview(null);
+                  }}
                   className="w-full text-sm"
                 />
                 {bgPreview && (
