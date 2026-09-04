@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import ChessDiagram, { isValidFen } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
+import { useCreator, signOut } from "../lib/auth";
+
 import {
   TRIVIA_CATEGORIES,
   TRIVIA_LEVELS,
