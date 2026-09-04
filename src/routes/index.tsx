@@ -95,13 +95,16 @@ function Index() {
           >
             {t("theme.title")}
           </Link>
-          <Link
-            to="/preguntas"
-            className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
-          >
-            {t("nav.trivia")}
-          </Link>
+          {isCreator && (
+            <Link
+              to="/preguntas"
+              className="rounded-xl border border-[#f4ead8]/30 bg-[#1d4b50] px-5 py-3 font-bold"
+            >
+              {t("nav.trivia")}
+            </Link>
+          )}
         </div>
+
 
 
 
