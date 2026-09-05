@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
+import { translateQuestions } from "../lib/translate";
 import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
 import {
   loadQuestions,
@@ -148,9 +149,10 @@ function TournamentPage() {
           const all = packId
             ? ((await listPackQuestions(packId)) as Question[])
             : await loadQuestions();
+          const tr = (await translateQuestions(all, locale)) as Question[];
           if (stop) return;
-          setBank(all);
-          startHuman(all);
+          setBank(tr);
+          startHuman(tr);
         }
       } catch {
         /* keep polling */
@@ -163,7 +165,7 @@ function TournamentPage() {
       clearInterval(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opponents, room?.id, phase, packId]);
+  }, [opponents, room?.id, phase, packId, locale]);
 
   const options = useMemo(() => {
     const q = questions[qIndex];
@@ -190,6 +192,7 @@ function TournamentPage() {
       all = packId
         ? ((await listPackQuestions(packId)) as Question[])
         : await loadQuestions();
+      all = (await translateQuestions(all, locale)) as Question[];
     } catch {
       setSetupError(t("lb.error"));
       return;

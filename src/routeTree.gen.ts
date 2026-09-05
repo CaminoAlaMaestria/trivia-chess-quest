@@ -16,6 +16,7 @@ import { Route as PacksRouteImport } from './routes/packs'
 import { Route as PreguntasRouteImport } from './routes/preguntas'
 import { Route as TematicoRouteImport } from './routes/tematico'
 import { Route as TorneoRouteImport } from './routes/torneo'
+import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const TorneoRoute = TorneoRouteImport.update({
   path: '/torneo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTranslateRoute = ApiPublicTranslateRouteImport.update({
+  id: '/api/public/translate',
+  path: '/api/public/translate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/preguntas': typeof PreguntasRoute
   '/tematico': typeof TematicoRoute
   '/torneo': typeof TorneoRoute
+  '/api/public/translate': typeof ApiPublicTranslateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/preguntas': typeof PreguntasRoute
   '/tematico': typeof TematicoRoute
   '/torneo': typeof TorneoRoute
+  '/api/public/translate': typeof ApiPublicTranslateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/preguntas': typeof PreguntasRoute
   '/tematico': typeof TematicoRoute
   '/torneo': typeof TorneoRoute
+  '/api/public/translate': typeof ApiPublicTranslateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/preguntas'
     | '/tematico'
     | '/torneo'
+    | '/api/public/translate'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/preguntas'
     | '/tematico'
     | '/torneo'
+    | '/api/public/translate'
   id:
     | '__root__'
     | '/'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/preguntas'
     | '/tematico'
     | '/torneo'
+    | '/api/public/translate'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +131,7 @@ export interface RootRouteChildren {
   PreguntasRoute: typeof PreguntasRoute
   TematicoRoute: typeof TematicoRoute
   TorneoRoute: typeof TorneoRoute
+  ApiPublicTranslateRoute: typeof ApiPublicTranslateRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TorneoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/translate': {
+      id: '/api/public/translate'
+      path: '/api/public/translate'
+      fullPath: '/api/public/translate'
+      preLoaderRoute: typeof ApiPublicTranslateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,6 +203,7 @@ const rootRouteChildren: RootRouteChildren = {
   PreguntasRoute: PreguntasRoute,
   TematicoRoute: TematicoRoute,
   TorneoRoute: TorneoRoute,
+  ApiPublicTranslateRoute: ApiPublicTranslateRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

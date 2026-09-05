@@ -200,6 +200,7 @@ const I18N = {
     spin: "Pulsa la ruleta para tirar.",
     ready: "Listo · {{n}} preguntas · 6 niveles. Elige jugadores y empieza.",
     noQuestions: "No se pudo cargar el banco de preguntas.",
+    translating: "Traduciendo preguntas…",
     blocked: " · bloqueado",
     trophyRoom: "Vitrina de trofeos",
     trophyDesc: "Gana una partida en cada nivel para conseguir su pieza de ajedrez.",
@@ -289,6 +290,7 @@ const I18N = {
     spin: "Tap the spinner to roll.",
     ready: "Ready · {{n}} questions · 6 levels. Choose players and start.",
     noQuestions: "Could not load the question bank.",
+    translating: "Translating questions…",
     blocked: " · locked",
     trophyRoom: "Trophy case",
     trophyDesc: "Win a game at each level to earn its chess piece.",
@@ -1046,6 +1048,37 @@ function pintarLeyenda(){
     `<div><i style="background:${c.hex}"></i>${c.nombre}</div>`).join("");
 }
 
+
+/* ============ TRADUCCIÓN DE PREGUNTAS ============ */
+const TR_KEY="trivialAjedrez.tr.v1";
+function trCache(){ try{ return JSON.parse(localStorage.getItem(TR_KEY)||"{}"); }catch(e){ return {}; } }
+function trSave(c){ try{ localStorage.setItem(TR_KEY, JSON.stringify(c)); }catch(e){} }
+async function traducirTextos(textos, lang){
+  const unicos=[...new Set(textos.map(x=>String(x||"").trim()).filter(Boolean))];
+  const cache=trCache(); const local=cache[lang]||{}; const out={}; const faltan=[];
+  unicos.forEach(x=>{ if(local[x]) out[x]=local[x]; else faltan.push(x); });
+  for(let i=0;i<faltan.length;i+=120){
+    const chunk=faltan.slice(i,i+120);
+    try{
+      const r=await fetch("/api/public/translate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texts:chunk,lang})});
+      if(!r.ok) continue;
+      const j=await r.json();
+      Object.assign(out, j.items||{}); Object.assign(local, j.items||{});
+    }catch(e){}
+  }
+  cache[lang]=local; trSave(cache);
+  return out;
+}
+async function traducirBanco(){
+  const textos=[];
+  BANCO.forEach(q=>{ textos.push(q.pregunta); (q.opciones||[]).forEach(o=>textos.push(o)); });
+  const map=await traducirTextos(textos, LANG);
+  if(!Object.keys(map).length) return;
+  BANCO=BANCO.map(q=>({...q,
+    pregunta: map[String(q.pregunta||"").trim()]||q.pregunta,
+    opciones: (q.opciones||[]).map(o=>map[String(o||"").trim()]||o)}));
+}
+
 /* ====================== CARGA ====================== */
 async function init(){
   aplicarIdiomaUI();
@@ -1098,6 +1131,9 @@ async function init(){
       }).filter(Boolean).concat(nuevas.map(o=>({categoria:o.categoria,nivel:o.nivel,pregunta:o.pregunta,opciones:o.opciones,correcta:o.correcta,fen:o.fen||null,solucion:o.solucion||null})));
     }
   }catch(e){}
+  if(LANG!=="es" && BANCO.length){
+    try{ aviso(t("translating")||"Translating questions…"); await traducirBanco(); }catch(e){}
+  }
   if(!BANCO.length){ aviso(t("noQuestions")); return; }
   S.jugadores=[];
   aviso(t("ready", {n: BANCO.length}));

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
+import { translateQuestions } from "../lib/translate";
 import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
 import { shuffle } from "../lib/questions";
 import {
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/tematico")({
 });
 
 function ThemedPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate({ from: "/tematico" });
   const { pack: packId } = Route.useSearch();
 
@@ -69,9 +70,10 @@ function ThemedPage() {
     setLoading(true);
     const found = packs.find((p) => p.id === packId) ?? null;
     Promise.all([listPackQuestions(packId), found ? backgroundUrl(found) : Promise.resolve(null)])
-      .then(([qs, url]) => {
+      .then(async ([qs, url]) => {
+        const localized = (await translateQuestions(qs as never, locale)) as typeof qs;
         setPack(found);
-        setQuestions(shuffle(qs));
+        setQuestions(shuffle(localized));
         setBg(url);
         setIndex(0);
         setPicked(null);
@@ -80,7 +82,7 @@ function ThemedPage() {
       })
       .catch(() => setQuestions([]))
       .finally(() => setLoading(false));
-  }, [packId, packs]);
+  }, [packId, packs, locale]);
 
   const q = questions[index];
   const boardMode = Boolean(q?.fen && q?.solucion);

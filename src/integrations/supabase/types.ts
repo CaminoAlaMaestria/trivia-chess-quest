@@ -295,6 +295,30 @@ export type Database = {
           },
         ]
       }
+      translations: {
+        Row: {
+          created_at: string
+          hash: string
+          lang: string
+          source: string
+          texto: string
+        }
+        Insert: {
+          created_at?: string
+          hash: string
+          lang: string
+          source: string
+          texto: string
+        }
+        Update: {
+          created_at?: string
+          hash?: string
+          lang?: string
+          source?: string
+          texto?: string
+        }
+        Relationships: []
+      }
       trivia_questions: {
         Row: {
           base_key: string | null
