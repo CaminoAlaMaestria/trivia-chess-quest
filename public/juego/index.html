@@ -789,11 +789,13 @@ function preguntarTablero(cat){
   arrancarCrono(niv.seg, ()=>{ if(!hecho){ hecho=true; responder(null,false,cat,q,true); } });
 }
 
-function preguntar(){
+async function preguntar(){
   const j=J(), cat=catActual(), niv0=nivelDef();
   if(cat.id==="problemas" && PUZZLES_BASE.length && Math.random()<0.5){ preguntarTablero(cat); return; }
   const q=siguientePregunta(cat), niv=niv0;
+  if(LANG!=="es" && !q.__tr){ aviso(t("translating")||"Translating…"); await traducirPregunta(q); }
   const modal=document.getElementById("modal");
+
   const quien=document.getElementById("mQuien");
   quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
   quien.style.color=j.hex;
