@@ -1053,10 +1053,11 @@ function pintarLeyenda(){
 const TR_KEY="trivialAjedrez.tr.v1";
 function trCache(){ try{ return JSON.parse(localStorage.getItem(TR_KEY)||"{}"); }catch(e){ return {}; } }
 function trSave(c){ try{ localStorage.setItem(TR_KEY, JSON.stringify(c)); }catch(e){} }
-async function traducirTextos(textos, lang){
+async function traducirTextos(textos, lang, onChunk){
   const unicos=[...new Set(textos.map(x=>String(x||"").trim()).filter(Boolean))];
   const cache=trCache(); const local=cache[lang]||{}; const out={}; const faltan=[];
   unicos.forEach(x=>{ if(local[x]) out[x]=local[x]; else faltan.push(x); });
+  if(onChunk && Object.keys(out).length) onChunk(out);
   for(let i=0;i<faltan.length;i+=120){
     const chunk=faltan.slice(i,i+120);
     try{
@@ -1064,20 +1065,37 @@ async function traducirTextos(textos, lang){
       if(!r.ok) continue;
       const j=await r.json();
       Object.assign(out, j.items||{}); Object.assign(local, j.items||{});
+      cache[lang]=local; trSave(cache);
+      if(onChunk) onChunk(j.items||{});
     }catch(e){}
   }
   cache[lang]=local; trSave(cache);
   return out;
 }
+function aplicarTraduccion(map){
+  if(!map || !Object.keys(map).length) return;
+  BANCO.forEach(q=>{
+    const p=map[String(q.pregunta||"").trim()]; if(p) q.pregunta=p;
+    if(Array.isArray(q.opciones)) q.opciones=q.opciones.map(o=>map[String(o||"").trim()]||o);
+  });
+}
+async function traducirPregunta(q){
+  if(LANG==="es" || !q || q.__tr) return;
+  const textos=[q.pregunta, ...(q.opciones||[])];
+  try{
+    const map=await traducirTextos(textos, LANG);
+    const p=map[String(q.pregunta||"").trim()]; if(p) q.pregunta=p;
+    if(Array.isArray(q.opciones)) q.opciones=q.opciones.map(o=>map[String(o||"").trim()]||o);
+  }catch(e){}
+  q.__tr=true;
+}
 async function traducirBanco(){
   const textos=[];
   BANCO.forEach(q=>{ textos.push(q.pregunta); (q.opciones||[]).forEach(o=>textos.push(o)); });
-  const map=await traducirTextos(textos, LANG);
-  if(!Object.keys(map).length) return;
-  BANCO=BANCO.map(q=>({...q,
-    pregunta: map[String(q.pregunta||"").trim()]||q.pregunta,
-    opciones: (q.opciones||[]).map(o=>map[String(o||"").trim()]||o)}));
+  await traducirTextos(textos, LANG, aplicarTraduccion);
+  BANCO.forEach(q=>{ q.__tr=true; });
 }
+
 
 /* ====================== CARGA ====================== */
 async function init(){
