@@ -1150,8 +1150,10 @@ async function init(){
     }
   }catch(e){}
   if(LANG!=="es" && BANCO.length){
-    try{ aviso(t("translating")||"Translating questions…"); await traducirBanco(); }catch(e){}
+    /* traducción en segundo plano: no bloquea el inicio */
+    traducirBanco().catch(()=>{});
   }
+
   if(!BANCO.length){ aviso(t("noQuestions")); return; }
   S.jugadores=[];
   aviso(t("ready", {n: BANCO.length}));
