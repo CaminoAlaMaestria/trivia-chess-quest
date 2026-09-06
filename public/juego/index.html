@@ -988,7 +988,7 @@ document.getElementById("btnResetVitrina").onclick=()=>{
 
 function aplicarIdiomaUI(){
   document.title = t("title") + " — " + t("subtitle");
-  document.getElementById("btnLang").textContent = "🌐 " + LANG.toUpperCase();
+  
   document.getElementById("btnNueva").textContent = t("newGame");
   document.getElementById("btnVitrina").textContent = t("trophyCase");
   document.getElementById("btnFondo").textContent = tb(FONDOS[fondoIdx].id).icon + " " + tb(FONDOS[fondoIdx].id).name;
