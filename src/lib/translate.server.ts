@@ -35,8 +35,13 @@ async function aiTranslate(texts: string[], lang: string): Promise<string[]> {
           content:
             `You translate chess trivia questions and answer options into ${target}. ` +
             `Return strict JSON: {"items":[{"i":<index>,"t":"<translation>"}]}. ` +
-            `Translate every item, keep chess notation, FEN strings, player names and numbers unchanged, ` +
-            `keep the same meaning and a similar length. Never answer the questions.`,
+            `Translate every item, keep player names, numbers and FEN strings unchanged, ` +
+            `keep the same meaning and a similar length. Never answer the questions. ` +
+            `IMPORTANT chess notation (SAN): Spanish piece letters differ from English. ` +
+            `When translating to English convert piece letters in moves: A(Alfil)→B, C(Caballo)→N, T(Torre)→R, R(Rey)→K, D(Dama)→Q. ` +
+            `When translating to Spanish convert the other way: B→A, N→C, R→T, K→R, Q→D. ` +
+            `Examples: Ae2=Be2, Ce3=Ne3, Te4=Re4, Re1=Ke1, De7=Qe7, Cxf3=Nxf3, Dxd8=Qxd8. ` +
+            `Pawns have no letter. Do NOT alter letters inside FEN strings.`,
         },
         {
           role: "user",
