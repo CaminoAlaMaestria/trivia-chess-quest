@@ -246,6 +246,7 @@ const I18N = {
     startMulti: "Turno de {{nombre}} · {{nivel}} ({{seg}}s). Gana quien consiga los 6 quesitos.",
     startSingle: "Un jugador · {{nivel}} ({{seg}}s): consigue los 6 quesitos y gana el trofeo {{pieza}} {{trofeo}}.",
     playerWedges: "{{nombre}} {{n}}/6",
+    hudInit: "Casilla: — · Aciertos: 0/0",
     hudSquare: "Casilla: <b>{{cat}}</b>",
     hudScore: "{{nombre}}: <b>{{aciertos}}/{{intentos}}</b> aciertos",
     hudStreak: "Racha: <b>{{racha}}/3</b>",
@@ -336,6 +337,7 @@ const I18N = {
     startMulti: "{{nombre}}'s turn · {{nivel}} ({{seg}}s). The first to collect all 6 wedges wins.",
     startSingle: "1 player · {{nivel}} ({{seg}}s): collect all 6 wedges and win the {{pieza}} {{trofeo}} trophy.",
     playerWedges: "{{nombre}} {{n}}/6",
+    hudInit: "Square: — · Correct: 0/0",
     hudSquare: "Square: <b>{{cat}}</b>",
     hudScore: "{{nombre}}: <b>{{aciertos}}/{{intentos}}</b> correct",
     hudStreak: "Streak: <b>{{racha}}/3</b>",
@@ -989,6 +991,8 @@ document.getElementById("btnResetVitrina").onclick=()=>{
 function aplicarIdiomaUI(){
   document.title = t("title") + " — " + t("subtitle");
   
+  document.getElementById("btnSonido").textContent = S.sonido===false ? t("soundOff") : t("soundOn");
+  document.getElementById("estado").innerHTML = t("hudInit");
   document.getElementById("btnNueva").textContent = t("newGame");
   document.getElementById("btnVitrina").textContent = t("trophyCase");
   document.getElementById("btnFondo").textContent = tb(FONDOS[fondoIdx].id).icon + " " + tb(FONDOS[fondoIdx].id).name;
@@ -1109,6 +1113,7 @@ async function init(){
       if(Array.isArray(rows)&&rows.length){
         BANCO=rows;
         S.jugadores=[];
+        if(LANG!=="es") traducirBanco().catch(()=>{});
         aviso(t("ready",{n:BANCO.length}));
         return;
       }
