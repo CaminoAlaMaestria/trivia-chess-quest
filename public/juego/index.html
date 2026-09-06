@@ -1052,7 +1052,7 @@ function pintarLeyenda(){
 
 
 /* ============ TRADUCCIÓN DE PREGUNTAS ============ */
-const TR_KEY="trivialAjedrez.tr.v1";
+const TR_KEY="trivialAjedrez.tr.v2";
 function trCache(){ try{ return JSON.parse(localStorage.getItem(TR_KEY)||"{}"); }catch(e){ return {}; } }
 function trSave(c){ try{ localStorage.setItem(TR_KEY, JSON.stringify(c)); }catch(e){} }
 async function traducirTextos(textos, lang, onChunk){
