@@ -66,7 +66,7 @@ function Index() {
 
         <div className="mt-6 flex flex-wrap gap-3">
           <a
-            href="/juego/index.html"
+            href={`/juego/index.html?lang=${locale}`}
             className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
           >
             {t("fullscreen")}
@@ -124,7 +124,8 @@ function Index() {
 
         <div className="mt-8 overflow-hidden rounded-2xl border border-[#f4ead8]/20 bg-black/30">
           <iframe
-            src="/juego/index.html"
+            key={locale}
+            src={`/juego/index.html?lang=${locale}`}
             title={t("title")}
             className="h-[720px] w-full"
           />
