@@ -131,7 +131,6 @@
     <button id="btnVitrina">🏆 Vitrina</button>
     <button id="btnFondo">🏕️ Fondo</button>
     <button id="btnLeyenda">Leyenda</button>
-    <button id="btnLang">🌐 ES</button>
     <span class="aviso" id="aviso">Pulsa la ruleta para tirar.</span>
   </header>
   <div id="tableroWrap" class="d3">
@@ -987,15 +986,9 @@ document.getElementById("btnResetVitrina").onclick=()=>{
   VITRINA={}; guardarVitrina(); pintarVitrina();
 };
 
-document.getElementById("btnLang").onclick=()=>{
-  const next = LANG==="es" ? "en" : "es";
-  setLang(next);
-  location.reload();
-};
-
 function aplicarIdiomaUI(){
   document.title = t("title") + " — " + t("subtitle");
-  document.getElementById("btnLang").textContent = "🌐 " + LANG.toUpperCase();
+  
   document.getElementById("btnNueva").textContent = t("newGame");
   document.getElementById("btnVitrina").textContent = t("trophyCase");
   document.getElementById("btnFondo").textContent = tb(FONDOS[fondoIdx].id).icon + " " + tb(FONDOS[fondoIdx].id).name;
