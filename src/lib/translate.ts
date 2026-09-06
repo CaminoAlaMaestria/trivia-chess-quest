@@ -1,6 +1,6 @@
 import type { Question } from "./questions";
 
-const CACHE_KEY = "trivialAjedrez.tr.v1";
+const CACHE_KEY = "trivialAjedrez.tr.v2";
 
 type Cache = Record<string, Record<string, string>>;
 
