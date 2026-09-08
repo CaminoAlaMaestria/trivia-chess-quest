@@ -502,6 +502,21 @@ function PacksPage() {
             </Labelled>
           </div>
 
+          <Labelled label={t("pack.genCategory")}>
+            <select
+              value={genCategory}
+              onChange={(e) => setGenCategory(e.target.value)}
+              className={inputCls}
+            >
+              <option value="">{t("pack.allCategories")}</option>
+              {TRIVIA_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {t(`cat.${c}`)}
+                </option>
+              ))}
+            </select>
+          </Labelled>
+
           <Labelled label={t("pack.background")}>
             <div className="flex flex-wrap gap-2">
               {BG_KEYS.map((k) => (
@@ -723,10 +738,38 @@ function PacksPage() {
                     />
                   </Labelled>
                 </div>
-                {q.fen && isValidFen(q.fen) && (
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBoardEditor((cur) => (cur === i ? null : i));
+                      if (!q.fen) updateQuestion(i, { fen: "8/8/8/8/8/8/8/8 w - - 0 1" });
+                    }}
+                    className="rounded-lg border border-[#f4ead8]/30 bg-[#0d2c2f] px-3 py-1.5 text-xs font-semibold"
+                  >
+                    {boardEditor === i ? t("pack.hideBoard") : t("pack.editBoard")}
+                  </button>
+                </div>
+                {boardEditor === i ? (
                   <div className="mt-2">
-                    <ChessDiagram fen={q.fen} label={t("pack.board")} />
+                    <BoardEditor
+                      fen={q.fen || "8/8/8/8/8/8/8/8 w - - 0 1"}
+                      onChange={(fen) => updateQuestion(i, { fen })}
+                      label={t("pack.board")}
+                      clearLabel={t("pack.clearBoard")}
+                      eraseLabel={t("pack.erase")}
+                      turnLabel={t("pack.turn")}
+                      whiteLabel={t("pack.white")}
+                      blackLabel={t("pack.black")}
+                    />
                   </div>
+                ) : (
+                  q.fen &&
+                  isValidFen(q.fen) && (
+                    <div className="mt-2">
+                      <ChessDiagram fen={q.fen} label={t("pack.board")} />
+                    </div>
+                  )
                 )}
 
                 <div className="mt-2 grid gap-2">
