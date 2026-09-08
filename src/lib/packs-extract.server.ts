@@ -282,7 +282,10 @@ export async function generateDraftQuestions(
         pregunta: pregunta.slice(0, 400),
         opciones,
         correcta: correcta >= 0 && correcta < opciones.length ? correcta : 0,
-        categoria: normalizeCategory(String(q.categoria ?? "")),
+        categoria:
+          input.category && (CATEGORY_KEYS as readonly string[]).includes(input.category)
+            ? input.category
+            : normalizeCategory(String(q.categoria ?? "")),
         nivel: q.nivel === "avanzado" ? "avanzado" : "iniciacion",
       };
     })
