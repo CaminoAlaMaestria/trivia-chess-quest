@@ -31,6 +31,7 @@ export const extractPackQuestions = createServerFn({ method: "POST" })
       lang: i["lang"] === "en" ? ("en" as const) : ("es" as const),
       count,
       topic: i["topic"] ? String(i["topic"]).slice(0, 120) : undefined,
+      category: i["category"] ? String(i["category"]).slice(0, 40) : undefined,
       text: i["text"] ? String(i["text"]) : undefined,
       url: i["url"] ? String(i["url"]) : undefined,
       fileBase64: i["fileBase64"] ? String(i["fileBase64"]) : undefined,

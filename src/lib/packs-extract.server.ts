@@ -16,6 +16,7 @@ export interface ExtractInput {
   lang: "es" | "en";
   count: number;
   topic?: string | undefined;
+  category?: string | undefined;
   text?: string | undefined;
   url?: string | undefined;
   fileBase64?: string | undefined;
