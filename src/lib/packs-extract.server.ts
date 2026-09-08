@@ -118,18 +118,34 @@ function normalizeCategory(value: string): string {
   return "problemas";
 }
 
-function systemPrompt(lang: string, count: number, avoid: string[]): string {
+function systemPrompt(
+  lang: string,
+  count: number,
+  avoid: string[],
+  category?: string,
+): string {
   const language = lang === "en" ? "English" : "Spanish";
   const perCategory = Math.floor(count / CATEGORY_KEYS.length);
+  const only =
+    category && (CATEGORY_KEYS as readonly string[]).includes(category) ? category : null;
   return [
     `You are a chess educator building a trivia question pack in ${language}.`,
     `Create exactly ${count} multiple-choice questions strictly grounded in the provided source material.`,
-    `Balance them across these six categories, using the exact key in "categoria": ${CATEGORY_KEYS.map(
-      (k) => `"${k}" (${CATEGORY_LABELS[k]})`,
-    ).join(", ")}.`,
-    perCategory > 0
-      ? `Whenever the source allows it, produce exactly ${perCategory} questions per category; if the source lacks material for one category, use general chess knowledge related to the source theme to complete that category instead of leaving it empty.`
-      : `Spread the questions over as many of those categories as possible.`,
+    ...(only
+      ? [
+          `ALL ${count} questions MUST belong to the single category "${only}" (${CATEGORY_LABELS[only]}); set "categoria" to "${only}" in every question and never use any other category.`,
+          only === "problemas"
+            ? `Every question must be a tactical/board problem drawn from the positions, diagrams or games in the source: include "fen" and, when asking for the best move, "solucion".`
+            : `Focus strictly on that topic; if the source is thin, complete with well-established chess knowledge about the same topic.`,
+        ]
+      : [
+          `Balance them across these six categories, using the exact key in "categoria": ${CATEGORY_KEYS.map(
+            (k) => `"${k}" (${CATEGORY_LABELS[k]})`,
+          ).join(", ")}.`,
+          perCategory > 0
+            ? `Whenever the source allows it, produce exactly ${perCategory} questions per category; if the source lacks material for one category, use general chess knowledge related to the source theme to complete that category instead of leaving it empty.`
+            : `Spread the questions over as many of those categories as possible.`,
+        ]),
     ...(avoid.length
       ? [
           `The pack already contains the following questions; create NEW questions that do NOT repeat them or ask the same facts in different words: ${avoid
