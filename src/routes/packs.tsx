@@ -149,6 +149,7 @@ function PacksPage() {
       lang: locale,
       count,
       topic: topic.trim() || undefined,
+      category: genCategory || undefined,
       ...source,
     };
 
@@ -189,6 +190,7 @@ function PacksPage() {
           lang: locale,
           count: 24,
           topic: topic.trim() || name.trim() || undefined,
+          category: genCategory || undefined,
           avoid,
           ...(source ?? {
             kind: "texto",
