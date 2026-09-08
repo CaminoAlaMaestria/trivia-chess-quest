@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
 import ChessDiagram, { isValidFen } from "../components/ChessDiagram";
+import { BoardEditor } from "../components/BoardEditor";
 import { useI18n } from "../lib/i18n";
 import { useCreator, signOut } from "../lib/auth";
 
@@ -102,6 +103,7 @@ function TriviaEditor() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [boardEditor, setBoardEditor] = useState<number | null>(null);
 
   useEffect(() => {
     listTriviaQuestions()
