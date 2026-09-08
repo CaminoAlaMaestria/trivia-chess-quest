@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 
 import { ChessDiagram, isValidFen } from "../components/ChessDiagram";
+import { BoardEditor } from "../components/BoardEditor";
 import { useI18n } from "../lib/i18n";
 import { useCreator } from "../lib/auth";
 import { listClubs, type Club } from "../lib/clubs";
@@ -64,6 +65,8 @@ function PacksPage() {
   const [clubId, setClubId] = useState("");
   const [packNivel, setPackNivel] = useState("");
   const [topic, setTopic] = useState("");
+  const [genCategory, setGenCategory] = useState("");
+  const [boardEditor, setBoardEditor] = useState<number | null>(null);
   const [count, setCount] = useState(24);
   const [mode, setMode] = useState<SourceMode>("file");
   const [file, setFile] = useState<File | null>(null);
