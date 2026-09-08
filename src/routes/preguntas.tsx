@@ -311,10 +311,38 @@ function TriviaEditor() {
                   className={inputCls}
                 />
               </div>
-              {q.fen && isValidFen(q.fen) && (
+              <div className="mt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBoardEditor((cur) => (cur === index ? null : index));
+                    if (!q.fen) patch(q, { fen: "8/8/8/8/8/8/8/8 w - - 0 1" });
+                  }}
+                  className="rounded-lg border border-[#f4ead8]/30 bg-[#0d2c2f] px-3 py-1.5 text-xs font-semibold"
+                >
+                  {boardEditor === index ? t("pack.hideBoard") : t("pack.editBoard")}
+                </button>
+              </div>
+              {boardEditor === index ? (
                 <div className="mt-3">
-                  <ChessDiagram fen={q.fen} label={t("pack.fen")} />
+                  <BoardEditor
+                    fen={q.fen || "8/8/8/8/8/8/8/8 w - - 0 1"}
+                    onChange={(fen) => patch(q, { fen })}
+                    label={t("pack.board")}
+                    clearLabel={t("pack.clearBoard")}
+                    eraseLabel={t("pack.erase")}
+                    turnLabel={t("pack.turn")}
+                    whiteLabel={t("pack.white")}
+                    blackLabel={t("pack.black")}
+                  />
                 </div>
+              ) : (
+                q.fen &&
+                isValidFen(q.fen) && (
+                  <div className="mt-3">
+                    <ChessDiagram fen={q.fen} label={t("pack.fen")} />
+                  </div>
+                )
               )}
               <p className="mt-2 text-xs text-[#f4ead8]/50">{t("pack.boardHint")}</p>
 
