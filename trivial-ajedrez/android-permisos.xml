@@ -18,3 +18,13 @@ Notas:
 - En AppCreator24 activa además: "JavaScript habilitado", "Almacenamiento DOM /
   LocalStorage", "Zoom desactivado" y orientación "Vertical".
 -->
+
+<!--
+Anuncios recompensados (Rewarded Video):
+- En AppCreator24 activa el bloque de anuncios recompensados y el puente JavaScript.
+- La web llama a window.Android.showRewarded() para lanzar el vídeo y Android debe
+  ejecutar window.onRewardedCompleted() en el WebView cuando el usuario termine el
+  vídeo con recompensa (por ejemplo, tras el evento onUserEarnedReward de AdMob:
+  webView.evaluateJavascript("window.onRewardedCompleted && window.onRewardedCompleted()", null)).
+- Sin el puente (navegador normal) la app simula la recompensa para pruebas.
+-->
