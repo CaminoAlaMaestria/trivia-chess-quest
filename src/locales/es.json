@@ -267,5 +267,8 @@
   "auth.signOut": "Cerrar sesión",
   "auth.needLogin": "Esta página es solo para el creador. Inicia sesión para continuar.",
   "auth.notCreator": "Tu cuenta no tiene permiso para editar las preguntas del Trivial.",
-  "auth.loading": "Comprobando acceso…"
+  "auth.loading": "Comprobando acceso…",
+  "reward.watch": "📺 Ver vídeo para nuevo intento",
+  "reward.granted": "¡Recompensa conseguida! Tienes un nuevo intento.",
+  "reward.sim": "Simulando anuncio de prueba…"
 }

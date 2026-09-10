@@ -99,6 +99,8 @@
   .ops button.no{background:#8f2020;border-color:#ffb4b4}
   .diag{width:100%;border-radius:10px;border:1px solid #ffffff33;margin-bottom:10px;background:#fff}
   .fin{font-size:13px;opacity:.85;margin-top:10px}
+  .btnAd{margin-top:8px;padding:8px 14px;border:1px solid #e0a63c;border-radius:10px;background:transparent;color:#e0a63c;font-weight:700;font-size:13px;cursor:pointer}
+  .btnAd:hover{background:rgba(224,166,60,.15)}
   .quien{font-size:13px;font-weight:800;margin-bottom:4px}
   .fila{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
   .fila button.sel{background:linear-gradient(#e0a63c,#b9782a);color:#25150a;border-color:#ffdca0}
@@ -231,6 +233,9 @@ const I18N = {
     streakCount: " (racha {{n}})",
     wrong: "Fallo.",
     timeUp: "⏱ ¡Tiempo agotado!",
+    retryAd: "📺 Ver vídeo para nuevo intento",
+    rewardOk: "🎁 ¡Recompensa conseguida! Nuevo intento.",
+    adSim: "Simulando anuncio de prueba…",
     nextPlayer: "Pasa el turno al siguiente jugador.",
     spinAgain: "Vuelve a tirar.",
     finalCorrect: "¡Pregunta final acertada! {{nombre}} gana la partida 🏆",
@@ -322,6 +327,9 @@ const I18N = {
     streakCount: " (streak {{n}})",
     wrong: "Wrong.",
     timeUp: "⏱ Time's up!",
+    retryAd: "📺 Watch a video for another try",
+    rewardOk: "🎁 Reward earned! New attempt.",
+    adSim: "Simulating a test ad…",
     nextPlayer: "Pass the turn to the next player.",
     spinAgain: "Roll again.",
     finalCorrect: "Final question correct! {{nombre}} wins the game 🏆",
@@ -740,6 +748,7 @@ function fenAMatriz(fen){
   });
 }
 function preguntarTablero(cat){
+  S.reintentoUsado=false; window.onRewardedCompleted=undefined;
   const j=J(), niv=nivelDef(), p=getPuzzles()[Math.floor(Math.random()*PUZZLES_BASE.length)];
   const quien=document.getElementById("mQuien");
   quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
@@ -791,6 +800,7 @@ function preguntarTablero(cat){
 }
 
 async function preguntar(){
+  S.reintentoUsado=false; window.onRewardedCompleted=undefined;
   const j=J(), cat=catActual(), niv0=nivelDef();
   if(cat.id==="problemas" && PUZZLES_BASE.length && Math.random()<0.5){ preguntarTablero(cat); return; }
   const q=siguientePregunta(cat), niv=niv0;
@@ -828,6 +838,25 @@ async function preguntar(){
   arrancarCrono(niv.seg, ()=>responder(null,false,cat,q,true));
 }
 
+/* ---------- anuncio recompensado (AppCreator24/Android) ---------- */
+function pedirRecompensa(){
+  window.onRewardedCompleted=function(){
+    window.onRewardedCompleted=undefined;
+    if(S.cierreT){ clearTimeout(S.cierreT); S.cierreT=null; }
+    S.reintentoUsado=true;
+    document.getElementById("modal").classList.remove("on");
+    aviso(t("rewardOk"));
+    setTimeout(()=>{ preguntar(); },700);
+  };
+  if(window.Android && typeof window.Android.showRewarded==="function"){
+    window.Android.showRewarded();
+  }else{
+    // Entorno web/local: simular la entrega de la recompensa para pruebas.
+    aviso(t("adSim"));
+    setTimeout(()=>{ if(window.onRewardedCompleted) window.onRewardedCompleted(); },1500);
+  }
+}
+
 function responder(btn,bien,cat,q,porTiempo){
   const ops=document.getElementById("mOps");
   if([...ops.children].every(b=>b.disabled) && ops.children.length) return;
@@ -863,21 +892,32 @@ function responder(btn,bien,cat,q,porTiempo){
     const okBtn=[...ops.children].find(b=>b.textContent===q.opciones[q.correcta]);
     if(okBtn) okBtn.classList.add("ok");
     const cab = porTiempo ? t("timeUp") : t("wrong");
-    document.getElementById("mFin").textContent = cab + " " + (S.numJug>1 ? t("nextPlayer") : t("spinAgain"));
+    const mFin=document.getElementById("mFin");
+    mFin.textContent = cab + " " + (S.numJug>1 ? t("nextPlayer") : t("spinAgain"));
+    if(!S.reintentoUsado){
+      const bAd=document.createElement("button");
+      bAd.type="button";
+      bAd.className="btnAd";
+      bAd.textContent=t("retryAd");
+      bAd.onclick=pedirRecompensa;
+      mFin.appendChild(document.createElement("br"));
+      mFin.appendChild(bAd);
+    }
   }
   pintarHUD();
-  setTimeout(()=>{
+  S.cierreT=setTimeout(()=>{
+    S.cierreT=null;
     document.getElementById("modal").classList.remove("on");
     if(final){ ganar(j); return; }
     if(!repite && S.numJug>1) S.turno=(S.turno+1)%S.numJug;
     S.esperando=false;
     pintarHUD();
-    const t=J();
-    if(t.fase==="anillo" && t.quesitos.size>=6)
-      aviso(t("turnGoToExit", {nombre: t.nombre}));
-    else if(t.fase==="radio")
-      aviso(t("turnClimb", {nombre: t.nombre, paso: t.paso, total: PASOS_RADIO}));
-    else aviso(t("turnSpin", {nombre: t.nombre}));
+    const jj=J();
+    if(jj.fase==="anillo" && jj.quesitos.size>=6)
+      aviso(t("turnGoToExit", {nombre: jj.nombre}));
+    else if(jj.fase==="radio")
+      aviso(t("turnClimb", {nombre: jj.nombre, paso: jj.paso, total: PASOS_RADIO}));
+    else aviso(t("turnSpin", {nombre: jj.nombre}));
   }, bien?900:1700);
 }
 
