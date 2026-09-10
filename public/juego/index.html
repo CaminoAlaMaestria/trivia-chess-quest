@@ -912,12 +912,12 @@ function responder(btn,bien,cat,q,porTiempo){
     if(!repite && S.numJug>1) S.turno=(S.turno+1)%S.numJug;
     S.esperando=false;
     pintarHUD();
-    const t=J();
-    if(t.fase==="anillo" && t.quesitos.size>=6)
-      aviso(t("turnGoToExit", {nombre: t.nombre}));
-    else if(t.fase==="radio")
-      aviso(t("turnClimb", {nombre: t.nombre, paso: t.paso, total: PASOS_RADIO}));
-    else aviso(t("turnSpin", {nombre: t.nombre}));
+    const jj=J();
+    if(jj.fase==="anillo" && jj.quesitos.size>=6)
+      aviso(t("turnGoToExit", {nombre: jj.nombre}));
+    else if(jj.fase==="radio")
+      aviso(t("turnClimb", {nombre: jj.nombre, paso: jj.paso, total: PASOS_RADIO}));
+    else aviso(t("turnSpin", {nombre: jj.nombre}));
   }, bien?900:1700);
 }
 
