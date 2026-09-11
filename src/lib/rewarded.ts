@@ -1,85 +1,113 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-interface RewardedOptions {
-  /** Acción a realizar cuando el usuario gana la recompensa (nuevo intento, etc.). */
+interface RewardedAdModalProps {
+  /** Controla si el modal de recompensa está visible. */
+  open: boolean;
+  /** Se ejecuta cuando termina la cuenta atrás y se otorga el intento extra. */
   onReward: () => void;
+  /** Se ejecuta cuando el modal se cierra (manualmente o automáticamente). */
+  onClose?: () => void;
+  /** Título del modal durante la carga. */
+  loadingMessage?: string;
+  /** Subtítulo explicativo. */
+  waitMessage?: string;
   /** Mensaje del toast de éxito al otorgar la recompensa. */
-  grantedMessage: string;
-  /** Mensaje mostrado mientras se simula el anuncio en entorno web (opcional). */
-  simMessage?: string;
+  grantedMessage?: string;
+  /** Texto del botón de cerrar (siempre deshabilitado durante la cuenta atrás). */
+  closeLabel?: string;
 }
 
 /**
- * Integra anuncios recompensados (Rewarded Video) de AppCreator24/Android.
+ * Modal de recompensa web: muestra una pausa publicitaria simulada de 15 s.
  *
- * - `requestReward()` llama a `window.Android.showRewarded()` si el puente
- *   nativo existe; en un navegador normal simula la recompensa a los ~1,2 s
- *   para poder probar el flujo.
- * - Registra `window.onRewardedCompleted` y lo limpia al desmontar.
+ * - No utiliza puentes nativos ni el SDK de Unity Ads: funciona directamente
+ *   en cualquier navegador o WebView.
+ * - Al finalizar la cuenta atrés cierra el modal, notifica con un toast y
+ *   ejecuta `onReward` para conceder el nuevo intento.
  */
-export function useRewardedAd({ onReward, grantedMessage, simMessage }: RewardedOptions) {
-  const onRewardRef = useRef(onReward);
-  const grantedRef = useRef(grantedMessage);
-  onRewardRef.current = onReward;
-  grantedRef.current = grantedMessage;
+export function RewardedAdModal({
+  open,
+  onReward,
+  onClose,
+  loadingMessage,
+  waitMessage,
+  grantedMessage,
+  closeLabel,
+}: RewardedAdModalProps) {
+  const [left, setLeft] = useState(15);
+  const [progress, setProgress] = useState(100);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    window.onRewardedCompleted = () => {
-      toast.success(grantedRef.current);
-      onRewardRef.current();
-    };
-    return () => {
-      Reflect.set(window, "onRewardedCompleted", undefined);
-    };
-  }, []);
-
-  const requestReward = useCallback(
-    (sim?: string) => {
-      // 1) SDK web de Unity Ads (funciona en web y WebView).
-      if (typeof window.UnityAds?.show === "function") {
-        window.UnityAds.show("BP_Rewarded_Android", {
-          onComplete: () => window.onRewardedCompleted?.(),
-          onFailed: (error: unknown) => {
-            console.error("Error al mostrar anuncio de Unity:", error);
-            toast.error("No se pudo cargar el vídeo. Inténtalo de nuevo.");
-          },
-        });
-        return "unity" as const;
+    if (!open) {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
-      // 2) Prueba todos los puentes nativos que puede inyectar AppCreator24.
-      const openNative = () => {
-        const win = window as unknown as Record<string, unknown>;
-        if (typeof win["showRewarded"] === "function") {
-          (win["showRewarded"] as () => void)();
-          return true;
-        }
-        if (typeof window.Android?.showRewarded === "function") {
-          window.Android.showRewarded();
-          return true;
-        }
-        const jsb = win["JSBridge"] as { showRewarded?: () => void } | undefined;
-        if (typeof jsb?.showRewarded === "function") {
-          jsb.showRewarded();
-          return true;
-        }
-        return false;
-      };
-      if (openNative()) return "native" as const;
-      // El WebView a veces inyecta el puente con retraso: reintentar una vez.
-      window.setTimeout(() => {
-        if (openNative()) return;
-        // 3) Entorno web/local: simular la entrega de la recompensa.
-        const msg = sim ?? simMessage;
-        if (msg) toast.info(msg);
-        window.setTimeout(() => {
-          window.onRewardedCompleted?.();
-        }, 1200);
-      }, 600);
-      return "pending" as const;
-    },
-    [simMessage],
-  );
+      setLeft(15);
+      setProgress(100);
+      return;
+    }
 
-  return { requestReward };
+    const total = 15;
+    const end = Date.now() + total * 1000;
+
+    intervalRef.current = setInterval(() => {
+      const remaining = Math.max(0, end - Date.now());
+      const seconds = Math.ceil(remaining / 1000);
+      setLeft(seconds);
+      setProgress((remaining / (total * 1000)) * 100);
+
+      if (remaining <= 0) {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
+        onClose?.();
+        if (grantedMessage) toast.success(grantedMessage);
+        onReward();
+      }
+    }, 250);
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [open, onReward, onClose, grantedMessage]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#02100f]/95 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-[#f4ead8]/20 bg-gradient-to-b from-[#12363a] to-[#0b2528] p-6 text-center shadow-2xl">
+        <h2 className="text-xl font-bold text-[#f4ead8]">
+          📺 {loadingMessage || "Cargando anuncio de prueba de Unity..."}
+        </h2>
+        <p className="mt-2 text-sm text-[#f4ead8]/80">
+          {waitMessage || "Por favor espera"}
+        </p>
+        <div className="mt-5 flex items-center gap-3">
+          <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#ffffff22]">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#7ff0ac] to-[#e0a63c] transition-all duration-200 ease-linear"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <span className="min-w-[44px] text-right font-bold text-[#f4ead8]">
+            {left}s
+          </span>
+        </div>
+        <button
+          type="button"
+          disabled
+          className="mt-6 rounded-lg border border-[#e0a63c] px-4 py-2 font-bold text-[#e0a63c] opacity-50"
+        >
+          {closeLabel || "Cerrar"}
+        </button>
+      </div>
+    </div>
+  );
 }
