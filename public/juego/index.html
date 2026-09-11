@@ -123,6 +123,11 @@
   .trofeo .pieza{font-size:34px;line-height:1.1}
   .trofeo .nm{font-size:11px;font-weight:800;margin-top:4px}
   .trofeo .cnt{font-size:10px;opacity:.8}
+  /* notificación flotante de recompensa */
+  #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-140%);
+    background:#0d2c2f;border:1px solid #e0a63c;color:#f4ead8;padding:10px 16px;border-radius:12px;
+    font-weight:700;box-shadow:0 10px 30px #000a;z-index:30;transition:transform .35s ease;pointer-events:none}
+  #toast.on{transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
@@ -148,6 +153,8 @@
     <div class="jugadores" id="jugadores"></div>
   </footer>
 </div>
+
+<div id="toast"></div>
 
 <div id="modal"><div class="carta">
   <div class="quien" id="mQuien"></div>
@@ -243,8 +250,8 @@ const I18N = {
     timeUp: "⏱ ¡Tiempo agotado!",
     retryAd: "📺 Ver vídeo para nuevo intento",
     rewardOk: "🎁 ¡Recompensa conseguida! Nuevo intento.",
-    rewardLoading: "Cargando bonificación…",
-    rewardWait: "Espera a que termine la pausa publicitaria para conseguir un nuevo intento.",
+    rewardLoading: "Cargando anuncio de prueba de Unity...",
+    rewardWait: "Por favor espera",
     adSim: "Simulando anuncio de prueba…",
     adFail: "No se pudo cargar el vídeo. Inténtalo de nuevo.",
     nextPlayer: "Pasa el turno al siguiente jugador.",
@@ -340,8 +347,8 @@ const I18N = {
     timeUp: "⏱ Time's up!",
     retryAd: "📺 Watch a video for another try",
     rewardOk: "🎁 Reward earned! New attempt.",
-    rewardLoading: "Loading bonus…",
-    rewardWait: "Wait for the ad break to finish to earn a new try.",
+    rewardLoading: "Loading Unity test ad...",
+    rewardWait: "Please wait",
     adSim: "Simulating a test ad…",
     adFail: "The video could not be loaded. Try again.",
     nextPlayer: "Pass the turn to the next player.",
@@ -853,11 +860,16 @@ async function preguntar(){
 }
 
 /* ---------- bonificación por pausa publicitaria de 15 s ---------- */
+function mostrarToast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("on");
+  setTimeout(()=>t.classList.remove("on"),2200);
+}
 function otorgarNuevoIntento(){
   if(S.cierreT){ clearTimeout(S.cierreT); S.cierreT=null; }
   S.reintentoUsado=true;
   document.getElementById("modal").classList.remove("on");
-  aviso(t("rewardOk"));
+  mostrarToast(t("rewardOk"));
   setTimeout(()=>{ preguntar(); },700);
 }
 function pedirRecompensa(){

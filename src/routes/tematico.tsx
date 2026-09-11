@@ -5,7 +5,7 @@ import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
 import { translateQuestions } from "../lib/translate";
 import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
-import { useRewardedAd } from "../lib/rewarded";
+import { RewardedAdModal } from "../lib/rewarded";
 import { shuffle } from "../lib/questions";
 import {
   backgroundUrl,
@@ -59,16 +59,8 @@ function ThemedPage() {
   const [retries, setRetries] = useState(0);
   const [adUsed, setAdUsed] = useState(false);
 
-  const { requestReward } = useRewardedAd({
-    grantedMessage: t("reward.granted"),
-    simMessage: t("reward.sim"),
-    onReward: () => {
-      setPicked(null);
-      setMove(null);
-      setAdUsed(true);
-      setRetries((r) => r + 1);
-    },
-  });
+  const [rewardOpen, setRewardOpen] = useState(false);
+  const requestReward = () => setRewardOpen(true);
 
   useEffect(() => {
     listPacks().then(setPacks).catch(() => setPacks([]));
@@ -335,6 +327,20 @@ function ThemedPage() {
           )}
         </section>
       </div>
+      <RewardedAdModal
+        open={rewardOpen}
+        onClose={() => setRewardOpen(false)}
+        onReward={() => {
+          setPicked(null);
+          setMove(null);
+          setAdUsed(true);
+          setRetries((r) => r + 1);
+        }}
+        loadingMessage={t("reward.loading")}
+        waitMessage={t("reward.wait")}
+        grantedMessage={t("reward.granted")}
+        closeLabel={t("reward.close")}
+      />
     </main>
   );
 }
