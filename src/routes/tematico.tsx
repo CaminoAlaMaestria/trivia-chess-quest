@@ -59,16 +59,8 @@ function ThemedPage() {
   const [retries, setRetries] = useState(0);
   const [adUsed, setAdUsed] = useState(false);
 
-  const { requestReward } = useRewardedAd({
-    grantedMessage: t("reward.granted"),
-    simMessage: t("reward.sim"),
-    onReward: () => {
-      setPicked(null);
-      setMove(null);
-      setAdUsed(true);
-      setRetries((r) => r + 1);
-    },
-  });
+  const [rewardOpen, setRewardOpen] = useState(false);
+  const requestReward = () => setRewardOpen(true);
 
   useEffect(() => {
     listPacks().then(setPacks).catch(() => setPacks([]));
