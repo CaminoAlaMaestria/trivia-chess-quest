@@ -839,6 +839,13 @@ async function preguntar(){
 }
 
 /* ---------- anuncio recompensado (AppCreator24/Android) ---------- */
+/* Prueba todos los puentes nativos que puede inyectar AppCreator24. */
+function abrirVideoRecompensado(){
+  if(typeof window.showRewarded==="function"){ window.showRewarded(); return true; }
+  if(window.Android && typeof window.Android.showRewarded==="function"){ window.Android.showRewarded(); return true; }
+  if(window.JSBridge && typeof window.JSBridge.showRewarded==="function"){ window.JSBridge.showRewarded(); return true; }
+  return false;
+}
 function pedirRecompensa(){
   window.onRewardedCompleted=function(){
     window.onRewardedCompleted=undefined;
@@ -848,13 +855,14 @@ function pedirRecompensa(){
     aviso(t("rewardOk"));
     setTimeout(()=>{ preguntar(); },700);
   };
-  if(window.Android && typeof window.Android.showRewarded==="function"){
-    window.Android.showRewarded();
-  }else{
+  if(abrirVideoRecompensado()) return;
+  /* El WebView a veces inyecta el puente con retraso: reintentar una vez. */
+  setTimeout(function(){
+    if(abrirVideoRecompensado()) return;
     // Entorno web/local: simular la entrega de la recompensa para pruebas.
     aviso(t("adSim"));
-    setTimeout(()=>{ if(window.onRewardedCompleted) window.onRewardedCompleted(); },1500);
-  }
+    setTimeout(function(){ if(window.onRewardedCompleted) window.onRewardedCompleted(); },1500);
+  },600);
 }
 
 function responder(btn,bien,cat,q,porTiempo){
