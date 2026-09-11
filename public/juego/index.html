@@ -860,11 +860,16 @@ async function preguntar(){
 }
 
 /* ---------- bonificación por pausa publicitaria de 15 s ---------- */
+function mostrarToast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("on");
+  setTimeout(()=>t.classList.remove("on"),2200);
+}
 function otorgarNuevoIntento(){
   if(S.cierreT){ clearTimeout(S.cierreT); S.cierreT=null; }
   S.reintentoUsado=true;
   document.getElementById("modal").classList.remove("on");
-  aviso(t("rewardOk"));
+  mostrarToast(t("rewardOk"));
   setTimeout(()=>{ preguntar(); },700);
 }
 function pedirRecompensa(){
