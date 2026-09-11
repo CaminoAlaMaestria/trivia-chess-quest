@@ -8,7 +8,26 @@ interface AndroidRewardedBridge {
   showRewarded?: () => void;
 }
 
+/** SDK web de Unity Ads (cargado desde services.unityads.unity3d.com). */
+interface UnityAdsSdk {
+  init?: (config: {
+    gameId: string;
+    testMode?: boolean;
+    onComplete?: () => void;
+    onFailed?: (error: unknown) => void;
+  }) => void;
+  show?: (
+    placementId: string,
+    callbacks: {
+      onComplete?: () => void;
+      onFailed?: (error: unknown) => void;
+    },
+  ) => void;
+}
+
 interface Window {
+  /** SDK web de Unity Ads, si el script cargó correctamente. */
+  UnityAds?: UnityAdsSdk;
   /** Puente global directo (algunas plantillas de AppCreator24). */
   showRewarded?: () => void;
   /** Puente nativo inyectado como window.Android. */

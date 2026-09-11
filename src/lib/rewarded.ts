@@ -36,7 +36,18 @@ export function useRewardedAd({ onReward, grantedMessage, simMessage }: Rewarded
 
   const requestReward = useCallback(
     (sim?: string) => {
-      // Prueba todos los puentes nativos que puede inyectar AppCreator24.
+      // 1) SDK web de Unity Ads (funciona en web y WebView).
+      if (typeof window.UnityAds?.show === "function") {
+        window.UnityAds.show("BP_Rewarded_Android", {
+          onComplete: () => window.onRewardedCompleted?.(),
+          onFailed: (error: unknown) => {
+            console.error("Error al mostrar anuncio de Unity:", error);
+            toast.error("No se pudo cargar el vídeo. Inténtalo de nuevo.");
+          },
+        });
+        return "unity" as const;
+      }
+      // 2) Prueba todos los puentes nativos que puede inyectar AppCreator24.
       const openNative = () => {
         const win = window as unknown as Record<string, unknown>;
         if (typeof win["showRewarded"] === "function") {
@@ -58,7 +69,7 @@ export function useRewardedAd({ onReward, grantedMessage, simMessage }: Rewarded
       // El WebView a veces inyecta el puente con retraso: reintentar una vez.
       window.setTimeout(() => {
         if (openNative()) return;
-        // Entorno web/local: simular la entrega de la recompensa.
+        // 3) Entorno web/local: simular la entrega de la recompensa.
         const msg = sim ?? simMessage;
         if (msg) toast.info(msg);
         window.setTimeout(() => {
