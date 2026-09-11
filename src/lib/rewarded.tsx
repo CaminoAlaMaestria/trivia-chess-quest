@@ -98,7 +98,7 @@ export function RewardedAdModal({
             ▶
           </div>
           <span className="px-3 text-sm font-bold text-[#f4ead8]/90">
-            Espacio publicitario del club
+            {placeholderMessage || "Espacio publicitario del club"}
           </span>
         </div>
 

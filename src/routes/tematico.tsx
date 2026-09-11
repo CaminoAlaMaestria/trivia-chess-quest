@@ -338,6 +338,7 @@ function ThemedPage() {
         }}
         loadingMessage={t("reward.loading")}
         waitMessage={t("reward.wait")}
+        placeholderMessage={t("reward.placeholder")}
         grantedMessage={t("reward.granted")}
         closeLabel={t("reward.close")}
       />
