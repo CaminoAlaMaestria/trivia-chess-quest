@@ -5,7 +5,7 @@ import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
 import { translateQuestions } from "../lib/translate";
 import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
-import { useRewardedAd } from "../lib/rewarded";
+import { RewardedAdModal } from "../lib/rewarded";
 import { shuffle } from "../lib/questions";
 import {
   backgroundUrl,
