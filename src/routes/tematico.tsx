@@ -327,6 +327,20 @@ function ThemedPage() {
           )}
         </section>
       </div>
+      <RewardedAdModal
+        open={rewardOpen}
+        onClose={() => setRewardOpen(false)}
+        onReward={() => {
+          setPicked(null);
+          setMove(null);
+          setAdUsed(true);
+          setRetries((r) => r + 1);
+        }}
+        loadingMessage={t("reward.loading")}
+        waitMessage={t("reward.wait")}
+        grantedMessage={t("reward.granted")}
+        closeLabel={t("reward.close")}
+      />
     </main>
   );
 }
