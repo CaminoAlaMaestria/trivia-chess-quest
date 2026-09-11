@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <meta name="theme-color" content="#0d3b3f" />
 <title>Camino a la Maestría — Trivial de Ajedrez</title>
-<script src="https://services.unityads.unity3d.com/api/v1/ads.js"></script>
+
 <style>
   :root{
     --historia:#a855f7; --actuales:#f97316; --historicos:#3b82f6;
@@ -87,9 +87,9 @@
     border-radius:12px;padding:8px 10px;font-size:13px;max-width:56%}
   .leyenda div{display:flex;gap:8px;align-items:center;margin:3px 0}
   .leyenda i{width:14px;height:14px;border-radius:3px;display:inline-block}
-  #modal,#modalIni,#modalVitrina{position:fixed;inset:0;background:#02100fcc;display:none;align-items:center;
+  #modal,#modalIni,#modalVitrina,#modalAd{position:fixed;inset:0;background:#02100fcc;display:none;align-items:center;
     justify-content:center;padding:14px;z-index:9}
-  #modal.on,#modalIni.on,#modalVitrina.on{display:flex}
+  #modal.on,#modalIni.on,#modalVitrina.on,#modalAd.on{display:flex}
   .carta{background:linear-gradient(#12363a,#0b2528);border:2px solid #ffffff33;border-radius:18px;
     max-width:560px;width:100%;padding:16px;box-shadow:0 20px 60px #000a;max-height:92vh;overflow:auto}
   .cat{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
@@ -185,6 +185,13 @@
   </div>
 </div></div>
 
+<div id="modalAd"><div class="carta" style="text-align:center">
+  <h2 id="mAdTit">📺 Cargando bonificación…</h2>
+  <p class="sub" id="mAdSub">Espera a que termine la pausa publicitaria.</p>
+  <div class="crono"><div class="barra-t" id="mAdBar"><i id="mAdBarI"></i></div><span class="seg" id="mAdSeg">15s</span></div>
+  <button class="btnAd" id="mAdCerrar" disabled>Cerrar</button>
+</div></div>
+
 <script>
 /* ====================== I18N ====================== */
 const LANG_KEY = "trivialAjedrez.lang.v1";
@@ -236,6 +243,8 @@ const I18N = {
     timeUp: "⏱ ¡Tiempo agotado!",
     retryAd: "📺 Ver vídeo para nuevo intento",
     rewardOk: "🎁 ¡Recompensa conseguida! Nuevo intento.",
+    rewardLoading: "Cargando bonificación…",
+    rewardWait: "Espera a que termine la pausa publicitaria para conseguir un nuevo intento.",
     adSim: "Simulando anuncio de prueba…",
     adFail: "No se pudo cargar el vídeo. Inténtalo de nuevo.",
     nextPlayer: "Pasa el turno al siguiente jugador.",
@@ -331,6 +340,8 @@ const I18N = {
     timeUp: "⏱ Time's up!",
     retryAd: "📺 Watch a video for another try",
     rewardOk: "🎁 Reward earned! New attempt.",
+    rewardLoading: "Loading bonus…",
+    rewardWait: "Wait for the ad break to finish to earn a new try.",
     adSim: "Simulating a test ad…",
     adFail: "The video could not be loaded. Try again.",
     nextPlayer: "Pass the turn to the next player.",
@@ -751,7 +762,7 @@ function fenAMatriz(fen){
   });
 }
 function preguntarTablero(cat){
-  S.reintentoUsado=false; window.onRewardedCompleted=undefined;
+  S.reintentoUsado=false;
   const j=J(), niv=nivelDef(), p=getPuzzles()[Math.floor(Math.random()*PUZZLES_BASE.length)];
   const quien=document.getElementById("mQuien");
   quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
@@ -803,7 +814,7 @@ function preguntarTablero(cat){
 }
 
 async function preguntar(){
-  S.reintentoUsado=false; window.onRewardedCompleted=undefined;
+  S.reintentoUsado=false;
   const j=J(), cat=catActual(), niv0=nivelDef();
   if(cat.id==="problemas" && PUZZLES_BASE.length && Math.random()<0.5){ preguntarTablero(cat); return; }
   const q=siguientePregunta(cat), niv=niv0;
@@ -841,29 +852,7 @@ async function preguntar(){
   arrancarCrono(niv.seg, ()=>responder(null,false,cat,q,true));
 }
 
-/* ---------- anuncio recompensado (Unity Ads Web SDK + AppCreator24/Android) ---------- */
-/* Inicializa el SDK web de Unity Ads en cuanto esté disponible. */
-var unityAdsListo=false, unityAdsIntentos=0;
-function inicializarUnityAds(){
-  if(unityAdsListo) return;
-  if(typeof UnityAds!=="undefined" && typeof UnityAds.init==="function"){
-    try{
-      UnityAds.init({ gameId:"800371208", testMode:true,
-        onComplete:function(){ unityAdsListo=true; },
-        onFailed:function(e){ console.error("Unity Ads init falló:", e); } });
-    }catch(e){ console.error("Unity Ads init error:", e); }
-    return;
-  }
-  if(unityAdsIntentos++<20) setTimeout(inicializarUnityAds,500);
-}
-inicializarUnityAds();
-/* Prueba todos los puentes nativos que puede inyectar AppCreator24. */
-function abrirVideoRecompensado(){
-  if(typeof window.showRewarded==="function"){ window.showRewarded(); return true; }
-  if(window.Android && typeof window.Android.showRewarded==="function"){ window.Android.showRewarded(); return true; }
-  if(window.JSBridge && typeof window.JSBridge.showRewarded==="function"){ window.JSBridge.showRewarded(); return true; }
-  return false;
-}
+/* ---------- bonificación por pausa publicitaria de 15 s ---------- */
 function otorgarNuevoIntento(){
   if(S.cierreT){ clearTimeout(S.cierreT); S.cierreT=null; }
   S.reintentoUsado=true;
@@ -872,30 +861,31 @@ function otorgarNuevoIntento(){
   setTimeout(()=>{ preguntar(); },700);
 }
 function pedirRecompensa(){
-  window.onRewardedCompleted=function(){
-    window.onRewardedCompleted=undefined;
-    otorgarNuevoIntento();
+  const modalAd=document.getElementById("modalAd");
+  const barraI=document.getElementById("mAdBarI");
+  const seg=document.getElementById("mAdSeg");
+  const cerrar=document.getElementById("mAdCerrar");
+  document.getElementById("mAdTit").textContent="📺 "+t("rewardLoading");
+  document.getElementById("mAdSub").textContent=t("rewardWait");
+  cerrar.textContent=t("close");
+  cerrar.disabled=true;
+  modalAd.classList.add("on");
+  const total=15;
+  const fin=Date.now()+total*1000;
+  let id=null;
+  const pinta=()=>{
+    const resta=Math.max(0, fin-Date.now());
+    const s=Math.ceil(resta/1000);
+    seg.textContent=s+"s";
+    barraI.style.width=(resta/(total*1000)*100)+"%";
+    if(resta<=0){
+      clearInterval(id);
+      modalAd.classList.remove("on");
+      otorgarNuevoIntento();
+    }
   };
-  /* 1) SDK web de Unity Ads (funciona en web y WebView). */
-  if(typeof UnityAds!=="undefined" && typeof UnityAds.show==="function"){
-    UnityAds.show("BP_Rewarded_Android", {
-      onComplete:function(){ window.onRewardedCompleted=undefined; otorgarNuevoIntento(); },
-      onFailed:function(error){
-        console.error("Error al mostrar anuncio de Unity:", error);
-        alert(t("adFail"));
-      }
-    });
-    return;
-  }
-  /* 2) Puentes nativos de AppCreator24. */
-  if(abrirVideoRecompensado()) return;
-  /* El WebView a veces inyecta el puente con retraso: reintentar una vez. */
-  setTimeout(function(){
-    if(abrirVideoRecompensado()) return;
-    /* 3) Respaldo: simular la entrega de la recompensa para pruebas. */
-    aviso(t("adSim"));
-    setTimeout(function(){ if(window.onRewardedCompleted) window.onRewardedCompleted(); },1500);
-  },600);
+  pinta();
+  id=setInterval(pinta,250);
 }
 
 function responder(btn,bien,cat,q,porTiempo){
