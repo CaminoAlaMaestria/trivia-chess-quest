@@ -852,29 +852,7 @@ async function preguntar(){
   arrancarCrono(niv.seg, ()=>responder(null,false,cat,q,true));
 }
 
-/* ---------- anuncio recompensado (Unity Ads Web SDK + AppCreator24/Android) ---------- */
-/* Inicializa el SDK web de Unity Ads en cuanto esté disponible. */
-var unityAdsListo=false, unityAdsIntentos=0;
-function inicializarUnityAds(){
-  if(unityAdsListo) return;
-  if(typeof UnityAds!=="undefined" && typeof UnityAds.init==="function"){
-    try{
-      UnityAds.init({ gameId:"800371208", testMode:true,
-        onComplete:function(){ unityAdsListo=true; },
-        onFailed:function(e){ console.error("Unity Ads init falló:", e); } });
-    }catch(e){ console.error("Unity Ads init error:", e); }
-    return;
-  }
-  if(unityAdsIntentos++<20) setTimeout(inicializarUnityAds,500);
-}
-inicializarUnityAds();
-/* Prueba todos los puentes nativos que puede inyectar AppCreator24. */
-function abrirVideoRecompensado(){
-  if(typeof window.showRewarded==="function"){ window.showRewarded(); return true; }
-  if(window.Android && typeof window.Android.showRewarded==="function"){ window.Android.showRewarded(); return true; }
-  if(window.JSBridge && typeof window.JSBridge.showRewarded==="function"){ window.JSBridge.showRewarded(); return true; }
-  return false;
-}
+/* ---------- bonificación por pausa publicitaria de 15 s ---------- */
 function otorgarNuevoIntento(){
   if(S.cierreT){ clearTimeout(S.cierreT); S.cierreT=null; }
   S.reintentoUsado=true;
@@ -883,30 +861,31 @@ function otorgarNuevoIntento(){
   setTimeout(()=>{ preguntar(); },700);
 }
 function pedirRecompensa(){
-  window.onRewardedCompleted=function(){
-    window.onRewardedCompleted=undefined;
-    otorgarNuevoIntento();
+  const modalAd=document.getElementById("modalAd");
+  const barraI=document.getElementById("mAdBarI");
+  const seg=document.getElementById("mAdSeg");
+  const cerrar=document.getElementById("mAdCerrar");
+  document.getElementById("mAdTit").textContent="📺 "+t("rewardLoading");
+  document.getElementById("mAdSub").textContent=t("rewardWait");
+  cerrar.textContent=t("close");
+  cerrar.disabled=true;
+  modalAd.classList.add("on");
+  const total=15;
+  const fin=Date.now()+total*1000;
+  let id=null;
+  const pinta=()=>{
+    const resta=Math.max(0, fin-Date.now());
+    const s=Math.ceil(resta/1000);
+    seg.textContent=s+"s";
+    barraI.style.width=(resta/(total*1000)*100)+"%";
+    if(resta<=0){
+      clearInterval(id);
+      modalAd.classList.remove("on");
+      otorgarNuevoIntento();
+    }
   };
-  /* 1) SDK web de Unity Ads (funciona en web y WebView). */
-  if(typeof UnityAds!=="undefined" && typeof UnityAds.show==="function"){
-    UnityAds.show("BP_Rewarded_Android", {
-      onComplete:function(){ window.onRewardedCompleted=undefined; otorgarNuevoIntento(); },
-      onFailed:function(error){
-        console.error("Error al mostrar anuncio de Unity:", error);
-        alert(t("adFail"));
-      }
-    });
-    return;
-  }
-  /* 2) Puentes nativos de AppCreator24. */
-  if(abrirVideoRecompensado()) return;
-  /* El WebView a veces inyecta el puente con retraso: reintentar una vez. */
-  setTimeout(function(){
-    if(abrirVideoRecompensado()) return;
-    /* 3) Respaldo: simular la entrega de la recompensa para pruebas. */
-    aviso(t("adSim"));
-    setTimeout(function(){ if(window.onRewardedCompleted) window.onRewardedCompleted(); },1500);
-  },600);
+  pinta();
+  id=setInterval(pinta,250);
 }
 
 function responder(btn,bien,cat,q,porTiempo){
