@@ -272,5 +272,6 @@
   "reward.granted": "Reward earned! You get another try.",
   "reward.loading": "Advertising break",
   "reward.wait": "Please wait while the advertising break plays",
+  "reward.placeholder": "Club advertising space",
   "reward.close": "Close"
 }

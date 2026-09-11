@@ -272,5 +272,6 @@
   "reward.granted": "¡Recompensa conseguida! Tienes un nuevo intento.",
   "reward.loading": "Pausa publicitaria",
   "reward.wait": "Espera mientras se reproduce la pausa publicitaria",
+  "reward.placeholder": "Espacio publicitario del club",
   "reward.close": "Cerrar"
 }
