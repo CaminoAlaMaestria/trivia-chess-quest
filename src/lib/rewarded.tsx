@@ -12,6 +12,8 @@ interface RewardedAdModalProps {
   loadingMessage?: string;
   /** Subtítulo explicativo. */
   waitMessage?: string;
+  /** Texto del área publicitaria simulada. */
+  placeholderMessage?: string;
   /** Mensaje del toast de éxito al otorgar la recompensa. */
   grantedMessage?: string;
   /** Texto del botón de cerrar (siempre deshabilitado durante la cuenta atrás). */
@@ -32,6 +34,7 @@ export function RewardedAdModal({
   onClose,
   loadingMessage,
   waitMessage,
+  placeholderMessage,
   grantedMessage,
   closeLabel,
 }: RewardedAdModalProps) {
