@@ -12,6 +12,8 @@ interface RewardedAdModalProps {
   loadingMessage?: string;
   /** Subtítulo explicativo. */
   waitMessage?: string;
+  /** Texto del área publicitaria simulada. */
+  placeholderMessage?: string;
   /** Mensaje del toast de éxito al otorgar la recompensa. */
   grantedMessage?: string;
   /** Texto del botón de cerrar (siempre deshabilitado durante la cuenta atrás). */
@@ -32,6 +34,7 @@ export function RewardedAdModal({
   onClose,
   loadingMessage,
   waitMessage,
+  placeholderMessage,
   grantedMessage,
   closeLabel,
 }: RewardedAdModalProps) {
@@ -84,11 +87,21 @@ export function RewardedAdModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#02100f]/95 p-4">
       <div className="w-full max-w-md rounded-2xl border border-[#f4ead8]/20 bg-gradient-to-b from-[#12363a] to-[#0b2528] p-6 text-center shadow-2xl">
         <h2 className="text-xl font-bold text-[#f4ead8]">
-          📺 {loadingMessage || "Cargando anuncio de prueba de Unity..."}
+          📺 {loadingMessage || "Pausa publicitaria"}
         </h2>
         <p className="mt-2 text-sm text-[#f4ead8]/80">
-          {waitMessage || "Por favor espera"}
+          {waitMessage || "Espera mientras se reproduce la pausa publicitaria"}
         </p>
+
+        <div className="mx-auto mt-5 flex aspect-video max-w-[340px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-[#ffffff33] bg-gradient-to-br from-[#0d2c2f] via-[#12363a] to-[#0b2528] shadow-[inset_0_0_40px_#00000055,0_8px_24px_#00000055]">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#e0a63c] text-xl text-[#25150a] shadow-lg">
+            ▶
+          </div>
+          <span className="px-3 text-sm font-bold text-[#f4ead8]/90">
+            {placeholderMessage || "Espacio publicitario del club"}
+          </span>
+        </div>
+
         <div className="mt-5 flex items-center gap-3">
           <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#ffffff22]">
             <div

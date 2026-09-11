@@ -114,6 +114,18 @@
   .barra-t i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7ff0ac,#e0a63c);
     transition:width .2s linear}
   .barra-t.urgente i{background:linear-gradient(90deg,#ff9b6a,#ef4444)}
+  /* zona publicitaria simulada */
+  .ad-player{aspect-ratio:16/9;max-width:420px;margin:0 auto 14px;border:2px solid #ffffff33;
+    border-radius:14px;background:linear-gradient(135deg,#0d2c2f,#12363a 60%,#0b2528);
+    box-shadow:inset 0 0 40px #00000055,0 8px 24px #00000055;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    position:relative;overflow:hidden}
+  .ad-player::before{content:"";position:absolute;inset:0;background:
+    repeating-linear-gradient(45deg,#ffffff08 0 2px,#0000 2px 12px);pointer-events:none}
+  .ad-player .play{width:56px;height:56px;border-radius:50%;background:#e0a63c;
+    display:flex;align-items:center;justify-content:center;font-size:22px;color:#25150a;
+    box-shadow:0 4px 14px #00000066;position:relative;z-index:1}
+  .ad-player .label{font-size:13px;font-weight:700;opacity:.9;position:relative;z-index:1;padding:0 12px;text-align:center}
   /* vitrina */
   .vitrina{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:10px;margin-top:12px}
   .trofeo{border:1px solid #ffffff26;border-radius:14px;padding:10px 6px;text-align:center;
@@ -193,8 +205,12 @@
 </div></div>
 
 <div id="modalAd"><div class="carta" style="text-align:center">
-  <h2 id="mAdTit">📺 Cargando bonificación…</h2>
-  <p class="sub" id="mAdSub">Espera a que termine la pausa publicitaria.</p>
+  <h2 id="mAdTit">📺 Pausa publicitaria</h2>
+  <p class="sub" id="mAdSub">Espera mientras se reproduce la pausa publicitaria.</p>
+  <div class="ad-player" id="mAdPlayer">
+    <div class="play">▶</div>
+    <span class="label" id="mAdLabel">Espacio publicitario del club</span>
+  </div>
   <div class="crono"><div class="barra-t" id="mAdBar"><i id="mAdBarI"></i></div><span class="seg" id="mAdSeg">15s</span></div>
   <button class="btnAd" id="mAdCerrar" disabled>Cerrar</button>
 </div></div>
@@ -250,8 +266,9 @@ const I18N = {
     timeUp: "⏱ ¡Tiempo agotado!",
     retryAd: "📺 Ver vídeo para nuevo intento",
     rewardOk: "🎁 ¡Recompensa conseguida! Nuevo intento.",
-    rewardLoading: "Cargando anuncio de prueba de Unity...",
-    rewardWait: "Por favor espera",
+    rewardLoading: "Pausa publicitaria",
+    rewardWait: "Espera mientras se reproduce la pausa publicitaria",
+    rewardPlaceholder: "Espacio publicitario del club",
     adSim: "Simulando anuncio de prueba…",
     adFail: "No se pudo cargar el vídeo. Inténtalo de nuevo.",
     nextPlayer: "Pasa el turno al siguiente jugador.",
@@ -347,8 +364,9 @@ const I18N = {
     timeUp: "⏱ Time's up!",
     retryAd: "📺 Watch a video for another try",
     rewardOk: "🎁 Reward earned! New attempt.",
-    rewardLoading: "Loading Unity test ad...",
-    rewardWait: "Please wait",
+    rewardLoading: "Advertising break",
+    rewardWait: "Please wait while the advertising break plays",
+    rewardPlaceholder: "Club advertising space",
     adSim: "Simulating a test ad…",
     adFail: "The video could not be loaded. Try again.",
     nextPlayer: "Pass the turn to the next player.",
@@ -879,6 +897,7 @@ function pedirRecompensa(){
   const cerrar=document.getElementById("mAdCerrar");
   document.getElementById("mAdTit").textContent="📺 "+t("rewardLoading");
   document.getElementById("mAdSub").textContent=t("rewardWait");
+  document.getElementById("mAdLabel").textContent=t("rewardPlaceholder");
   cerrar.textContent=t("close");
   cerrar.disabled=true;
   modalAd.classList.add("on");

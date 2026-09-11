@@ -270,7 +270,8 @@
   "auth.loading": "Checking access…",
   "reward.watch": "📺 Watch video for another try",
   "reward.granted": "Reward earned! You get another try.",
-  "reward.loading": "Loading Unity test ad...",
-  "reward.wait": "Please wait",
+  "reward.loading": "Advertising break",
+  "reward.wait": "Please wait while the advertising break plays",
+  "reward.placeholder": "Club advertising space",
   "reward.close": "Close"
 }
