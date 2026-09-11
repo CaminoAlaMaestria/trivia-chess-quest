@@ -36,18 +36,36 @@ export function useRewardedAd({ onReward, grantedMessage, simMessage }: Rewarded
 
   const requestReward = useCallback(
     (sim?: string) => {
-      const showRewarded = window.Android?.showRewarded;
-      if (typeof showRewarded === "function") {
-        showRewarded.call(window.Android);
-        return "native" as const;
-      }
-      // Entorno web/local: simular la entrega de la recompensa.
-      const msg = sim ?? simMessage;
-      if (msg) toast.info(msg);
+      // Prueba todos los puentes nativos que puede inyectar AppCreator24.
+      const openNative = () => {
+        const win = window as unknown as Record<string, unknown>;
+        if (typeof win["showRewarded"] === "function") {
+          (win["showRewarded"] as () => void)();
+          return true;
+        }
+        if (typeof window.Android?.showRewarded === "function") {
+          window.Android.showRewarded();
+          return true;
+        }
+        const jsb = win["JSBridge"] as { showRewarded?: () => void } | undefined;
+        if (typeof jsb?.showRewarded === "function") {
+          jsb.showRewarded();
+          return true;
+        }
+        return false;
+      };
+      if (openNative()) return "native" as const;
+      // El WebView a veces inyecta el puente con retraso: reintentar una vez.
       window.setTimeout(() => {
-        window.onRewardedCompleted?.();
-      }, 1200);
-      return "simulated" as const;
+        if (openNative()) return;
+        // Entorno web/local: simular la entrega de la recompensa.
+        const msg = sim ?? simMessage;
+        if (msg) toast.info(msg);
+        window.setTimeout(() => {
+          window.onRewardedCompleted?.();
+        }, 1200);
+      }, 600);
+      return "pending" as const;
     },
     [simMessage],
   );
