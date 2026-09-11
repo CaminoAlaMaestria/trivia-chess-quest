@@ -270,5 +270,7 @@
   "auth.loading": "Checking access…",
   "reward.watch": "📺 Watch video for another try",
   "reward.granted": "Reward earned! You get another try.",
-  "reward.sim": "Simulating a test ad…"
+  "reward.loading": "Loading Unity test ad...",
+  "reward.wait": "Please wait",
+  "reward.close": "Close"
 }
