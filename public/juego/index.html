@@ -897,6 +897,7 @@ function pedirRecompensa(){
   const cerrar=document.getElementById("mAdCerrar");
   document.getElementById("mAdTit").textContent="📺 "+t("rewardLoading");
   document.getElementById("mAdSub").textContent=t("rewardWait");
+  document.getElementById("mAdLabel").textContent=t("rewardPlaceholder");
   cerrar.textContent=t("close");
   cerrar.disabled=true;
   modalAd.classList.add("on");
