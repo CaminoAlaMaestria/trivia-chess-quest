@@ -42,7 +42,7 @@ export function useRewardedAd({ onReward, grantedMessage, simMessage }: Rewarded
           onComplete: () => window.onRewardedCompleted?.(),
           onFailed: (error: unknown) => {
             console.error("Error al mostrar anuncio de Unity:", error);
-            toast.error(grantedRef.current);
+            toast.error("No se pudo cargar el vídeo. Inténtalo de nuevo.");
           },
         });
         return "unity" as const;
