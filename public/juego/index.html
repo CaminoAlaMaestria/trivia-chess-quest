@@ -15,7 +15,18 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#071b1d;color:var(--hueso);
     font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden}
-  #app{position:fixed;inset:0;display:flex;flex-direction:column}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:58px}
+  #topAd{position:fixed;z-index:20;top:0;left:0;right:0;height:58px;padding:4px 8px;
+    background:#0b3033;border-bottom:1px solid #e0a63c88;box-shadow:0 3px 14px #0008}
+  #topAdSlot{height:100%;max-width:900px;margin:auto;display:flex;align-items:center;justify-content:center;
+    gap:10px;overflow:hidden}
+  #topAdLabel{flex:none;border:1px solid #e0a63c88;background:#143f43;padding:2px 5px;
+    font-size:9px;font-weight:800;text-transform:uppercase;color:#d6d9ce}
+  #topAdCopy{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;
+    font-size:14px;font-weight:800;color:#f4ead8;transition:opacity .25s ease}
+  #topAdMark{flex:none;color:#e0a63c;font-size:19px}
+  html.embedded #topAd{display:none}
+  html.embedded #app{padding-top:0}
   header.barra{display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;
     background:linear-gradient(#0a2b2e,#071b1d);border-bottom:1px solid #ffffff22}
   button{font:inherit;color:var(--hueso);background:#1d4b50;border:1px solid #ffffff33;
@@ -136,13 +147,20 @@
   .trofeo .nm{font-size:11px;font-weight:800;margin-top:4px}
   .trofeo .cnt{font-size:10px;opacity:.8}
   /* notificación flotante de recompensa */
-  #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-140%);
+  #toast{position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-140%);
     background:#0d2c2f;border:1px solid #e0a63c;color:#f4ead8;padding:10px 16px;border-radius:12px;
     font-weight:700;box-shadow:0 10px 30px #000a;z-index:30;transition:transform .35s ease;pointer-events:none}
   #toast.on{transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
+<aside id="topAd" aria-label="Publicidad">
+  <div id="topAdSlot" data-ad-slot="top-banner" data-ad-formats="320x50,responsive">
+    <span id="topAdLabel">Publicidad</span>
+    <span id="topAdCopy">Tu club de ajedrez puede aparecer aquí</span>
+    <span id="topAdMark" aria-hidden="true">♞</span>
+  </div>
+</aside>
 <div id="app">
   <header class="barra">
     <button id="btnSonido">🔊 Sonido</button>
@@ -271,6 +289,8 @@ const I18N = {
     rewardPlaceholder: "Espacio publicitario del club",
     adSim: "Simulando anuncio de prueba…",
     adFail: "No se pudo cargar el vídeo. Inténtalo de nuevo.",
+    adLabel: "Publicidad",
+    adPromos: ["Tu club de ajedrez puede aparecer aquí", "Próximo torneo: anuncia las inscripciones de tu club", "Entrena cada día y sube en la clasificación"],
     nextPlayer: "Pasa el turno al siguiente jugador.",
     spinAgain: "Vuelve a tirar.",
     finalCorrect: "¡Pregunta final acertada! {{nombre}} gana la partida 🏆",
@@ -369,6 +389,8 @@ const I18N = {
     rewardPlaceholder: "Club advertising space",
     adSim: "Simulating a test ad…",
     adFail: "The video could not be loaded. Try again.",
+    adLabel: "Advertisement",
+    adPromos: ["Your chess club could appear here", "Next tournament: promote your club registrations", "Train every day and climb the leaderboard"],
     nextPlayer: "Pass the turn to the next player.",
     spinAgain: "Roll again.",
     finalCorrect: "Final question correct! {{nombre}} wins the game 🏆",
@@ -1109,6 +1131,8 @@ function aplicarIdiomaUI(){
   document.querySelector("#modalVitrina .sub").textContent = t("trophyDesc");
   document.getElementById("btnCerrarVitrina").textContent = t("close");
   document.getElementById("btnResetVitrina").textContent = t("emptyTrophies");
+  document.getElementById("topAd").setAttribute("aria-label", t("adLabel"));
+  document.getElementById("topAdLabel").textContent = t("adLabel");
 }
 
 function pintarSetup(){
@@ -1200,6 +1224,18 @@ async function traducirBanco(){
 
 /* ====================== CARGA ====================== */
 async function init(){
+  if(window.self !== window.top) document.documentElement.classList.add("embedded");
+  const adPromos=t("adPromos");
+  let adPromoIndex=0;
+  if(Array.isArray(adPromos) && adPromos.length){
+    document.getElementById("topAdCopy").textContent=adPromos[0];
+    setInterval(()=>{
+      adPromoIndex=(adPromoIndex+1)%adPromos.length;
+      const copy=document.getElementById("topAdCopy");
+      copy.style.opacity="0";
+      setTimeout(()=>{ copy.textContent=adPromos[adPromoIndex]; copy.style.opacity="1"; },250);
+    },6500);
+  }
   aplicarIdiomaUI();
   cargarVitrina(); pintarVitrina(); cargarFondo();
   pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
