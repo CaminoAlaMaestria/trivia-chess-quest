@@ -345,12 +345,7 @@ function ThemedPage() {
       <RewardedAdModal
         open={rewardOpen}
         onClose={() => setRewardOpen(false)}
-        onReward={() => {
-          setPicked(null);
-          setMove(null);
-          setAdUsed(true);
-          setRetries((r) => r + 1);
-        }}
+        onReward={grantRetry}
         loadingMessage={t("reward.loading")}
         waitMessage={t("reward.wait")}
         placeholderMessage={t("reward.placeholder")}
