@@ -60,7 +60,22 @@ function ThemedPage() {
   const [adUsed, setAdUsed] = useState(false);
 
   const [rewardOpen, setRewardOpen] = useState(false);
-  const requestReward = () => setRewardOpen(true);
+  const grantRetry = () => {
+    setPicked(null);
+    setMove(null);
+    setAdUsed(true);
+    setRetries((r) => r + 1);
+  };
+  const requestReward = () => {
+    if (showNativeAd(grantRetry)) return;
+    setRewardOpen(true);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined") window.onRewardedCompleted = undefined;
+    };
+  }, []);
 
   useEffect(() => {
     listPacks().then(setPacks).catch(() => setPacks([]));
