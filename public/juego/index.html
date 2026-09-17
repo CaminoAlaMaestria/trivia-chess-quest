@@ -912,7 +912,23 @@ function otorgarNuevoIntento(){
   mostrarToast(t("rewardOk"));
   setTimeout(()=>{ preguntar(); },700);
 }
+function lanzarAnuncioNativo(){
+  try{
+    if(window.Android && typeof window.Android.showRewarded==="function"){
+      window.onRewardedCompleted=function(){ window.onRewardedCompleted=undefined; otorgarNuevoIntento(); };
+      window.Android.showRewarded();
+      return true;
+    }
+    if(window.Android && typeof window.Android.showInterstitial==="function"){
+      window.onRewardedCompleted=function(){ window.onRewardedCompleted=undefined; otorgarNuevoIntento(); };
+      window.Android.showInterstitial();
+      return true;
+    }
+  }catch(e){ console.warn("Anuncio nativo no disponible", e); }
+  return false;
+}
 function pedirRecompensa(){
+  if(lanzarAnuncioNativo()) return;
   const modalAd=document.getElementById("modalAd");
   const barraI=document.getElementById("mAdBarI");
   const seg=document.getElementById("mAdSeg");

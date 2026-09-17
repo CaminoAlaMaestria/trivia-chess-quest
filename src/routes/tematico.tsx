@@ -5,7 +5,7 @@ import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
 import { translateQuestions } from "../lib/translate";
 import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
-import { RewardedAdModal } from "../lib/rewarded";
+import { RewardedAdModal, showNativeAd } from "../lib/rewarded";
 import { shuffle } from "../lib/questions";
 import {
   backgroundUrl,
@@ -60,7 +60,22 @@ function ThemedPage() {
   const [adUsed, setAdUsed] = useState(false);
 
   const [rewardOpen, setRewardOpen] = useState(false);
-  const requestReward = () => setRewardOpen(true);
+  const grantRetry = () => {
+    setPicked(null);
+    setMove(null);
+    setAdUsed(true);
+    setRetries((r) => r + 1);
+  };
+  const requestReward = () => {
+    if (showNativeAd(grantRetry)) return;
+    setRewardOpen(true);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined") window.onRewardedCompleted = undefined;
+    };
+  }, []);
 
   useEffect(() => {
     listPacks().then(setPacks).catch(() => setPacks([]));
@@ -330,12 +345,7 @@ function ThemedPage() {
       <RewardedAdModal
         open={rewardOpen}
         onClose={() => setRewardOpen(false)}
-        onReward={() => {
-          setPicked(null);
-          setMove(null);
-          setAdUsed(true);
-          setRetries((r) => r + 1);
-        }}
+        onReward={grantRetry}
         loadingMessage={t("reward.loading")}
         waitMessage={t("reward.wait")}
         placeholderMessage={t("reward.placeholder")}
