@@ -21,6 +21,30 @@ interface RewardedAdModalProps {
 }
 
 /**
+ * Intenta lanzar el anuncio nativo del contenedor Android.
+ * Devuelve true si el puente existe (la recompensa llegará por
+ * `window.onRewardedCompleted`), false para usar el modal web.
+ */
+export function showNativeAd(onReward: () => void): boolean {
+  if (typeof window === "undefined") return false;
+  const bridge = window.Android;
+  const launch = bridge?.showRewarded ?? bridge?.showInterstitial;
+  if (!bridge || typeof launch !== "function") return false;
+  try {
+    window.onRewardedCompleted = () => {
+      window.onRewardedCompleted = undefined;
+      onReward();
+    };
+    launch.call(bridge);
+    return true;
+  } catch (error) {
+    console.warn("Anuncio nativo no disponible", error);
+    window.onRewardedCompleted = undefined;
+    return false;
+  }
+}
+
+/**
  * Modal de recompensa web: muestra una pausa publicitaria simulada de 15 s.
  *
  * - No utiliza puentes nativos ni el SDK de Unity Ads: funciona directamente
