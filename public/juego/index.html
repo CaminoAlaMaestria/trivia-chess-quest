@@ -15,18 +15,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#071b1d;color:var(--hueso);
     font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden}
-  #app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:58px}
-  #topAd{position:fixed;z-index:20;top:0;left:0;right:0;height:58px;padding:4px 8px;
-    background:#0b3033;border-bottom:1px solid #e0a63c88;box-shadow:0 3px 14px #0008}
-  #topAdSlot{height:100%;max-width:900px;margin:auto;display:flex;align-items:center;justify-content:center;
-    gap:10px;overflow:hidden}
-  #topAdLabel{flex:none;border:1px solid #e0a63c88;background:#143f43;padding:2px 5px;
-    font-size:9px;font-weight:800;text-transform:uppercase;color:#d6d9ce}
-  #topAdCopy{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;
-    font-size:14px;font-weight:800;color:#f4ead8;transition:opacity .25s ease}
-  #topAdMark{flex:none;color:#e0a63c;font-size:19px}
-  html.embedded #topAd{display:none}
-  html.embedded #app{padding-top:0}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column}
   header.barra{display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;
     background:linear-gradient(#0a2b2e,#071b1d);border-bottom:1px solid #ffffff22}
   button{font:inherit;color:var(--hueso);background:#1d4b50;border:1px solid #ffffff33;
@@ -98,9 +87,9 @@
     border-radius:12px;padding:8px 10px;font-size:13px;max-width:56%}
   .leyenda div{display:flex;gap:8px;align-items:center;margin:3px 0}
   .leyenda i{width:14px;height:14px;border-radius:3px;display:inline-block}
-  #modal,#modalIni,#modalVitrina,#modalAd{position:fixed;inset:0;background:#02100fcc;display:none;align-items:center;
+  #modal,#modalIni,#modalVitrina{position:fixed;inset:0;background:#02100fcc;display:none;align-items:center;
     justify-content:center;padding:14px;z-index:9}
-  #modal.on,#modalIni.on,#modalVitrina.on,#modalAd.on{display:flex}
+  #modal.on,#modalIni.on,#modalVitrina.on{display:flex}
   .carta{background:linear-gradient(#12363a,#0b2528);border:2px solid #ffffff33;border-radius:18px;
     max-width:560px;width:100%;padding:16px;box-shadow:0 20px 60px #000a;max-height:92vh;overflow:auto}
   .cat{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
@@ -111,8 +100,6 @@
   .ops button.no{background:#8f2020;border-color:#ffb4b4}
   .diag{width:100%;border-radius:10px;border:1px solid #ffffff33;margin-bottom:10px;background:#fff}
   .fin{font-size:13px;opacity:.85;margin-top:10px}
-  .btnAd{margin-top:8px;padding:8px 14px;border:1px solid #e0a63c;border-radius:10px;background:transparent;color:#e0a63c;font-weight:700;font-size:13px;cursor:pointer}
-  .btnAd:hover{background:rgba(224,166,60,.15)}
   .quien{font-size:13px;font-weight:800;margin-bottom:4px}
   .fila{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
   .fila button.sel{background:linear-gradient(#e0a63c,#b9782a);color:#25150a;border-color:#ffdca0}
@@ -125,18 +112,6 @@
   .barra-t i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7ff0ac,#e0a63c);
     transition:width .2s linear}
   .barra-t.urgente i{background:linear-gradient(90deg,#ff9b6a,#ef4444)}
-  /* zona publicitaria simulada */
-  .ad-player{aspect-ratio:16/9;max-width:420px;margin:0 auto 14px;border:2px solid #ffffff33;
-    border-radius:14px;background:linear-gradient(135deg,#0d2c2f,#12363a 60%,#0b2528);
-    box-shadow:inset 0 0 40px #00000055,0 8px 24px #00000055;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-    position:relative;overflow:hidden}
-  .ad-player::before{content:"";position:absolute;inset:0;background:
-    repeating-linear-gradient(45deg,#ffffff08 0 2px,#0000 2px 12px);pointer-events:none}
-  .ad-player .play{width:56px;height:56px;border-radius:50%;background:#e0a63c;
-    display:flex;align-items:center;justify-content:center;font-size:22px;color:#25150a;
-    box-shadow:0 4px 14px #00000066;position:relative;z-index:1}
-  .ad-player .label{font-size:13px;font-weight:700;opacity:.9;position:relative;z-index:1;padding:0 12px;text-align:center}
   /* vitrina */
   .vitrina{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:10px;margin-top:12px}
   .trofeo{border:1px solid #ffffff26;border-radius:14px;padding:10px 6px;text-align:center;
@@ -146,21 +121,9 @@
   .trofeo .pieza{font-size:34px;line-height:1.1}
   .trofeo .nm{font-size:11px;font-weight:800;margin-top:4px}
   .trofeo .cnt{font-size:10px;opacity:.8}
-  /* notificación flotante de recompensa */
-  #toast{position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-140%);
-    background:#0d2c2f;border:1px solid #e0a63c;color:#f4ead8;padding:10px 16px;border-radius:12px;
-    font-weight:700;box-shadow:0 10px 30px #000a;z-index:30;transition:transform .35s ease;pointer-events:none}
-  #toast.on{transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
-<aside id="topAd" aria-label="Publicidad">
-  <div id="topAdSlot" data-ad-slot="top-banner" data-ad-formats="320x50,responsive">
-    <span id="topAdLabel">Publicidad</span>
-    <span id="topAdCopy">Tu club de ajedrez puede aparecer aquí</span>
-    <span id="topAdMark" aria-hidden="true">♞</span>
-  </div>
-</aside>
 <div id="app">
   <header class="barra">
     <button id="btnSonido">🔊 Sonido</button>
@@ -184,7 +147,6 @@
   </footer>
 </div>
 
-<div id="toast"></div>
 
 <div id="modal"><div class="carta">
   <div class="quien" id="mQuien"></div>
@@ -222,16 +184,6 @@
   </div>
 </div></div>
 
-<div id="modalAd"><div class="carta" style="text-align:center">
-  <h2 id="mAdTit">📺 Pausa publicitaria</h2>
-  <p class="sub" id="mAdSub">Espera mientras se reproduce la pausa publicitaria.</p>
-  <div class="ad-player" id="mAdPlayer">
-    <div class="play">▶</div>
-    <span class="label" id="mAdLabel">Espacio publicitario del club</span>
-  </div>
-  <div class="crono"><div class="barra-t" id="mAdBar"><i id="mAdBarI"></i></div><span class="seg" id="mAdSeg">15s</span></div>
-  <button class="btnAd" id="mAdCerrar" disabled>Cerrar</button>
-</div></div>
 
 <script>
 /* ====================== I18N ====================== */
@@ -282,15 +234,6 @@ const I18N = {
     streakCount: " (racha {{n}})",
     wrong: "Fallo.",
     timeUp: "⏱ ¡Tiempo agotado!",
-    retryAd: "📺 Ver vídeo para nuevo intento",
-    rewardOk: "🎁 ¡Recompensa conseguida! Nuevo intento.",
-    rewardLoading: "Pausa publicitaria",
-    rewardWait: "Espera mientras se reproduce la pausa publicitaria",
-    rewardPlaceholder: "Espacio publicitario del club",
-    adSim: "Simulando anuncio de prueba…",
-    adFail: "No se pudo cargar el vídeo. Inténtalo de nuevo.",
-    adLabel: "Publicidad",
-    adPromos: ["Tu club de ajedrez puede aparecer aquí", "Próximo torneo: anuncia las inscripciones de tu club", "Entrena cada día y sube en la clasificación"],
     nextPlayer: "Pasa el turno al siguiente jugador.",
     spinAgain: "Vuelve a tirar.",
     finalCorrect: "¡Pregunta final acertada! {{nombre}} gana la partida 🏆",
@@ -382,15 +325,6 @@ const I18N = {
     streakCount: " (streak {{n}})",
     wrong: "Wrong.",
     timeUp: "⏱ Time's up!",
-    retryAd: "📺 Watch a video for another try",
-    rewardOk: "🎁 Reward earned! New attempt.",
-    rewardLoading: "Advertising break",
-    rewardWait: "Please wait while the advertising break plays",
-    rewardPlaceholder: "Club advertising space",
-    adSim: "Simulating a test ad…",
-    adFail: "The video could not be loaded. Try again.",
-    adLabel: "Advertisement",
-    adPromos: ["Your chess club could appear here", "Next tournament: promote your club registrations", "Train every day and climb the leaderboard"],
     nextPlayer: "Pass the turn to the next player.",
     spinAgain: "Roll again.",
     finalCorrect: "Final question correct! {{nombre}} wins the game 🏆",
@@ -809,7 +743,6 @@ function fenAMatriz(fen){
   });
 }
 function preguntarTablero(cat){
-  S.reintentoUsado=false;
   const j=J(), niv=nivelDef(), p=getPuzzles()[Math.floor(Math.random()*PUZZLES_BASE.length)];
   const quien=document.getElementById("mQuien");
   quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
@@ -861,7 +794,6 @@ function preguntarTablero(cat){
 }
 
 async function preguntar(){
-  S.reintentoUsado=false;
   const j=J(), cat=catActual(), niv0=nivelDef();
   if(cat.id==="problemas" && PUZZLES_BASE.length && Math.random()<0.5){ preguntarTablero(cat); return; }
   const q=siguientePregunta(cat), niv=niv0;
@@ -899,63 +831,6 @@ async function preguntar(){
   arrancarCrono(niv.seg, ()=>responder(null,false,cat,q,true));
 }
 
-/* ---------- bonificación por pausa publicitaria de 15 s ---------- */
-function mostrarToast(msg){
-  const t=document.getElementById("toast");
-  t.textContent=msg; t.classList.add("on");
-  setTimeout(()=>t.classList.remove("on"),2200);
-}
-function otorgarNuevoIntento(){
-  if(S.cierreT){ clearTimeout(S.cierreT); S.cierreT=null; }
-  S.reintentoUsado=true;
-  document.getElementById("modal").classList.remove("on");
-  mostrarToast(t("rewardOk"));
-  setTimeout(()=>{ preguntar(); },700);
-}
-function lanzarAnuncioNativo(){
-  try{
-    if(window.Android && typeof window.Android.showRewarded==="function"){
-      window.onRewardedCompleted=function(){ window.onRewardedCompleted=undefined; otorgarNuevoIntento(); };
-      window.Android.showRewarded();
-      return true;
-    }
-    if(window.Android && typeof window.Android.showInterstitial==="function"){
-      window.onRewardedCompleted=function(){ window.onRewardedCompleted=undefined; otorgarNuevoIntento(); };
-      window.Android.showInterstitial();
-      return true;
-    }
-  }catch(e){ console.warn("Anuncio nativo no disponible", e); }
-  return false;
-}
-function pedirRecompensa(){
-  if(lanzarAnuncioNativo()) return;
-  const modalAd=document.getElementById("modalAd");
-  const barraI=document.getElementById("mAdBarI");
-  const seg=document.getElementById("mAdSeg");
-  const cerrar=document.getElementById("mAdCerrar");
-  document.getElementById("mAdTit").textContent="📺 "+t("rewardLoading");
-  document.getElementById("mAdSub").textContent=t("rewardWait");
-  document.getElementById("mAdLabel").textContent=t("rewardPlaceholder");
-  cerrar.textContent=t("close");
-  cerrar.disabled=true;
-  modalAd.classList.add("on");
-  const total=15;
-  const fin=Date.now()+total*1000;
-  let id=null;
-  const pinta=()=>{
-    const resta=Math.max(0, fin-Date.now());
-    const s=Math.ceil(resta/1000);
-    seg.textContent=s+"s";
-    barraI.style.width=(resta/(total*1000)*100)+"%";
-    if(resta<=0){
-      clearInterval(id);
-      modalAd.classList.remove("on");
-      otorgarNuevoIntento();
-    }
-  };
-  pinta();
-  id=setInterval(pinta,250);
-}
 
 function responder(btn,bien,cat,q,porTiempo){
   const ops=document.getElementById("mOps");
@@ -994,15 +869,6 @@ function responder(btn,bien,cat,q,porTiempo){
     const cab = porTiempo ? t("timeUp") : t("wrong");
     const mFin=document.getElementById("mFin");
     mFin.textContent = cab + " " + (S.numJug>1 ? t("nextPlayer") : t("spinAgain"));
-    if(!S.reintentoUsado){
-      const bAd=document.createElement("button");
-      bAd.type="button";
-      bAd.className="btnAd";
-      bAd.textContent=t("retryAd");
-      bAd.onclick=pedirRecompensa;
-      mFin.appendChild(document.createElement("br"));
-      mFin.appendChild(bAd);
-    }
   }
   pintarHUD();
   S.cierreT=setTimeout(()=>{
@@ -1147,8 +1013,6 @@ function aplicarIdiomaUI(){
   document.querySelector("#modalVitrina .sub").textContent = t("trophyDesc");
   document.getElementById("btnCerrarVitrina").textContent = t("close");
   document.getElementById("btnResetVitrina").textContent = t("emptyTrophies");
-  document.getElementById("topAd").setAttribute("aria-label", t("adLabel"));
-  document.getElementById("topAdLabel").textContent = t("adLabel");
 }
 
 function pintarSetup(){
@@ -1241,17 +1105,6 @@ async function traducirBanco(){
 /* ====================== CARGA ====================== */
 async function init(){
   if(window.self !== window.top) document.documentElement.classList.add("embedded");
-  const adPromos=t("adPromos");
-  let adPromoIndex=0;
-  if(Array.isArray(adPromos) && adPromos.length){
-    document.getElementById("topAdCopy").textContent=adPromos[0];
-    setInterval(()=>{
-      adPromoIndex=(adPromoIndex+1)%adPromos.length;
-      const copy=document.getElementById("topAdCopy");
-      copy.style.opacity="0";
-      setTimeout(()=>{ copy.textContent=adPromos[adPromoIndex]; copy.style.opacity="1"; },250);
-    },6500);
-  }
   aplicarIdiomaUI();
   cargarVitrina(); pintarVitrina(); cargarFondo();
   pintarLeyenda(); actualizarBtnNivel(); pintarSetup();

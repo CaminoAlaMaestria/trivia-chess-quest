@@ -5,7 +5,6 @@ import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
 import { translateQuestions } from "../lib/translate";
 import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
-import { RewardedAdModal, showNativeAd } from "../lib/rewarded";
 import { shuffle } from "../lib/questions";
 import {
   backgroundUrl,
@@ -56,26 +55,6 @@ function ThemedPage() {
   const [loading, setLoading] = useState(false);
   const [limit, setLimit] = useState(0);
   const [move, setMove] = useState<string | null>(null);
-  const [retries, setRetries] = useState(0);
-  const [adUsed, setAdUsed] = useState(false);
-
-  const [rewardOpen, setRewardOpen] = useState(false);
-  const grantRetry = () => {
-    setPicked(null);
-    setMove(null);
-    setAdUsed(true);
-    setRetries((r) => r + 1);
-  };
-  const requestReward = () => {
-    if (showNativeAd(grantRetry)) return;
-    setRewardOpen(true);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined") window.onRewardedCompleted = undefined;
-    };
-  }, []);
 
   useEffect(() => {
     listPacks().then(setPacks).catch(() => setPacks([]));
@@ -110,7 +89,7 @@ function ThemedPage() {
 
   const left = useQuestionTimer(
     limit,
-    `${packId ?? ""}-${index}-${retries}`,
+    `${packId ?? ""}-${index}`,
     Boolean(packId) && !loading && !done && !!q && picked === null,
     () => setPicked(-1),
   );
@@ -143,7 +122,6 @@ function ThemedPage() {
       setIndex((i) => i + 1);
       setPicked(null);
       setMove(null);
-      setAdUsed(false);
     } else {
       setDone(true);
     }
@@ -302,14 +280,6 @@ function ThemedPage() {
                           : t("theme.wrong", { a: q.opciones[q.correcta] ?? "" })}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
-                    {picked !== q.correcta && !adUsed && (
-                      <button
-                        onClick={() => requestReward()}
-                        className="rounded-lg border border-[#e0a63c] px-4 py-2 font-bold text-[#e0a63c] hover:bg-[#e0a63c]/10"
-                      >
-                        {t("reward.watch")}
-                      </button>
-                    )}
                     <button
                       onClick={next}
                       className="rounded-lg bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-4 py-2 font-bold text-[#25150a]"
@@ -342,16 +312,6 @@ function ThemedPage() {
           )}
         </section>
       </div>
-      <RewardedAdModal
-        open={rewardOpen}
-        onClose={() => setRewardOpen(false)}
-        onReward={grantRetry}
-        loadingMessage={t("reward.loading")}
-        waitMessage={t("reward.wait")}
-        placeholderMessage={t("reward.placeholder")}
-        grantedMessage={t("reward.granted")}
-        closeLabel={t("reward.close")}
-      />
     </main>
   );
 }
