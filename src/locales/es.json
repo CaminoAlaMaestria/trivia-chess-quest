@@ -8,10 +8,6 @@
   "intro": "Tablero circular con ruleta, 6 quesitos por categoría y casillas sede. Juega de 1 a 6 jugadores: consigue los 6 quesitos (en las sedes o acertando 3 preguntas seguidas, que dan el quesito del color de la casilla), vuelve a la casilla de salida del peón, sube por el radio central hasta el centro y acierta la pregunta final al azar para ganar. 6 niveles con tiempo por pregunta y una vitrina donde se guardan los trofeos de pieza que vas ganando.",
   "fullscreen": "Abrir a pantalla completa",
   "footer": "Aplicación web: juega desde el navegador o instálala en el móvil. Las preguntas se actualizan solas.",
-  "ad.label": "Publicidad",
-  "ad.promo.club": "Tu club de ajedrez puede aparecer aquí",
-  "ad.promo.tournament": "Próximo torneo: anuncia las inscripciones de tu club",
-  "ad.promo.training": "Entrena cada día y sube en la clasificación",
   "category.historia": "Historia del ajedrez",
   "category.historicos": "Jugadores históricos",
   "category.actuales": "Jugadores actuales",
@@ -271,11 +267,5 @@
   "auth.signOut": "Cerrar sesión",
   "auth.needLogin": "Esta página es solo para el creador. Inicia sesión para continuar.",
   "auth.notCreator": "Tu cuenta no tiene permiso para editar las preguntas del Trivial.",
-  "auth.loading": "Comprobando acceso…",
-  "reward.watch": "📺 Ver vídeo para nuevo intento",
-  "reward.granted": "¡Recompensa conseguida! Tienes un nuevo intento.",
-  "reward.loading": "Pausa publicitaria",
-  "reward.wait": "Espera mientras se reproduce la pausa publicitaria",
-  "reward.placeholder": "Espacio publicitario del club",
-  "reward.close": "Cerrar"
+  "auth.loading": "Comprobando acceso…"
 }

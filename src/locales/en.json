@@ -8,10 +8,6 @@
   "intro": "Circular board with spinner, 6 wedges per category, and headquarters squares. Play 1 to 6 players: collect all 6 wedges (at headquarters or by answering 3 questions in a row, which awards the wedge of the square color), return to the pawn's starting square, climb the central spoke to the center, and answer the random final question to win. 6 levels with a timer per question and a trophy case that stores the piece trophies you earn.",
   "fullscreen": "Open fullscreen",
   "footer": "Web app: play from your browser or install it on your phone. Questions update automatically.",
-  "ad.label": "Advertisement",
-  "ad.promo.club": "Your chess club could appear here",
-  "ad.promo.tournament": "Next tournament: promote your club registrations",
-  "ad.promo.training": "Train every day and climb the leaderboard",
   "category.historia": "History of chess",
   "category.historicos": "Historic players",
   "category.actuales": "Current players",
@@ -271,11 +267,5 @@
   "auth.signOut": "Sign out",
   "auth.needLogin": "This page is for the creator only. Sign in to continue.",
   "auth.notCreator": "Your account is not allowed to edit the Trivia questions.",
-  "auth.loading": "Checking access…",
-  "reward.watch": "📺 Watch video for another try",
-  "reward.granted": "Reward earned! You get another try.",
-  "reward.loading": "Advertising break",
-  "reward.wait": "Please wait while the advertising break plays",
-  "reward.placeholder": "Club advertising space",
-  "reward.close": "Close"
+  "auth.loading": "Checking access…"
 }
