@@ -302,14 +302,6 @@ function ThemedPage() {
                           : t("theme.wrong", { a: q.opciones[q.correcta] ?? "" })}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
-                    {picked !== q.correcta && !adUsed && (
-                      <button
-                        onClick={() => requestReward()}
-                        className="rounded-lg border border-[#e0a63c] px-4 py-2 font-bold text-[#e0a63c] hover:bg-[#e0a63c]/10"
-                      >
-                        {t("reward.watch")}
-                      </button>
-                    )}
                     <button
                       onClick={next}
                       className="rounded-lg bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-4 py-2 font-bold text-[#25150a]"
