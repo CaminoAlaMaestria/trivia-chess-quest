@@ -123,8 +123,7 @@ function RootComponent() {
   return (
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
-        <TopAdBanner />
-        <div className="min-h-screen pt-16">
+        <div className="min-h-screen">
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
         </div>
