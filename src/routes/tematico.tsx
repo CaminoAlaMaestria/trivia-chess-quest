@@ -90,7 +90,7 @@ function ThemedPage() {
 
   const left = useQuestionTimer(
     limit,
-    `${packId ?? ""}-${index}-${retries}`,
+    `${packId ?? ""}-${index}`,
     Boolean(packId) && !loading && !done && !!q && picked === null,
     () => setPicked(-1),
   );
