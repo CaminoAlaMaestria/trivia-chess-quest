@@ -342,16 +342,6 @@ function ThemedPage() {
           )}
         </section>
       </div>
-      <RewardedAdModal
-        open={rewardOpen}
-        onClose={() => setRewardOpen(false)}
-        onReward={grantRetry}
-        loadingMessage={t("reward.loading")}
-        waitMessage={t("reward.wait")}
-        placeholderMessage={t("reward.placeholder")}
-        grantedMessage={t("reward.granted")}
-        closeLabel={t("reward.close")}
-      />
     </main>
   );
 }
