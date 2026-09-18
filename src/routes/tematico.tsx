@@ -123,7 +123,6 @@ function ThemedPage() {
       setIndex((i) => i + 1);
       setPicked(null);
       setMove(null);
-      setAdUsed(false);
     } else {
       setDone(true);
     }
