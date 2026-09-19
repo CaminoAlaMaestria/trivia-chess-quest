@@ -40,8 +40,8 @@
   #escena{position:relative;z-index:1;display:flex;align-items:center;
     justify-content:center;transform-style:preserve-3d;flex:none;
     transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-  #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(34%) rotateX(52deg) rotateZ(-1.5deg)}
-  #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(30%) rotateX(0deg)}
+  #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(16%) rotateX(44deg) rotateZ(-1.5deg)}
+  #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(12%) rotateX(0deg)}
 
   #madera{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
     width:100%;height:100%;border-radius:14px;pointer-events:none;
@@ -83,8 +83,9 @@
   .jug .ficha{width:14px;height:14px;border-radius:50%;border:2px solid #fff}
   .jug .qs{display:flex;gap:3px}
   .jug .qs i{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid #ffffff55}
-  .leyenda{position:absolute;top:8px;right:8px;background:#0a1d1fdd;border:1px solid #ffffff22;
+  .leyenda{display:none;position:absolute;top:8px;right:8px;background:#0a1d1fdd;border:1px solid #ffffff22;
     border-radius:12px;padding:8px 10px;font-size:13px;max-width:56%}
+  .leyenda.on{display:block}
   .leyenda div{display:flex;gap:8px;align-items:center;margin:3px 0}
   .leyenda i{width:14px;height:14px;border-radius:3px;display:inline-block}
   #modal,#modalIni,#modalVitrina{position:fixed;inset:0;background:#02100fcc;display:none;align-items:center;
@@ -963,8 +964,8 @@ function aplicarFondo(){
   try{ localStorage.setItem(FKEY,FONDOS[fondoIdx].id); }catch(e){}
 }
 function cargarFondo(){
-  let id="ninguno";
-  try{ id=localStorage.getItem(FKEY)||"ninguno"; }catch(e){}
+  let id="casa";
+  try{ id=localStorage.getItem(FKEY)||"casa"; }catch(e){}
   const k=FONDOS.findIndex(f=>f.id===id); fondoIdx=k<0?0:k; aplicarFondo();
 }
 document.getElementById("btnFondo").onclick=()=>{
@@ -973,7 +974,7 @@ document.getElementById("btnFondo").onclick=()=>{
 };
 document.getElementById("btnLeyenda").onclick=()=>{
   const l=document.getElementById("leyenda");
-  l.style.display = l.style.display==="none" ? "block":"none";
+  l.classList.toggle("on");
 };
 document.getElementById("btnNueva").onclick=()=>{
   pararCrono();
@@ -982,6 +983,11 @@ document.getElementById("btnNueva").onclick=()=>{
   pintarSetup();
 };
 document.getElementById("btnEmpezar").onclick=()=>{
+  if(FONDOS[fondoIdx].id==="ninguno"){
+    fondoIdx=FONDOS.findIndex(f=>f.id==="casa");
+    aplicarFondo();
+  }
+  document.getElementById("leyenda").classList.remove("on");
   document.getElementById("modalIni").classList.remove("on");
   empezar();
 };
@@ -1171,8 +1177,7 @@ function ajustarEscena(){
   if(!w||!e) return;
   const W=w.clientWidth, H=w.clientHeight;
   const apaisado = W/H >= 1;
-  /* el tablero debe caber sobre la mesa/toalla: mucho más pequeño que el área visible */
-  const lado = Math.max(120, Math.min(W*(apaisado?0.62:0.62), H*(apaisado?0.72:0.32)));
+  const lado = Math.max(180, Math.min(W*(apaisado?0.62:0.9), H*(apaisado?0.72:0.62)));
   e.style.width=lado+"px"; e.style.height=lado+"px";
 }
 
