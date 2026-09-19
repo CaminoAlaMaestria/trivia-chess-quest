@@ -1,0 +1,1 @@
+ALTER TABLE public.tournament_players ADD COLUMN IF NOT EXISTS ms_total integer NOT NULL DEFAULT 0;

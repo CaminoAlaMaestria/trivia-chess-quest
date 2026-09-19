@@ -192,6 +192,7 @@ export type Database = {
           created_at: string
           finished: boolean
           id: string
+          ms_total: number
           name: string
           points: number
           room_id: string
@@ -203,6 +204,7 @@ export type Database = {
           created_at?: string
           finished?: boolean
           id?: string
+          ms_total?: number
           name: string
           points?: number
           room_id: string
@@ -214,6 +216,7 @@ export type Database = {
           created_at?: string
           finished?: boolean
           id?: string
+          ms_total?: number
           name?: string
           points?: number
           room_id?: string

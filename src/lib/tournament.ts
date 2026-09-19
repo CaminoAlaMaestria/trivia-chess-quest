@@ -96,12 +96,26 @@ export interface StandingRow {
   participant: Participant;
   points: number;
   correct: number;
+  /** Total answering time in ms; lower wins ties. */
+  ms: number;
 }
 
+/** Points, then correct answers, then fastest total answering time. */
 export function sortStandings(rows: StandingRow[]): StandingRow[] {
   return rows
     .slice()
-    .sort((x, y) => y.points - x.points || y.correct - x.correct);
+    .sort(
+      (x, y) =>
+        y.points - x.points || y.correct - x.correct || (x.ms || 0) - (y.ms || 0),
+    );
+}
+
+/** Plausible answering time for a simulated bot round, in ms. */
+export function simulateBotMs(questions: number, difficulty: Difficulty = "normal"): number {
+  const base = difficulty === "dificil" ? 4200 : difficulty === "facil" ? 8200 : 6200;
+  let total = 0;
+  for (let i = 0; i < questions; i++) total += base * (0.6 + Math.random() * 0.8);
+  return Math.round(total);
 }
 
 export function finalScore(correct: number, placement: number, total: number): number {
