@@ -93,6 +93,7 @@ function TournamentPage() {
   const [localNames, setLocalNames] = useState<string[]>(["", ""]);
   const [room, setRoom] = useState<Room | null>(null);
   const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
+  const [isRoomHost, setIsRoomHost] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [isPublicRoom, setIsPublicRoom] = useState(false);
   const [publicRooms, setPublicRooms] = useState<PublicRoom[]>([]);
@@ -331,6 +332,7 @@ function TournamentPage() {
       });
       setRoom(res.room);
       setRoomPlayers([res.player]);
+      setIsRoomHost(true);
       setPhase("lobby");
     } catch {
       setSetupError(t("tour.roomError"));
@@ -343,6 +345,7 @@ function TournamentPage() {
     try {
       const res = await joinRoom(joinCode, playerName.trim());
       setRoom(res.room);
+      setIsRoomHost(false);
       setLimit(res.room.time_limit);
       setPackId(res.room.pack_id ?? "");
       setPhase("lobby");
@@ -358,6 +361,7 @@ function TournamentPage() {
       const res = await joinPublicRoom(roomId, playerName.trim());
       setRoom(res.room);
       setRoomPlayers([res.player]);
+      setIsRoomHost(false);
       setLimit(res.room.time_limit);
       setPackId(res.room.pack_id ?? "");
       setPhase("lobby");
@@ -867,12 +871,14 @@ function TournamentPage() {
               ))}
             </ul>
             <p className="mt-4 text-sm text-[#f4ead8]/70">{t("tour.waiting")}</p>
-            <button
-              onClick={handleStartRoom}
-              className="mt-4 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
-            >
-              {t("tour.startNow")}
-            </button>
+            {isRoomHost && (
+              <button
+                onClick={handleStartRoom}
+                className="mt-4 rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
+              >
+                {t("tour.startNow")}
+              </button>
+            )}
             {setupError && <p className="mt-3 text-sm text-red-300">{setupError}</p>}
           </div>
         )}
