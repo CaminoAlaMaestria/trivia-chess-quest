@@ -238,6 +238,7 @@ export type Database = {
           format: string
           host_name: string
           id: string
+          is_public: boolean
           lang: string
           pack_id: string | null
           questions: number
@@ -254,6 +255,7 @@ export type Database = {
           format?: string
           host_name: string
           id?: string
+          is_public?: boolean
           lang?: string
           pack_id?: string | null
           questions?: number
@@ -270,6 +272,7 @@ export type Database = {
           format?: string
           host_name?: string
           id?: string
+          is_public?: boolean
           lang?: string
           pack_id?: string | null
           questions?: number
