@@ -18,6 +18,7 @@ import {
   pairRound,
   roundRobin,
   simulateBotScore,
+  simulateBotMs,
   simulateMatch,
   sortStandings,
   type Format,
@@ -100,6 +101,7 @@ function TournamentPage() {
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [humanIdx, setHumanIdx] = useState(0);
   const [humanScores, setHumanScores] = useState<number[]>([]);
+  const [humanMs, setHumanMs] = useState<number[]>([]);
   const [size, setSize] = useState(4);
   const [online, setOnline] = useState(true);
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -126,6 +128,9 @@ function TournamentPage() {
   const [roundCorrect, setRoundCorrect] = useState(0);
   const [totalCorrect, setTotalCorrect] = useState(0);
   const [totalAnswered, setTotalAnswered] = useState(0);
+  const [roundMs, setRoundMs] = useState(0);
+  const [totalMs, setTotalMs] = useState(0);
+  const [qStart, setQStart] = useState(0);
   const [standings, setStandings] = useState<StandingRow[]>([]);
   const [summary, setSummary] = useState<RoundSummary | null>(null);
   const [eliminated, setEliminated] = useState(false);
@@ -196,6 +201,10 @@ function TournamentPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opponents, room?.id, phase, packId, locale]);
 
+  useEffect(() => {
+    if (phase === "playing") setQStart(Date.now());
+  }, [phase, qIndex, humanIdx]);
+
   const options = useMemo(() => {
     const q = questions[qIndex];
     if (!q) return [];
@@ -248,9 +257,10 @@ function TournamentPage() {
     setSchedule(format === "liga" ? roundRobin(list) : []);
     setTotalRounds(rounds);
     setRoundIndex(0);
-    setStandings(list.map((p) => ({ participant: p, points: 0, correct: 0 })));
+    setStandings(list.map((p) => ({ participant: p, points: 0, correct: 0, ms: 0 })));
     setTotalCorrect(0);
     setTotalAnswered(0);
+    setTotalMs(0);
     setEliminated(false);
     setSaveState("idle");
     startRound(all, 0);
@@ -261,6 +271,7 @@ function TournamentPage() {
     setQIndex(0);
     setPicked(null);
     setRoundCorrect(0);
+    setRoundMs(0);
     setRoundIndex(index);
     setPhase("playing");
   }
@@ -281,8 +292,11 @@ function TournamentPage() {
     setTotalRounds(1);
     setTotalCorrect(0);
     setTotalAnswered(0);
+    setRoundMs(0);
+    setTotalMs(0);
     setHumanIdx(0);
     setHumanScores([]);
+    setHumanMs([]);
     setSaveState("idle");
     setPhase(opponents === "local" ? "turn" : "playing");
   }
@@ -290,17 +304,24 @@ function TournamentPage() {
   function finishHumanTurn() {
     const scores = [...humanScores, roundCorrect];
     setHumanScores(scores);
+    setHumanMs([...humanMs, roundMs]);
     if (opponents === "local" && humanIdx + 1 < humanNames.length) {
       setHumanIdx(humanIdx + 1);
       setQIndex(0);
       setPicked(null);
       setMove(null);
       setRoundCorrect(0);
+      setRoundMs(0);
       setPhase("turn");
       return;
     }
     if (opponents === "online" && room) {
-      submitRoomResult({ roomId: room.id, points: roundCorrect * 10, correct: roundCorrect }).catch(
+      submitRoomResult({
+        roomId: room.id,
+        points: roundCorrect * 10,
+        correct: roundCorrect,
+        msTotal: roundMs,
+      }).catch(
         () => setSetupError(t("tour.roomError")),
       );
     }
@@ -312,6 +333,7 @@ function TournamentPage() {
     setPicked(null);
     setMove(null);
     setRoundCorrect(0);
+    setRoundMs(0);
     setPhase("playing");
   }
 
@@ -389,6 +411,9 @@ function TournamentPage() {
     const q = questions[qIndex];
     if (!q) return;
     setPicked(optionIndex);
+    const spent = qStart ? Math.max(0, Date.now() - qStart) : 0;
+    setRoundMs((m) => m + spent);
+    setTotalMs((m) => m + spent);
     const ok = !forceWrong && optionIndex === q.correcta;
     if (ok) setRoundCorrect((c) => c + 1);
     setTotalCorrect((c) => c + (ok ? 1 : 0));
@@ -444,22 +469,23 @@ function TournamentPage() {
 
     // update standings
     const next = standings.map((row) => ({ ...row }));
-    const bump = (id: string, points: number, correct: number) => {
+    const bump = (id: string, points: number, correct: number, ms: number) => {
       const row = next.find((r) => r.participant.id === id);
       if (row) {
         row.points += points;
         row.correct += correct;
+        row.ms += ms;
       }
     };
     if (opponent) {
       const drew = roundCorrect === oppScore;
-      bump("player", drew ? 1 : playerWon ? 3 : 0, roundCorrect);
-      bump(opponent.id, drew ? 1 : playerWon ? 0 : 3, oppScore);
+      bump("player", drew ? 1 : playerWon ? 3 : 0, roundCorrect, roundMs);
+      bump(opponent.id, drew ? 1 : playerWon ? 0 : 3, oppScore, simulateBotMs(Q_PER_MATCH, difficulty));
     }
     for (const m of others) {
       const drew = m.scoreA === m.scoreB;
-      bump(m.a.id, drew ? 1 : m.winnerId === m.a.id ? 3 : 0, m.scoreA);
-      bump(m.b.id, drew ? 1 : m.winnerId === m.b.id ? 3 : 0, m.scoreB);
+      bump(m.a.id, drew ? 1 : m.winnerId === m.a.id ? 3 : 0, m.scoreA, simulateBotMs(Q_PER_MATCH, difficulty));
+      bump(m.b.id, drew ? 1 : m.winnerId === m.b.id ? 3 : 0, m.scoreB, simulateBotMs(Q_PER_MATCH, difficulty));
     }
     setStandings(next);
 
@@ -511,10 +537,12 @@ function TournamentPage() {
         if (rowA) {
           rowA.points += m.winnerId === m.a.id ? 3 : 0;
           rowA.correct += m.scoreA;
+          rowA.ms += simulateBotMs(Q_PER_MATCH, difficulty);
         }
         if (rowB) {
           rowB.points += m.winnerId === m.b.id ? 3 : 0;
           rowB.correct += m.scoreB;
+          rowB.ms += simulateBotMs(Q_PER_MATCH, difficulty);
         }
         winners.push(w);
       }
@@ -1042,8 +1070,8 @@ function TournamentPage() {
             {opponents === "local" ? (
               <ul className="mt-4 space-y-1 text-sm">
                 {humanNames
-                  .map((n, i) => ({ n, c: humanScores[i] ?? 0 }))
-                  .sort((a, b) => b.c - a.c)
+                  .map((n, i) => ({ n, c: humanScores[i] ?? 0, ms: humanMs[i] ?? 0 }))
+                  .sort((a, b) => b.c - a.c || a.ms - b.ms)
                   .map((r, i) => (
                     <li key={r.n} className={i === 0 ? "font-bold text-[#e0a63c]" : ""}>
                       {i + 1}. {r.n} — {r.c * 10} {t("tour.pts")} · {r.c}
@@ -1057,7 +1085,12 @@ function TournamentPage() {
                 </p>
                 <ul className="mt-2 space-y-1 text-sm">
                   {[...roomPlayers]
-                    .sort((a, b) => b.points - a.points)
+                    .sort(
+                      (a, b) =>
+                        b.points - a.points ||
+                        b.correct - a.correct ||
+                        (a.ms_total || 0) - (b.ms_total || 0),
+                    )
                     .map((p, i) => (
                       <li
                         key={p.id}
