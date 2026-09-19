@@ -1074,7 +1074,8 @@ function TournamentPage() {
                   .sort((a, b) => b.c - a.c || a.ms - b.ms)
                   .map((r, i) => (
                     <li key={r.n} className={i === 0 ? "font-bold text-[#e0a63c]" : ""}>
-                      {i + 1}. {r.n} — {r.c * 10} {t("tour.pts")} · {r.c}
+                      {i + 1}. {r.n} — {r.c * 10} {t("tour.pts")} · {r.c} ·{" "}
+                      {(r.ms / 1000).toFixed(1)}s
                     </li>
                   ))}
               </ul>
@@ -1097,7 +1098,9 @@ function TournamentPage() {
                         className={p.client_id === clientId() ? "font-bold text-[#e0a63c]" : ""}
                       >
                         {i + 1}. {p.name} —{" "}
-                        {p.finished ? `${p.points} ${t("tour.pts")} · ${p.correct}` : t("tour.pending")}
+                        {p.finished
+                          ? `${p.points} ${t("tour.pts")} · ${p.correct} · ${((p.ms_total || 0) / 1000).toFixed(1)}s`
+                          : t("tour.pending")}
                       </li>
                     ))}
                 </ul>
@@ -1145,7 +1148,7 @@ function TournamentPage() {
                     className={row.participant.id === "player" ? "font-bold text-[#e0a63c]" : ""}
                   >
                     {i + 1}. {row.participant.name} — {row.points} {t("tour.pts")} ·{" "}
-                    {row.correct}
+                    {row.correct} · {(row.ms / 1000).toFixed(1)}s
                   </li>
                 ))}
               </ul>
