@@ -329,7 +329,7 @@ export async function deleteTriviaQuestionServer(input: unknown) {
 
 const ROOM_COLS =
   "id, code, host_name, format, pack_id, time_limit, difficulty, questions, seed, status, lang, club_id, is_public";
-const ROOM_PLAYER_COLS = "id, room_id, name, client_id, points, correct, finished";
+const ROOM_PLAYER_COLS = "id, room_id, name, client_id, points, correct, finished, ms_total";
 
 interface RoomRow {
   id: string;
@@ -542,10 +542,11 @@ export async function submitRoomResultServer(input: unknown) {
   const client_id = clientToken(i["clientId"]);
   const points = Math.max(0, Math.min(10000, Math.round(Number(i["points"]) || 0)));
   const correct = Math.max(0, Math.min(500, Math.round(Number(i["correct"]) || 0)));
+  const ms_total = Math.max(0, Math.min(36000000, Math.round(Number(i["msTotal"]) || 0)));
 
   const { error } = await supabaseAdmin
     .from("tournament_players")
-    .update({ points, correct, finished: true })
+    .update({ points, correct, finished: true, ms_total })
     .eq("room_id", roomId)
     .eq("client_id", client_id);
   if (error) throw new Error("Could not submit result");

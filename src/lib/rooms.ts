@@ -28,11 +28,12 @@ export interface RoomPlayer {
   points: number;
   correct: number;
   finished: boolean;
+  ms_total: number;
 }
 
 const ROOM_COLS =
   "id, code, host_name, format, pack_id, time_limit, difficulty, questions, seed, status, lang, club_id, is_public";
-const PLAYER_COLS = "id, room_id, name, client_id, points, correct, finished";
+const PLAYER_COLS = "id, room_id, name, client_id, points, correct, finished, ms_total";
 
 /** Stable per-device id so a player keeps their seat after a refresh. */
 export function clientId(): string {
@@ -117,6 +118,7 @@ export async function submitRoomResult(input: {
   roomId: string;
   points: number;
   correct: number;
+  msTotal: number;
 }): Promise<void> {
   const { submitRoomResultFn } = await import("./writes.functions");
   await submitRoomResultFn({ data: { ...input, clientId: clientId() } });
