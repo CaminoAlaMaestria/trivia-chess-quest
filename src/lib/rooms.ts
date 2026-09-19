@@ -13,6 +13,11 @@ export interface Room {
   status: string;
   lang: string;
   club_id: string | null;
+  is_public: boolean;
+}
+
+export interface PublicRoom extends Room {
+  player_count: number;
 }
 
 export interface RoomPlayer {
@@ -26,7 +31,7 @@ export interface RoomPlayer {
 }
 
 const ROOM_COLS =
-  "id, code, host_name, format, pack_id, time_limit, difficulty, questions, seed, status, lang, club_id";
+  "id, code, host_name, format, pack_id, time_limit, difficulty, questions, seed, status, lang, club_id, is_public";
 const PLAYER_COLS = "id, room_id, name, client_id, points, correct, finished";
 
 /** Stable per-device id so a player keeps their seat after a refresh. */
@@ -52,23 +57,18 @@ export async function getRoomByCode(code: string): Promise<Room | null> {
 }
 
 export async function getRoom(id: string): Promise<Room | null> {
-  const { data, error } = await supabase
-    .from("tournament_rooms")
-    .select(ROOM_COLS)
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw error;
-  return (data as Room | null) ?? null;
+  const { getRoomFn } = await import("./writes.functions");
+  return (await getRoomFn({ data: { roomId: id, clientId: clientId() } })) as Room | null;
 }
 
 export async function listRoomPlayers(roomId: string): Promise<RoomPlayer[]> {
-  const { data, error } = await supabase
-    .from("tournament_players")
-    .select(PLAYER_COLS)
-    .eq("room_id", roomId)
-    .order("created_at");
-  if (error) throw error;
-  return (data ?? []) as RoomPlayer[];
+  const { listRoomPlayersFn } = await import("./writes.functions");
+  return (await listRoomPlayersFn({ data: { roomId, clientId: clientId() } })) as RoomPlayer[];
+}
+
+export async function listPublicRooms(): Promise<PublicRoom[]> {
+  const { listPublicRoomsFn } = await import("./writes.functions");
+  return (await listPublicRoomsFn()) as PublicRoom[];
 }
 
 export async function createRoom(input: {
@@ -80,6 +80,7 @@ export async function createRoom(input: {
   questions: number;
   lang: string;
   clubId?: string | null;
+  isPublic: boolean;
 }): Promise<{ room: Room; player: RoomPlayer }> {
   const { createRoomFn } = await import("./writes.functions");
   return (await createRoomFn({ data: { ...input, clientId: clientId() } })) as {
@@ -91,6 +92,17 @@ export async function createRoom(input: {
 export async function joinRoom(code: string, name: string): Promise<{ room: Room; player: RoomPlayer }> {
   const { joinRoomFn } = await import("./writes.functions");
   return (await joinRoomFn({ data: { code, name, clientId: clientId() } })) as {
+    room: Room;
+    player: RoomPlayer;
+  };
+}
+
+export async function joinPublicRoom(
+  roomId: string,
+  name: string,
+): Promise<{ room: Room; player: RoomPlayer }> {
+  const { joinRoomFn } = await import("./writes.functions");
+  return (await joinRoomFn({ data: { roomId, name, clientId: clientId() } })) as {
     room: Room;
     player: RoomPlayer;
   };
