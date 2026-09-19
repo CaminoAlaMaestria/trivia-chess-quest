@@ -31,12 +31,15 @@ import {
   clientId,
   createRoom,
   joinRoom,
+  joinPublicRoom,
   listRoomPlayers,
+  listPublicRooms,
   getRoom,
   startRoom,
   submitRoomResult,
   type Room,
   type RoomPlayer,
+  type PublicRoom,
 } from "../lib/rooms";
 import { createClub, listClubs, submitScore, type Club } from "../lib/clubs";
 import { listPackQuestions, listPacks, type Pack } from "../lib/packs";
@@ -91,6 +94,9 @@ function TournamentPage() {
   const [room, setRoom] = useState<Room | null>(null);
   const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
   const [joinCode, setJoinCode] = useState("");
+  const [isPublicRoom, setIsPublicRoom] = useState(false);
+  const [publicRooms, setPublicRooms] = useState<PublicRoom[]>([]);
+  const [loadingRooms, setLoadingRooms] = useState(false);
   const [humanIdx, setHumanIdx] = useState(0);
   const [humanScores, setHumanScores] = useState<number[]>([]);
   const [size, setSize] = useState(4);
@@ -134,6 +140,28 @@ function TournamentPage() {
       .then(setPacks)
       .catch(() => setPacks([]));
   }, []);
+
+  useEffect(() => {
+    if (opponents !== "online" || phase !== "setup") return;
+    let stop = false;
+    const refresh = async () => {
+      setLoadingRooms(true);
+      try {
+        const rooms = await listPublicRooms();
+        if (!stop) setPublicRooms(rooms);
+      } catch {
+        if (!stop) setPublicRooms([]);
+      } finally {
+        if (!stop) setLoadingRooms(false);
+      }
+    };
+    void refresh();
+    const id = setInterval(() => void refresh(), 5000);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, [opponents, phase]);
 
   useEffect(() => {
     if (opponents !== "online" || !room) return;
@@ -299,6 +327,7 @@ function TournamentPage() {
         questions: HUMAN_QUESTIONS,
         lang: locale,
         clubId: clubId || null,
+        isPublic: isPublicRoom,
       });
       setRoom(res.room);
       setRoomPlayers([res.player]);
@@ -314,6 +343,21 @@ function TournamentPage() {
     try {
       const res = await joinRoom(joinCode, playerName.trim());
       setRoom(res.room);
+      setLimit(res.room.time_limit);
+      setPackId(res.room.pack_id ?? "");
+      setPhase("lobby");
+    } catch {
+      setSetupError(t("tour.roomError"));
+    }
+  }
+
+  async function handleJoinPublicRoom(roomId: string) {
+    setSetupError("");
+    if (!playerName.trim()) return setSetupError(t("tour.needName"));
+    try {
+      const res = await joinPublicRoom(roomId, playerName.trim());
+      setRoom(res.room);
+      setRoomPlayers([res.player]);
       setLimit(res.room.time_limit);
       setPackId(res.room.pack_id ?? "");
       setPhase("lobby");
@@ -728,12 +772,57 @@ function TournamentPage() {
 
             {opponents === "online" ? (
               <div className="space-y-3">
+                <Field label={t("tour.roomAccess")}>
+                  <div className="flex flex-wrap gap-2">
+                    <Toggle active={!isPublicRoom} onClick={() => setIsPublicRoom(false)}>
+                      {t("tour.inviteRoom")}
+                    </Toggle>
+                    <Toggle active={isPublicRoom} onClick={() => setIsPublicRoom(true)}>
+                      {t("tour.publicRoom")}
+                    </Toggle>
+                  </div>
+                </Field>
                 <button
                   onClick={handleCreateRoom}
                   className="rounded-xl bg-gradient-to-b from-[#e0a63c] to-[#b9782a] px-5 py-3 font-bold text-[#25150a]"
                 >
                   {t("tour.createRoom")}
                 </button>
+                <div className="border-t border-[#f4ead8]/15 pt-4">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[#e0a63c]">
+                    {t("tour.publicRooms")}
+                  </p>
+                  {loadingRooms && publicRooms.length === 0 ? (
+                    <p className="mt-2 text-sm text-[#f4ead8]/65">{t("pack.loading")}</p>
+                  ) : publicRooms.length === 0 ? (
+                    <p className="mt-2 text-sm text-[#f4ead8]/65">{t("tour.noPublicRooms")}</p>
+                  ) : (
+                    <ul className="mt-3 space-y-2">
+                      {publicRooms.map((availableRoom) => (
+                        <li
+                          key={availableRoom.id}
+                          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-[#f4ead8]/20 bg-[#0d2c2f] p-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold">
+                              {t("tour.hostedBy", { name: availableRoom.host_name })}
+                            </p>
+                            <p className="text-xs text-[#f4ead8]/65">
+                              {t("tour.roomPlayers", { n: String(availableRoom.player_count) })}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleJoinPublicRoom(availableRoom.id)}
+                            className="shrink-0 rounded-lg border border-[#f4ead8]/30 bg-[#1d4b50] px-3 py-2 text-sm font-semibold"
+                          >
+                            {t("tour.joinPublic")}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
                 <Field label={t("tour.roomCode")}>
                   <div className="flex flex-wrap gap-2">
                     <input
@@ -766,7 +855,12 @@ function TournamentPage() {
         {phase === "lobby" && room && (
           <div className="mt-6 rounded-2xl border border-[#f4ead8]/20 bg-black/30 p-5">
             <h2 className="text-xl font-bold">{t("tour.lobby", { code: room.code })}</h2>
-            <p className="mt-1 text-sm text-[#f4ead8]/70">{t("tour.share")}</p>
+            <p className="mt-1 text-xs font-bold uppercase tracking-wide text-[#e0a63c]">
+              {t(room.is_public ? "tour.publicBadge" : "tour.inviteBadge")}
+            </p>
+            <p className="mt-1 text-sm text-[#f4ead8]/70">
+              {t(room.is_public ? "tour.publicShare" : "tour.share")}
+            </p>
             <ul className="mt-4 space-y-1 text-sm">
               {roomPlayers.map((p) => (
                 <li key={p.id}>• {p.name}</li>

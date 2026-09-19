@@ -476,7 +476,9 @@ export async function joinRoomServer(input: unknown) {
   const code = roomId ? null : str(i["code"], 4, 8, "code").toUpperCase();
 
   let roomQuery = supabaseAdmin.from("tournament_rooms").select(ROOM_COLS);
-  roomQuery = roomId ? roomQuery.eq("id", roomId).eq("is_public", true) : roomQuery.eq("code", code);
+  roomQuery = roomId
+    ? roomQuery.eq("id", roomId).eq("is_public", true)
+    : roomQuery.eq("code", code ?? "");
   const { data: room } = await roomQuery.maybeSingle();
   if (!room) throw new Error("Room not found");
   if (room.status !== "lobby") throw new Error("Room closed");
