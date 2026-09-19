@@ -328,7 +328,7 @@ export async function deleteTriviaQuestionServer(input: unknown) {
 }
 
 const ROOM_COLS =
-  "id, code, host_name, format, pack_id, time_limit, difficulty, questions, seed, status, lang, club_id";
+  "id, code, host_name, format, pack_id, time_limit, difficulty, questions, seed, status, lang, club_id, is_public";
 const ROOM_PLAYER_COLS = "id, room_id, name, client_id, points, correct, finished";
 
 interface RoomRow {
@@ -344,6 +344,7 @@ interface RoomRow {
   status: string;
   lang: string;
   club_id: string | null;
+  is_public: boolean;
 }
 
 function difficulty(value: unknown): "facil" | "normal" | "dificil" {
@@ -390,6 +391,7 @@ export async function createRoomServer(input: unknown) {
         club_id: i["clubId"] ? uuid(i["clubId"], "club") : null,
         lang: lang(i["lang"]),
         status: "lobby",
+        is_public: i["isPublic"] === true,
       })
       .select(ROOM_COLS)
       .single();
@@ -406,19 +408,80 @@ export async function createRoomServer(input: unknown) {
   return { room, player };
 }
 
+export async function listPublicRoomsServer() {
+  const { data: rooms, error } = await supabaseAdmin
+    .from("tournament_rooms")
+    .select(ROOM_COLS)
+    .eq("is_public", true)
+    .eq("status", "lobby")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) throw new Error("Could not list rooms");
+  if (!rooms?.length) return [];
+
+  const ids = rooms.map((room) => room.id);
+  const { data: players } = await supabaseAdmin
+    .from("tournament_players")
+    .select("room_id")
+    .in("room_id", ids);
+  const counts = new Map<string, number>();
+  for (const player of players ?? []) {
+    counts.set(player.room_id, (counts.get(player.room_id) ?? 0) + 1);
+  }
+  return rooms.map((room) => ({ ...room, player_count: counts.get(room.id) ?? 0 }));
+}
+
+async function requireRoomMember(roomId: string, client_id: string) {
+  const { data: member } = await supabaseAdmin
+    .from("tournament_players")
+    .select("id")
+    .eq("room_id", roomId)
+    .eq("client_id", client_id)
+    .maybeSingle();
+  if (!member) throw new Error("Not in room");
+}
+
+export async function getRoomServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const roomId = uuid(i["roomId"], "room");
+  await requireRoomMember(roomId, clientToken(i["clientId"]));
+  const { data, error } = await supabaseAdmin
+    .from("tournament_rooms")
+    .select(ROOM_COLS)
+    .eq("id", roomId)
+    .maybeSingle();
+  if (error) throw new Error("Could not get room");
+  return data;
+}
+
+export async function listRoomPlayersServer(input: unknown) {
+  const i = input as Record<string, unknown>;
+  const roomId = uuid(i["roomId"], "room");
+  await requireRoomMember(roomId, clientToken(i["clientId"]));
+  const { data, error } = await supabaseAdmin
+    .from("tournament_players")
+    .select(ROOM_PLAYER_COLS)
+    .eq("room_id", roomId)
+    .order("created_at");
+  if (error) throw new Error("Could not list players");
+  return data ?? [];
+}
+
 export async function joinRoomServer(input: unknown) {
   const i = input as Record<string, unknown>;
   const name = str(i["name"], 2, 40, "player name");
   const client_id = clientToken(i["clientId"]);
-  const code = str(i["code"], 4, 8, "code").toUpperCase();
+  const rawRoomId = String(i["roomId"] ?? "");
+  const roomId = UUID.test(rawRoomId) ? rawRoomId : null;
+  const code = roomId ? null : str(i["code"], 4, 8, "code").toUpperCase();
 
-  const { data: room } = await supabaseAdmin
-    .from("tournament_rooms")
-    .select(ROOM_COLS)
-    .eq("code", code)
-    .maybeSingle();
+  let roomQuery = supabaseAdmin.from("tournament_rooms").select(ROOM_COLS);
+  roomQuery = roomId
+    ? roomQuery.eq("id", roomId).eq("is_public", true)
+    : roomQuery.eq("code", code ?? "");
+  const { data: room } = await roomQuery.maybeSingle();
   if (!room) throw new Error("Room not found");
-  if (room.status === "finished") throw new Error("Room closed");
+  if (room.status !== "lobby") throw new Error("Room closed");
 
   const { data: existing } = await supabaseAdmin
     .from("tournament_players")
@@ -456,13 +519,14 @@ export async function startRoomServer(input: unknown) {
   const roomId = uuid(i["roomId"], "room");
   const client_id = clientToken(i["clientId"]);
 
-  const { data: member } = await supabaseAdmin
+  const { data: host } = await supabaseAdmin
     .from("tournament_players")
-    .select("id")
+    .select("client_id")
     .eq("room_id", roomId)
-    .eq("client_id", client_id)
+    .order("created_at")
+    .limit(1)
     .maybeSingle();
-  if (!member) throw new Error("Not in room");
+  if (!host || host.client_id !== client_id) throw new Error("Not room host");
 
   const { error } = await supabaseAdmin
     .from("tournament_rooms")

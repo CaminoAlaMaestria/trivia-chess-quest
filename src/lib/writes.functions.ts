@@ -99,6 +99,25 @@ export const createRoomFn = createServerFn({ method: "POST" })
     return createRoomServer(data);
   });
 
+export const listPublicRoomsFn = createServerFn({ method: "GET" }).handler(async () => {
+  const { listPublicRoomsServer } = await import("./writes.server");
+  return listPublicRoomsServer();
+});
+
+export const getRoomFn = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { getRoomServer } = await import("./writes.server");
+    return getRoomServer(data);
+  });
+
+export const listRoomPlayersFn = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => input as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { listRoomPlayersServer } = await import("./writes.server");
+    return listRoomPlayersServer(data);
+  });
+
 export const joinRoomFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => input as Record<string, unknown>)
   .handler(async ({ data }) => {
