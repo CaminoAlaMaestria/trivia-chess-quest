@@ -92,12 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       {
         children:
-          "(function(s){s.dataset.zone='11846158',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))",
-        defer: true,
-      },
-      {
-        children:
-          "(function(s){s.dataset.zone='11846146',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))",
+          "(function(){if(window.__monetagLoaded)return;window.__monetagLoaded=true;var mk=function(z,s){var t=document.createElement('script');t.dataset.zone=z;t.src=s;document.head.appendChild(t)};mk('11846158','https://nap5k.com/tag.min.js');mk('11846146','https://n6wxm.com/vignette.min.js')})();",
         defer: true,
       },
     ],
