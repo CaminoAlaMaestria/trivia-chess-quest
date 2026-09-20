@@ -89,6 +89,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
       { name: "monetag", content: "cc29d7f15b222be534ac03f2d69a3aa9" },
     ],
+    scripts: [
+      {
+        children:
+          "(function(s){s.dataset.zone='11846158',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))",
+        defer: true,
+      },
+      {
+        children:
+          "(function(s){s.dataset.zone='11846146',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))",
+        defer: true,
+      },
+    ],
     links: [
       {
         rel: "stylesheet",
