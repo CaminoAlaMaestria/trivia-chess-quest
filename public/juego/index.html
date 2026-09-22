@@ -1,1191 +1,1076 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<meta name="theme-color" content="#0d3b3f" />
-<title>Camino a la Maestría — Trivial de Ajedrez</title>
-<script defer>(function(){if(window.__monetagLoaded)return;if(window.parent&&window.parent!==window)return;window.__monetagLoaded=true;var mk=function(z,s){var t=document.createElement('script');t.dataset.zone=z;t.src=s;document.head.appendChild(t)};mk('11846158','https://nap5k.com/tag.min.js');mk('11846146','https://n6wxm.com/vignette.min.js')})();</script>
-
-<style>
-  :root{
-    --historia:#a855f7; --actuales:#f97316; --historicos:#3b82f6;
-    --reglas:#22c55e; --teoria:#eab308; --problemas:#ef4444;
-    --tablero:#0e4a50; --tablero-2:#0a3236; --hueso:#f4ead8; --tinta:#10201f;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;background:#071b1d;color:var(--hueso);
-    font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden}
-  #app{position:fixed;inset:0;display:flex;flex-direction:column}
-  header.barra{display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap;
-    background:linear-gradient(#0a2b2e,#071b1d);border-bottom:1px solid #ffffff22}
-  button{font:inherit;color:var(--hueso);background:#1d4b50;border:1px solid #ffffff33;
-    border-radius:10px;padding:8px 12px;font-weight:700}
-  button:active{transform:translateY(1px)}
-  button.primario{background:linear-gradient(#e0a63c,#b9782a);color:#25150a;border-color:#ffdca0}
-  .aviso{flex:1;min-width:140px;font-size:13px;opacity:.9}
-  #tableroWrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(circle at 50% 40%,#12545b,#06181a 70%);overflow:hidden}
-  svg{width:100%;height:100%;touch-action:manipulation;position:relative;z-index:1}
-  /* ---- fondos de escena (fotos reales) ---- */
-  #tableroWrap::before,#tableroWrap::after{content:"";position:absolute;left:0;right:0;pointer-events:none;z-index:0}
-  #tableroWrap::before{top:0;bottom:0;background-position:center bottom;background-size:cover;background-repeat:no-repeat}
-  #tableroWrap::after{top:0;bottom:0;background:
-    radial-gradient(ellipse at 50% 55%,#0000 24%,#00000055 62%,#00000099)}
-  #tableroWrap.fondo-ninguno::before,#tableroWrap.fondo-ninguno::after{display:none}
-  #tableroWrap.fondo-casa::before{background-image:url("fondos/casa.jpg")}
-  #tableroWrap.fondo-camping::before{background-image:url("fondos/camping.jpg")}
-  #tableroWrap.fondo-playa::before{background-image:url("fondos/playa.jpg")}
-
-  /* ---- escena 3D: tablero de madera sobre la mesa/toalla ---- */
-  #escena{position:relative;z-index:1;display:flex;align-items:center;
-    justify-content:center;transform-style:preserve-3d;flex:none;
-    transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-  #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(16%) rotateX(44deg) rotateZ(-1.5deg)}
-  #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(12%) rotateX(0deg)}
-
-  #madera{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-    width:100%;height:100%;border-radius:14px;pointer-events:none;
-    background:
-      repeating-linear-gradient(92deg,#00000018 0 2px,#0000 2px 9px),
-      linear-gradient(150deg,#a9763f,#7c4f27 45%,#8f6132 70%,#633d1c);
-    box-shadow:
-      0 2px 0 #6b4423, 0 4px 0 #5d3a1e, 0 6px 0 #55341b, 0 8px 0 #4a2d17,
-      0 10px 0 #3f2613, 0 12px 0 #35200f, 0 14px 0 #2c1a0c,
-      0 22px 26px #00000088, 0 40px 60px #00000066,
-      inset 0 0 0 6px #d8a763, inset 0 0 30px #00000055}
-  #madera::after{content:"";position:absolute;inset:6px;border-radius:9px;
-    background:radial-gradient(ellipse at 30% 20%,#ffffff22,#0000 60%)}
-  /* ---- fondos apaisados (pantalla completa / horizontal) ---- */
-  @media (min-aspect-ratio: 1/1){
-    #tableroWrap.fondo-casa::before{background-image:url("fondos/casa-w.jpg")}
-    #tableroWrap.fondo-camping::before{background-image:url("fondos/camping-w.jpg")}
-    #tableroWrap.fondo-playa::before{background-image:url("fondos/playa-w.jpg")}
-    #tableroWrap.d3 #escena{transform:perspective(1400px) translateY(10%) rotateX(52deg) rotateZ(-1.5deg)}
-    #tableroWrap.d3.plano #escena{transform:perspective(1400px) translateY(6%) rotateX(0deg)}
-  }
-
-  .leyenda{z-index:2}
-  /* ---- tablero interactivo ---- */
-  .board{display:grid;grid-template-columns:repeat(8,1fr);width:min(360px,84vw);margin:0 auto 8px;
-    border:3px solid #f4ead855;border-radius:10px;overflow:hidden}
-  .board div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;
-    font-size:min(30px,7vw);line-height:1;cursor:pointer;user-select:none;color:#111}
-  .board div.cl{background:#efe0c2} .board div.os{background:#8a6a48}
-  .board div.sel{box-shadow:inset 0 0 0 4px #e0a63c}
-  .board div.neg{color:#111} .board div.bla{color:#fff;text-shadow:0 0 2px #000,0 1px 2px #0008}
-  .tabinfo{font-size:13px;opacity:.9;margin:0 0 8px;text-align:center}
-
-  footer.hud{background:#08181aee;border-top:1px solid #ffffff22;padding:8px 10px;font-size:14px}
-  .jugadores{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-  .jug{display:flex;align-items:center;gap:6px;border:1px solid #ffffff22;border-radius:10px;
-    padding:4px 8px;background:#0d2c2fcc;font-size:13px}
-  .jug.turno{border-color:#ffdca0;background:#17454a;box-shadow:0 0 0 1px #ffdca066}
-  .jug .ficha{width:14px;height:14px;border-radius:50%;border:2px solid #fff}
-  .jug .qs{display:flex;gap:3px}
-  .jug .qs i{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid #ffffff55}
-  .leyenda{display:none;position:absolute;top:8px;right:8px;background:#0a1d1fdd;border:1px solid #ffffff22;
-    border-radius:12px;padding:8px 10px;font-size:13px;max-width:56%}
-  .leyenda.on{display:block}
-  .leyenda div{display:flex;gap:8px;align-items:center;margin:3px 0}
-  .leyenda i{width:14px;height:14px;border-radius:3px;display:inline-block}
-  #modal,#modalIni,#modalVitrina{position:fixed;inset:0;background:#02100fcc;display:none;align-items:center;
-    justify-content:center;padding:14px;z-index:9}
-  #modal.on,#modalIni.on,#modalVitrina.on{display:flex}
-  .carta{background:linear-gradient(#12363a,#0b2528);border:2px solid #ffffff33;border-radius:18px;
-    max-width:560px;width:100%;padding:16px;box-shadow:0 20px 60px #000a;max-height:92vh;overflow:auto}
-  .cat{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
-  .preg{font-size:19px;margin:10px 0 12px;line-height:1.3}
-  .ops{display:grid;gap:8px}
-  .ops button{text-align:left;background:#14464b}
-  .ops button.ok{background:#14803f;border-color:#7ff0ac}
-  .ops button.no{background:#8f2020;border-color:#ffb4b4}
-  .diag{width:100%;border-radius:10px;border:1px solid #ffffff33;margin-bottom:10px;background:#fff}
-  .fin{font-size:13px;opacity:.85;margin-top:10px}
-  .quien{font-size:13px;font-weight:800;margin-bottom:4px}
-  .fila{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-  .fila button.sel{background:linear-gradient(#e0a63c,#b9782a);color:#25150a;border-color:#ffdca0}
-  h2{margin:0 0 6px;font-size:20px}
-  .sub{font-size:13px;opacity:.85;line-height:1.4}
-  /* cronómetro */
-  .crono{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-  .crono .seg{font-weight:800;font-size:15px;min-width:44px;text-align:right}
-  .barra-t{flex:1;height:10px;border-radius:6px;background:#ffffff22;overflow:hidden}
-  .barra-t i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7ff0ac,#e0a63c);
-    transition:width .2s linear}
-  .barra-t.urgente i{background:linear-gradient(90deg,#ff9b6a,#ef4444)}
-  /* vitrina */
-  .vitrina{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:10px;margin-top:12px}
-  .trofeo{border:1px solid #ffffff26;border-radius:14px;padding:10px 6px;text-align:center;
-    background:#0d2c2f;opacity:.42;filter:grayscale(1)}
-  .trofeo.ganado{opacity:1;filter:none;border-color:#ffdca0;background:linear-gradient(#17454a,#0d2c2f);
-    box-shadow:0 0 0 1px #ffdca055}
-  .trofeo .pieza{font-size:34px;line-height:1.1}
-  .trofeo .nm{font-size:11px;font-weight:800;margin-top:4px}
-  .trofeo .cnt{font-size:10px;opacity:.8}
-</style>
-</head>
-<body>
-<div id="app">
-  <header class="barra">
-    <button id="btnSonido">🔊 Sonido</button>
-    <button id="btnNueva" class="primario">Nueva partida</button>
-    <button id="btnNivel">Nivel: Iniciación</button>
-    <button id="btnVitrina">🏆 Vitrina</button>
-    <button id="btnFondo">🏕️ Fondo</button>
-    <button id="btnLeyenda">Leyenda</button>
-    <span class="aviso" id="aviso">Pulsa la ruleta para tirar.</span>
-  </header>
-  <div id="tableroWrap" class="d3">
-    <div id="escena">
-      <div id="madera"></div>
-      <svg id="tablero" viewBox="0 0 1000 1000" aria-label="Tablero Camino a la Maestría"></svg>
+  <body>
+    <div id="app">
+      <header class="barra">
+        <button id="btnSonido">🔊 Sonido</button>
+        <button id="btnNueva" class="primario">Nueva partida</button>
+        <button id="btnNivel">Nivel: Iniciación</button>
+        <button id="btnVitrina">🏆 Vitrina</button>
+        <button id="btnFondo">🏕️ Fondo</button>
+        <button id="btnLeyenda">Leyenda</button>
+        <span class="aviso" id="aviso">Pulsa la ruleta para tirar.</span>
+      </header>
+      <div id="tableroWrap" class="d3">
+        <div id="escena">
+          <div id="madera"></div>
+          <svg id="tablero" viewBox="0 0 1000 1000" aria-label="Tablero Camino a la Maestría"></svg>
+        </div>
+        <div class="leyenda" id="leyenda"></div>
+      </div>
+      <footer class="hud">
+        <div id="estado">Casilla: — · Aciertos: 0/0</div>
+        <div class="jugadores" id="jugadores"></div>
+      </footer>
     </div>
-    <div class="leyenda" id="leyenda"></div>
-  </div>
-  <footer class="hud">
-    <div id="estado">Casilla: — · Aciertos: 0/0</div>
-    <div class="jugadores" id="jugadores"></div>
-  </footer>
-</div>
 
+    <div id="modal">
+      <div class="carta">
+        <div class="quien" id="mQuien"></div>
+        <div class="crono">
+          <div class="barra-t" id="mBarra"><i id="mBarraI"></i></div>
+          <span class="seg" id="mSeg"></span>
+        </div>
+        <div class="cat" id="mCat"></div>
+        <img class="diag" id="mDiag" alt="Diagrama de ajedrez" hidden />
+        <div class="preg" id="mPreg"></div>
+        <div class="ops" id="mOps"></div>
+        <div class="fin" id="mFin"></div>
+      </div>
+    </div>
 
-<div id="modal"><div class="carta">
-  <div class="quien" id="mQuien"></div>
-  <div class="crono"><div class="barra-t" id="mBarra"><i id="mBarraI"></i></div><span class="seg" id="mSeg"></span></div>
-  <div class="cat" id="mCat"></div>
-  <img class="diag" id="mDiag" alt="Diagrama de ajedrez" hidden />
-  <div class="preg" id="mPreg"></div>
-  <div class="ops" id="mOps"></div>
-  <div class="fin" id="mFin"></div>
-</div></div>
+    <div id="modalIni" class="on">
+      <div class="carta">
+        <h2>Camino a la Maestría</h2>
+        <p class="sub">
+          Elige jugadores y nivel. Consigue <b>los 6 quesitos</b> (en las casillas sede o acertando
+          <b>3 preguntas seguidas</b>, que dan el quesito del color de la casilla). Después vuelve a la
+          <b>casilla de salida</b> del peón, sube por el <b>radio central</b> hasta el centro y acierta la
+          <b>pregunta final al azar</b> para ganar el <b>trofeo de pieza</b> del nivel. Cada nivel tiene su tiempo por
+          pregunta.
+        </p>
 
-<div id="modalIni" class="on"><div class="carta">
-  <h2>Camino a la Maestría</h2>
-  <p class="sub">Elige jugadores y nivel. Consigue <b>los 6 quesitos</b> (en las casillas sede o
-  acertando <b>3 preguntas seguidas</b>, que dan el quesito del color de la casilla). Después vuelve a la
-  <b>casilla de salida</b> del peón, sube por el <b>radio central</b> hasta el centro y acierta la
-  <b>pregunta final al azar</b> para ganar el <b>trofeo de pieza</b> del nivel. Cada nivel tiene su tiempo por pregunta.</p>
+        <div class="fila" id="filaJug"></div>
+        <div class="fila" id="filaNivel"></div>
+        <p class="sub" id="infoNivel"></p>
+        <div class="fila">
+          <button class="primario" id="btnEmpezar">Empezar partida</button>
+          <button id="btnVitrina2">🏆 Ver vitrina</button>
+        </div>
+      </div>
+    </div>
 
-  <div class="fila" id="filaJug"></div>
-  <div class="fila" id="filaNivel"></div>
-  <p class="sub" id="infoNivel"></p>
-  <div class="fila">
-    <button class="primario" id="btnEmpezar">Empezar partida</button>
-    <button id="btnVitrina2">🏆 Ver vitrina</button>
-  </div>
-</div></div>
+    <div id="modalVitrina">
+      <div class="carta">
+        <h2>Vitrina de trofeos</h2>
+        <p class="sub">Gana una partida en cada nivel para conseguir su pieza de ajedrez.</p>
+        <div class="vitrina" id="vitrina"></div>
+        <div class="fila">
+          <button class="primario" id="btnCerrarVitrina">Cerrar</button>
+          <button id="btnResetVitrina">Vaciar vitrina</button>
+        </div>
+      </div>
+    </div>
 
-<div id="modalVitrina"><div class="carta">
-  <h2>Vitrina de trofeos</h2>
-  <p class="sub">Gana una partida en cada nivel para conseguir su pieza de ajedrez.</p>
-  <div class="vitrina" id="vitrina"></div>
-  <div class="fila">
-    <button class="primario" id="btnCerrarVitrina">Cerrar</button>
-    <button id="btnResetVitrina">Vaciar vitrina</button>
-  </div>
-</div></div>
+    <script>
+      /* ====================== I18N ====================== */
+      const LANG_KEY = "trivialAjedrez.lang.v1";
+      const I18N = {
+        es: {
+          title: "Camino a la Maestría",
+          subtitle: "Trivial de Ajedrez",
+          soundOn: "🔊 Sonido",
+          soundOff: "🔇 Silencio",
+          newGame: "Nueva partida",
+          level: "Nivel",
+          trophyCase: "🏆 Vitrina",
+          background: "🏕️ Fondo",
+          legend: "Leyenda",
+          spin: "Pulsa la ruleta para tirar.",
+          ready: "Listo · {{n}} preguntas · 6 niveles. Elige jugadores y empieza.",
+          noQuestions: "No se pudo cargar el banco de preguntas.",
+          translating: "Traduciendo preguntas…",
+          blocked: " · bloqueado",
+          trophyRoom: "Vitrina de trofeos",
+          trophyDesc: "Gana una partida en cada nivel para conseguir su pieza de ajedrez.",
+          close: "Cerrar",
+          emptyTrophies: "Vaciar vitrina",
+          setupTitle: "Camino a la Maestría",
+          setupDesc: "Elige jugadores y nivel. Consigue <b>los 6 quesitos</b> (en las casillas sede o acertando <b>3 preguntas seguidas</b>, que dan el quesito del color de la casilla). Después vuelve a la <b>casilla de salida</b> del peón, sube por el <b>radio central</b> hasta el centro y acierta la <b>pregunta final al azar</b> para ganar el <b>trofeo de pieza</b> del nivel. Cada nivel tiene su tiempo por pregunta.",
+          startGame: "Empezar partida",
+          viewTrophies: "🏆 Ver vitrina",
+          onePlayer: "1 jugador",
+          nPlayers: "{{n}} jugadores",
+          prize: "Premio al ganar",
+          levelTime: "{{nivel}}: {{desc}} {{seg}}s por pregunta",
+          levelInfo: "<b>{{nivel}}</b>: {{desc}} {{seg}} segundos por pregunta. Premio al ganar: trofeo <b>{{pieza}} {{trofeo}}</b>.",
+          legendTitle: "Leyenda (categorías)",
+          turnStatus: "Turno de {{nombre}} · {{quesitos}}/6 quesitos · {{nivel}} ({{seg}}s)",
+          centerFinal: "CENTRO (pregunta final)",
+          sedeWedge: "SEDE (¡quesito!)",
+          sedeOwned: "SEDE (quesito ya conseguido)",
+          streakWedge: "¡3ª seguida = quesito!",
+          boardLabel: "Tablero Camino a la Maestría",
+          boardPuzzle: "{{cat}} · TABLERO — {{tipo}}",
+          makeMove: "Haz el movimiento en el tablero (pulsa la pieza y su casilla destino).",
+          whiteMove: "Mueven las blancas",
+          blackMove: "Mueven las negras",
+          ok: "✅",
+          ko: "❌",
+          correct: "¡Correcto! {{nombre}} tira otra vez.{{racha}}",
+          streakCount: " (racha {{n}})",
+          wrong: "Fallo.",
+          timeUp: "⏱ ¡Tiempo agotado!",
+          nextPlayer: "Pasa el turno al siguiente jugador.",
+          spinAgain: "Vuelve a tirar.",
+          finalCorrect: "¡Pregunta final acertada! {{nombre}} gana la partida 🏆",
+          wedgeWon: "¡Quesito de {{cat}}! {{nombre}} tira otra vez ({{n}}/6).",
+          streakWedgeWon: "¡3 aciertos seguidos! Quesito de {{cat}} ({{n}}/6). Tira otra vez.",
+          centerArrived: "{{nombre}} llega al CENTRO: ¡pregunta final!",
+          startClimb: "{{nombre}} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.",
+          turnGoToExit: "Turno de {{nombre}}: ya tiene los 6 quesitos, avanza hasta la casilla de SALIDA y sube al centro.",
+          turnClimb: "Turno de {{nombre}}: sube por el medio hacia el centro ({{paso}}/{{total}}).",
+          turnSpin: "Turno de {{nombre}}. Pulsa la ruleta.",
+          spinResult: "{{nombre}} · Ruleta: {{cat}}. Avanzando a ese color…",
+          won: "🏆 ¡{{nombre}} llega al centro y acierta la pregunta final en {{time}}! Trofeo {{pieza}} {{trofeo}} ({{nivel}}) añadido a la vitrina.",
+          startMulti: "Turno de {{nombre}} · {{nivel}} ({{seg}}s). Gana quien consiga los 6 quesitos.",
+          startSingle: "Un jugador · {{nivel}} ({{seg}}s): consigue los 6 quesitos y gana el trofeo {{pieza}} {{trofeo}}.",
+          playerWedges: "{{nombre}} {{n}}/6",
+          hudInit: "Casilla: — · Aciertos: 0/0",
+          hudSquare: "Casilla: <b>{{cat}}</b>",
+          hudScore: "{{nombre}}: <b>{{aciertos}}/{{intentos}}</b> aciertos",
+          hudStreak: "Racha: <b>{{racha}}/3</b>",
+          hudLevel: "Nivel: <b>{{nivel}}</b> ({{seg}}s)",
+          hudPrize: "Trofeo: <b>{{pieza}} {{trofeo}}</b>",
+          hudCenterPath: "CAMINO AL CENTRO {{paso}}/{{total}}",
+          hudGoExit: "¡Ve a la SALIDA!",
+          categories: {
+            historia: "Historia del ajedrez",
+            historicos: "Jugadores históricos",
+            actuales: "Jugadores actuales",
+            reglas: "Reglas del ajedrez",
+            teoria: "Teoría de ajedrez",
+            problemas: "Problemas de ajedrez"
+          },
+          levels: {
+            iniciacion: { name: "Iniciación", desc: "Preguntas fáciles", trophy: "Peón", piece: "♟" },
+            basico1: { name: "Básico 1", desc: "Preguntas sencillas", trophy: "Caballo", piece: "♞" },
+            basico2: { name: "Básico 2", desc: "Preguntas algo más exigentes", trophy: "Alfil", piece: "♝" },
+            medio: { name: "Medio", desc: "Preguntas difíciles", trophy: "Torre", piece: "♜" },
+            avanzado: { name: "Avanzado", desc: "Preguntas aún más difíciles y diagramas", trophy: "Dama", piece: "♛" },
+            experto: { name: "Experto", desc: "Preguntas extremadamente difíciles y diagramas", trophy: "Rey", piece: "♚" }
+          },
+          backgrounds: {
+            ninguno: { name: "Sin fondo", icon: "🎨" },
+            casa: { name: "En casa", icon: "🏠" },
+            camping: { name: "Camping", icon: "🏕️" },
+            playa: { name: "Playa", icon: "🏖️" }
+          }
+        },
+        en: {
+          title: "Road to Mastery",
+          subtitle: "Chess Trivia",
+          soundOn: "🔊 Sound",
+          soundOff: "🔇 Mute",
+          newGame: "New game",
+          level: "Level",
+          trophyCase: "🏆 Trophies",
+          background: "🏕️ Background",
+          legend: "Legend",
+          spin: "Tap the spinner to roll.",
+          ready: "Ready · {{n}} questions · 6 levels. Choose players and start.",
+          noQuestions: "Could not load the question bank.",
+          translating: "Translating questions…",
+          blocked: " · locked",
+          trophyRoom: "Trophy case",
+          trophyDesc: "Win a game at each level to earn its chess piece.",
+          close: "Close",
+          emptyTrophies: "Empty case",
+          setupTitle: "Road to Mastery",
+          setupDesc: "Choose players and level. Collect <b>all 6 wedges</b> (at headquarters or by answering <b>3 questions in a row</b>, which awards the wedge of the square color). Then return to the <b>pawn's starting square</b>, climb the <b>central spoke</b> to the center, and answer the <b>random final question</b> to win the <b>piece trophy</b> for that level. Each level has its own time per question.",
+          startGame: "Start game",
+          viewTrophies: "🏆 View trophies",
+          onePlayer: "1 player",
+          nPlayers: "{{n}} players",
+          prize: "Prize for winning",
+          levelTime: "{{nivel}}: {{desc}} {{seg}}s per question",
+          levelInfo: "<b>{{nivel}}</b>: {{desc}} {{seg}} seconds per question. Prize for winning: trophy <b>{{pieza}} {{trofeo}}</b>.",
+          legendTitle: "Legend (categories)",
+          turnStatus: "{{nombre}}'s turn · {{quesitos}}/6 wedges · {{nivel}} ({{seg}}s)",
+          centerFinal: "CENTER (final question)",
+          sedeWedge: "HQ (wedge!)",
+          sedeOwned: "HQ (wedge already earned)",
+          streakWedge: "3 in a row = wedge!",
+          boardLabel: "Road to Mastery board",
+          boardPuzzle: "{{cat}} · BOARD — {{tipo}}",
+          makeMove: "Make the move on the board (tap the piece and its destination square).",
+          whiteMove: "White to move",
+          blackMove: "Black to move",
+          ok: "✅",
+          ko: "❌",
+          correct: "Correct! {{nombre}} rolls again.{{racha}}",
+          streakCount: " (streak {{n}})",
+          wrong: "Wrong.",
+          timeUp: "⏱ Time's up!",
+          nextPlayer: "Pass the turn to the next player.",
+          spinAgain: "Roll again.",
+          finalCorrect: "Final question correct! {{nombre}} wins the game 🏆",
+          wedgeWon: "{{cat}} wedge! {{nombre}} rolls again ({{n}}/6).",
+          streakWedgeWon: "3 in a row! {{cat}} wedge ({{n}}/6). Roll again.",
+          centerArrived: "{{nombre}} reaches the CENTER: final question!",
+          startClimb: "{{nombre}} is at the EXIT square with all 6 wedges: roll to climb to the center.",
+          turnGoToExit: "{{nombre}}'s turn: already has all 6 wedges, advance to the EXIT square and climb to the center.",
+          turnClimb: "{{nombre}}'s turn: climb toward the center ({{paso}}/{{total}}).",
+          turnSpin: "{{nombre}}'s turn. Tap the spinner.",
+          spinResult: "{{nombre}} · Spinner: {{cat}}. Advancing to that color…",
+          won: "🏆 {{nombre}} reaches the center and answers the final question in {{time}}! {{pieza}} {{trofeo}} ({{nivel}}) trophy added to the case.",
+          startMulti: "{{nombre}}'s turn · {{nivel}} ({{seg}}s). The first to collect all 6 wedges wins.",
+          startSingle: "1 player · {{nivel}} ({{seg}}s): collect all 6 wedges and win the {{pieza}} {{trofeo}} trophy.",
+          playerWedges: "{{nombre}} {{n}}/6",
+          hudInit: "Square: — · Correct: 0/0",
+          hudSquare: "Square: <b>{{cat}}</b>",
+          hudScore: "{{nombre}}: <b>{{aciertos}}/{{intentos}}</b> correct",
+          hudStreak: "Streak: <b>{{racha}}/3</b>",
+          hudLevel: "Level: <b>{{nivel}}</b> ({{seg}}s)",
+          hudPrize: "Trophy: <b>{{pieza}} {{trofeo}}</b>",
+          hudCenterPath: "PATH TO CENTER {{paso}}/{{total}}",
+          hudGoExit: "Go to the EXIT!",
+          categories: {
+            historia: "History of chess",
+            historicos: "Historic players",
+            actuales: "Current players",
+            reglas: "Rules of chess",
+            teoria: "Chess theory",
+            problemas: "Chess problems"
+          },
+          levels: {
+            iniciacion: { name: "Beginner", desc: "Easy questions", trophy: "Pawn", piece: "♟" },
+            basico1: { name: "Basic 1", desc: "Simple questions", trophy: "Knight", piece: "♞" },
+            basico2: { name: "Basic 2", desc: "Slightly harder questions", trophy: "Bishop", piece: "♝" },
+            medio: { name: "Intermediate", desc: "Hard questions", trophy: "Rook", piece: "♜" },
+            avanzado: { name: "Advanced", desc: "Even harder questions and diagrams", trophy: "Queen", piece: "♛" },
+            experto: { name: "Expert", desc: "Extremely hard questions and diagrams", trophy: "King", piece: "♚" }
+          },
+          backgrounds: {
+            ninguno: { name: "No background", icon: "🎨" },
+            casa: { name: "At home", icon: "🏠" },
+            camping: { name: "Camping", icon: "🏕️" },
+            playa: { name: "Beach", icon: "🏖️" }
+          }
+        }
+      };
 
-
-<script>
-/* ====================== I18N ====================== */
-const LANG_KEY = "trivialAjedrez.lang.v1";
-const I18N = {
-  es: {
-    title: "Camino a la Maestría",
-    subtitle: "Trivial de Ajedrez",
-    soundOn: "🔊 Sonido",
-    soundOff: "🔇 Silencio",
-    newGame: "Nueva partida",
-    level: "Nivel",
-    trophyCase: "🏆 Vitrina",
-    background: "🏕️ Fondo",
-    legend: "Leyenda",
-    spin: "Pulsa la ruleta para tirar.",
-    ready: "Listo · {{n}} preguntas · 6 niveles. Elige jugadores y empieza.",
-    noQuestions: "No se pudo cargar el banco de preguntas.",
-    translating: "Traduciendo preguntas…",
-    blocked: " · bloqueado",
-    trophyRoom: "Vitrina de trofeos",
-    trophyDesc: "Gana una partida en cada nivel para conseguir su pieza de ajedrez.",
-    close: "Cerrar",
-    emptyTrophies: "Vaciar vitrina",
-    setupTitle: "Camino a la Maestría",
-    setupDesc: "Elige jugadores y nivel. Consigue <b>los 6 quesitos</b> (en las casillas sede o acertando <b>3 preguntas seguidas</b>, que dan el quesito del color de la casilla). Después vuelve a la <b>casilla de salida</b> del peón, sube por el <b>radio central</b> hasta el centro y acierta la <b>pregunta final al azar</b> para ganar el <b>trofeo de pieza</b> del nivel. Cada nivel tiene su tiempo por pregunta.",
-    startGame: "Empezar partida",
-    viewTrophies: "🏆 Ver vitrina",
-    onePlayer: "1 jugador",
-    nPlayers: "{{n}} jugadores",
-    prize: "Premio al ganar",
-    levelTime: "{{nivel}}: {{desc}} {{seg}}s por pregunta",
-    levelInfo: "<b>{{nivel}}</b>: {{desc}} {{seg}} segundos por pregunta. Premio al ganar: trofeo <b>{{pieza}} {{trofeo}}</b>.",
-    legendTitle: "Leyenda (categorías)",
-    turnStatus: "Turno de {{nombre}} · {{quesitos}}/6 quesitos · {{nivel}} ({{seg}}s)",
-    centerFinal: "CENTRO (pregunta final)",
-    sedeWedge: "SEDE (¡quesito!)",
-    sedeOwned: "SEDE (quesito ya conseguido)",
-    streakWedge: "¡3ª seguida = quesito!",
-    boardLabel: "Tablero Camino a la Maestría",
-    boardPuzzle: "{{cat}} · TABLERO — {{tipo}}",
-    makeMove: "Haz el movimiento en el tablero (pulsa la pieza y su casilla destino).",
-    whiteMove: "Mueven las blancas",
-    blackMove: "Mueven las negras",
-    ok: "✅",
-    ko: "❌",
-    correct: "¡Correcto! {{nombre}} tira otra vez.{{racha}}",
-    streakCount: " (racha {{n}})",
-    wrong: "Fallo.",
-    timeUp: "⏱ ¡Tiempo agotado!",
-    nextPlayer: "Pasa el turno al siguiente jugador.",
-    spinAgain: "Vuelve a tirar.",
-    finalCorrect: "¡Pregunta final acertada! {{nombre}} gana la partida 🏆",
-    wedgeWon: "¡Quesito de {{cat}}! {{nombre}} tira otra vez ({{n}}/6).",
-    streakWedgeWon: "¡3 aciertos seguidos! Quesito de {{cat}} ({{n}}/6). Tira otra vez.",
-    centerArrived: "{{nombre}} llega al CENTRO: ¡pregunta final!",
-    startClimb: "{{nombre}} está en la casilla de SALIDA con los 6 quesitos: tira para subir por el medio hasta el centro.",
-    turnGoToExit: "Turno de {{nombre}}: ya tiene los 6 quesitos, avanza hasta la casilla de SALIDA y sube al centro.",
-    turnClimb: "Turno de {{nombre}}: sube por el medio hacia el centro ({{paso}}/{{total}}).",
-    turnSpin: "Turno de {{nombre}}. Pulsa la ruleta.",
-    spinResult: "{{nombre}} · Ruleta: {{cat}}. Avanzando a ese color…",
-    won: "🏆 ¡{{nombre}} llega al centro y acierta la pregunta final en {{time}}! Trofeo {{pieza}} {{trofeo}} ({{nivel}}) añadido a la vitrina.",
-    startMulti: "Turno de {{nombre}} · {{nivel}} ({{seg}}s). Gana quien consiga los 6 quesitos.",
-    startSingle: "Un jugador · {{nivel}} ({{seg}}s): consigue los 6 quesitos y gana el trofeo {{pieza}} {{trofeo}}.",
-    playerWedges: "{{nombre}} {{n}}/6",
-    hudInit: "Casilla: — · Aciertos: 0/0",
-    hudSquare: "Casilla: <b>{{cat}}</b>",
-    hudScore: "{{nombre}}: <b>{{aciertos}}/{{intentos}}</b> aciertos",
-    hudStreak: "Racha: <b>{{racha}}/3</b>",
-    hudLevel: "Nivel: <b>{{nivel}}</b> ({{seg}}s)",
-    hudPrize: "Trofeo: <b>{{pieza}} {{trofeo}}</b>",
-    hudCenterPath: "CAMINO AL CENTRO {{paso}}/{{total}}",
-    hudGoExit: "¡Ve a la SALIDA!",
-    categories: {
-      historia: "Historia del ajedrez",
-      historicos: "Jugadores históricos",
-      actuales: "Jugadores actuales",
-      reglas: "Reglas del ajedrez",
-      teoria: "Teoría de ajedrez",
-      problemas: "Problemas de ajedrez"
-    },
-    levels: {
-      iniciacion: { name: "Iniciación", desc: "Preguntas fáciles", trophy: "Peón", piece: "♟" },
-      basico1: { name: "Básico 1", desc: "Preguntas sencillas", trophy: "Caballo", piece: "♞" },
-      basico2: { name: "Básico 2", desc: "Preguntas algo más exigentes", trophy: "Alfil", piece: "♝" },
-      medio: { name: "Medio", desc: "Preguntas difíciles", trophy: "Torre", piece: "♜" },
-      avanzado: { name: "Avanzado", desc: "Preguntas aún más difíciles y diagramas", trophy: "Dama", piece: "♛" },
-      experto: { name: "Experto", desc: "Preguntas extremadamente difíciles y diagramas", trophy: "Rey", piece: "♚" }
-    },
-    backgrounds: {
-      ninguno: { name: "Sin fondo", icon: "🎨" },
-      casa: { name: "En casa", icon: "🏠" },
-      camping: { name: "Camping", icon: "🏕️" },
-      playa: { name: "Playa", icon: "🏖️" }
-    }
-  },
-  en: {
-    title: "Road to Mastery",
-    subtitle: "Chess Trivia",
-    soundOn: "🔊 Sound",
-    soundOff: "🔇 Mute",
-    newGame: "New game",
-    level: "Level",
-    trophyCase: "🏆 Trophies",
-    background: "🏕️ Background",
-    legend: "Legend",
-    spin: "Tap the spinner to roll.",
-    ready: "Ready · {{n}} questions · 6 levels. Choose players and start.",
-    noQuestions: "Could not load the question bank.",
-    translating: "Translating questions…",
-    blocked: " · locked",
-    trophyRoom: "Trophy case",
-    trophyDesc: "Win a game at each level to earn its chess piece.",
-    close: "Close",
-    emptyTrophies: "Empty case",
-    setupTitle: "Road to Mastery",
-    setupDesc: "Choose players and level. Collect <b>all 6 wedges</b> (at headquarters or by answering <b>3 questions in a row</b>, which awards the wedge of the square color). Then return to the <b>pawn's starting square</b>, climb the <b>central spoke</b> to the center, and answer the <b>random final question</b> to win the <b>piece trophy</b> for that level. Each level has its own time per question.",
-    startGame: "Start game",
-    viewTrophies: "🏆 View trophies",
-    onePlayer: "1 player",
-    nPlayers: "{{n}} players",
-    prize: "Prize for winning",
-    levelTime: "{{nivel}}: {{desc}} {{seg}}s per question",
-    levelInfo: "<b>{{nivel}}</b>: {{desc}} {{seg}} seconds per question. Prize for winning: trophy <b>{{pieza}} {{trofeo}}</b>.",
-    legendTitle: "Legend (categories)",
-    turnStatus: "{{nombre}}'s turn · {{quesitos}}/6 wedges · {{nivel}} ({{seg}}s)",
-    centerFinal: "CENTER (final question)",
-    sedeWedge: "HQ (wedge!)",
-    sedeOwned: "HQ (wedge already earned)",
-    streakWedge: "3 in a row = wedge!",
-    boardLabel: "Road to Mastery board",
-    boardPuzzle: "{{cat}} · BOARD — {{tipo}}",
-    makeMove: "Make the move on the board (tap the piece and its destination square).",
-    whiteMove: "White to move",
-    blackMove: "Black to move",
-    ok: "✅",
-    ko: "❌",
-    correct: "Correct! {{nombre}} rolls again.{{racha}}",
-    streakCount: " (streak {{n}})",
-    wrong: "Wrong.",
-    timeUp: "⏱ Time's up!",
-    nextPlayer: "Pass the turn to the next player.",
-    spinAgain: "Roll again.",
-    finalCorrect: "Final question correct! {{nombre}} wins the game 🏆",
-    wedgeWon: "{{cat}} wedge! {{nombre}} rolls again ({{n}}/6).",
-    streakWedgeWon: "3 in a row! {{cat}} wedge ({{n}}/6). Roll again.",
-    centerArrived: "{{nombre}} reaches the CENTER: final question!",
-    startClimb: "{{nombre}} is at the EXIT square with all 6 wedges: roll to climb to the center.",
-    turnGoToExit: "{{nombre}}'s turn: already has all 6 wedges, advance to the EXIT square and climb to the center.",
-    turnClimb: "{{nombre}}'s turn: climb toward the center ({{paso}}/{{total}}).",
-    turnSpin: "{{nombre}}'s turn. Tap the spinner.",
-    spinResult: "{{nombre}} · Spinner: {{cat}}. Advancing to that color…",
-    won: "🏆 {{nombre}} reaches the center and answers the final question in {{time}}! {{pieza}} {{trofeo}} ({{nivel}}) trophy added to the case.",
-    startMulti: "{{nombre}}'s turn · {{nivel}} ({{seg}}s). The first to collect all 6 wedges wins.",
-    startSingle: "1 player · {{nivel}} ({{seg}}s): collect all 6 wedges and win the {{pieza}} {{trofeo}} trophy.",
-    playerWedges: "{{nombre}} {{n}}/6",
-    hudInit: "Square: — · Correct: 0/0",
-    hudSquare: "Square: <b>{{cat}}</b>",
-    hudScore: "{{nombre}}: <b>{{aciertos}}/{{intentos}}</b> correct",
-    hudStreak: "Streak: <b>{{racha}}/3</b>",
-    hudLevel: "Level: <b>{{nivel}}</b> ({{seg}}s)",
-    hudPrize: "Trophy: <b>{{pieza}} {{trofeo}}</b>",
-    hudCenterPath: "PATH TO CENTER {{paso}}/{{total}}",
-    hudGoExit: "Go to the EXIT!",
-    categories: {
-      historia: "History of chess",
-      historicos: "Historic players",
-      actuales: "Current players",
-      reglas: "Rules of chess",
-      teoria: "Chess theory",
-      problemas: "Chess problems"
-    },
-    levels: {
-      iniciacion: { name: "Beginner", desc: "Easy questions", trophy: "Pawn", piece: "♟" },
-      basico1: { name: "Basic 1", desc: "Simple questions", trophy: "Knight", piece: "♞" },
-      basico2: { name: "Basic 2", desc: "Slightly harder questions", trophy: "Bishop", piece: "♝" },
-      medio: { name: "Intermediate", desc: "Hard questions", trophy: "Rook", piece: "♜" },
-      avanzado: { name: "Advanced", desc: "Even harder questions and diagrams", trophy: "Queen", piece: "♛" },
-      experto: { name: "Expert", desc: "Extremely hard questions and diagrams", trophy: "King", piece: "♚" }
-    },
-    backgrounds: {
-      ninguno: { name: "No background", icon: "🎨" },
-      casa: { name: "At home", icon: "🏠" },
-      camping: { name: "Camping", icon: "🏕️" },
-      playa: { name: "Beach", icon: "🏖️" }
-    }
-  }
-};
-
-let LANG = "es";
-function getLang() {
-  try {
-    const urlLang = new URLSearchParams(location.search).get("lang");
-    if (urlLang === "es" || urlLang === "en") return urlLang;
-  } catch (e) {}
-  try {
-    const stored = localStorage.getItem(LANG_KEY);
-    if (stored === "es" || stored === "en") return stored;
-  } catch (e) {}
-  const browser = (navigator.language || "es").slice(0, 2);
-  return browser === "en" ? "en" : "es";
-}
-function setLang(l) {
-  if (l !== "es" && l !== "en") return;
-  LANG = l;
-  document.documentElement.lang = l;
-  try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
-}
-function t(key, reps) {
-  const dict = I18N[LANG] || I18N.es;
-  let s = dict[key];
-  if (s === undefined) s = I18N.es[key] ?? key;
-  if (!reps) return s;
-  for (const [k, v] of Object.entries(reps)) s = s.replaceAll("{{" + k + "}}", v);
-  return s;
-}
-function tc(catId) { return (I18N[LANG]?.categories?.[catId] || I18N.es.categories[catId] || catId); }
-function tl(levelId) { return (I18N[LANG]?.levels?.[levelId] || I18N.es.levels[levelId]); }
-function tb(bgId) { return (I18N[LANG]?.backgrounds?.[bgId] || I18N.es.backgrounds[bgId]); }
-setLang(getLang());
-
-/* ====================== DATOS ====================== */
-const CATS = [
-  {id:"historia",   nombre:tc("historia"),  color:"var(--historia)",  hex:"#a855f7"},
-  {id:"actuales",   nombre:tc("actuales"),  color:"var(--actuales)",  hex:"#f97316"},
-  {id:"historicos", nombre:tc("historicos"),color:"var(--historicos)",hex:"#3b82f6"},
-  {id:"reglas",     nombre:tc("reglas"),    color:"var(--reglas)",    hex:"#22c55e"},
-  {id:"teoria",     nombre:tc("teoria"),    color:"var(--teoria)",    hex:"#eab308"},
-  {id:"problemas",  nombre:tc("problemas"), color:"var(--problemas)", hex:"#ef4444"},
-];
-/* niveles: dificultad creciente, tiempo por pregunta y trofeo (pieza) */
-const NIVELES = [
-  {id:"iniciacion", nombre:tl("iniciacion").name, seg:60, trofeo:tl("iniciacion").trophy, pieza:tl("iniciacion").piece, desc:tl("iniciacion").desc},
-  {id:"basico1",    nombre:tl("basico1").name,    seg:50, trofeo:tl("basico1").trophy,    pieza:tl("basico1").piece,    desc:tl("basico1").desc},
-  {id:"basico2",    nombre:tl("basico2").name,    seg:40, trofeo:tl("basico2").trophy,    pieza:tl("basico2").piece,    desc:tl("basico2").desc},
-  {id:"medio",      nombre:tl("medio").name,      seg:40, trofeo:tl("medio").trophy,      pieza:tl("medio").piece,      desc:tl("medio").desc},
-  {id:"avanzado",   nombre:tl("avanzado").name,   seg:30, trofeo:tl("avanzado").trophy,   pieza:tl("avanzado").piece,   desc:tl("avanzado").desc},
-  {id:"experto",    nombre:tl("experto").name,    seg:20, trofeo:tl("experto").trophy,    pieza:tl("experto").piece,    desc:tl("experto").desc},
-];
-const nivelIdx = id => Math.max(0, NIVELES.findIndex(n=>n.id===id));
-const nivelDef = () => NIVELES[nivelIdx(S.nivel)];
-const conDiagrama = () => nivelIdx(S.nivel) >= 4;   // avanzado y experto
-
-const FICHAS = [
-  {nombre:t("player")+" 1", hex:"#f6d372"},
-  {nombre:t("player")+" 2", hex:"#7ff0ac"},
-  {nombre:t("player")+" 3", hex:"#8ab4ff"},
-  {nombre:t("player")+" 4", hex:"#ff9ec2"},
-  {nombre:t("player")+" 5", hex:"#c9a7ff"},
-  {nombre:t("player")+" 6", hex:"#ffb27a"},
-];
-let BANCO = [];
-const usadas = new Set();
-
-/* ====================== VITRINA (persistente) ====================== */
-const VKEY = "trivialAjedrez.vitrina.v1";
-let VITRINA = {};
-function cargarVitrina(){
-  try{ VITRINA = JSON.parse(localStorage.getItem(VKEY)) || {}; }catch(e){ VITRINA = {}; }
-}
-function guardarVitrina(){
-  try{ localStorage.setItem(VKEY, JSON.stringify(VITRINA)); }catch(e){}
-}
-function darTrofeo(nivelId){
-  VITRINA[nivelId] = (VITRINA[nivelId]||0) + 1;
-  guardarVitrina(); pintarVitrina();
-}
-function pintarVitrina(){
-  const v=document.getElementById("vitrina"); v.innerHTML="";
-  NIVELES.forEach(n=>{
-    const cnt=VITRINA[n.id]||0;
-    const d=document.createElement("div");
-    d.className="trofeo"+(cnt?" ganado":"");
-    d.innerHTML=`<div class="pieza">${n.pieza}</div><div class="nm">${n.trofeo}</div>`+
-      `<div class="cnt">${n.nombre}${cnt?` · x${cnt}`:t("blocked")}</div>`;
-    v.appendChild(d);
-  });
-}
-
-/* ====================== ESTADO ====================== */
-const S = {
-  nivel:"iniciacion", sonido:true,
-  numJug:1, jugadores:[], turno:0,
-  esperando:false, terminada:false, inicio:0,
-};
-const ANILLO = 42;          // 6 sectores x 7 casillas
-const PASOS_RADIO = 5;      // casillas de cada radio (decorativas)
-
-function nuevoJugador(i){
-  const sector = i % 6;
-  return { i, nombre:FICHAS[i].nombre, hex:CATS[sector].hex, sector, pos:sector*7,
-    quesitos:new Set(), aciertos:0, intentos:0,
-    racha:0, fase:"anillo", paso:0, catFinal:null };
-}
-
-function J(){ return S.jugadores[S.turno]; }
-
-function catDeCasilla(i){
-  if(i % 7 === 0) return CATS[(i/7)|0];
-  return CATS[(i*5 + 1) % 6];
-}
-const esSede = i => i % 7 === 0;
-
-/* ====================== TABLERO SVG ====================== */
-const svg = document.getElementById("tablero");
-const CX=500, CY=520, R_OUT=430, R_IN=300, HUB=78;
-const NS="http://www.w3.org/2000/svg";
-const el=(t,a)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
-const pol=(cx,cy,r,ang)=>[cx+r*Math.cos(ang), cy+r*Math.sin(ang)];
-
-function casillaAnilloPath(i){
-  const paso = (Math.PI*2)/ANILLO, a0 = -Math.PI/2 + i*paso + paso*0.08, a1 = -Math.PI/2 + (i+1)*paso - paso*0.08;
-  const [x0,y0]=pol(CX,CY,R_OUT,a0), [x1,y1]=pol(CX,CY,R_OUT,a1);
-  const [x2,y2]=pol(CX,CY,R_IN,a1),  [x3,y3]=pol(CX,CY,R_IN,a0);
-  return `M${x0},${y0} A${R_OUT},${R_OUT} 0 0 1 ${x1},${y1} L${x2},${y2} A${R_IN},${R_IN} 0 0 0 ${x3},${y3} Z`;
-}
-function centroAnillo(i){
-  const paso=(Math.PI*2)/ANILLO, a=-Math.PI/2+(i+0.5)*paso;
-  return pol(CX,CY,(R_OUT+R_IN)/2,a);
-}
-function centroRadio(sector,paso){
-  const ang=-Math.PI/2 + (sector*7+0.5)*((Math.PI*2)/ANILLO);
-  const r = R_IN - (paso)*((R_IN-HUB-20)/(PASOS_RADIO+0.2));
-  return pol(CX,CY,r,ang);
-}
-
-function dibujarTablero(){
-  svg.innerHTML="";
-  svg.appendChild(el("circle",{cx:CX,cy:CY,r:R_OUT+34,fill:"var(--tablero-2)",stroke:"#f4ead855","stroke-width":3}));
-  svg.appendChild(el("circle",{cx:CX,cy:CY,r:R_OUT+10,fill:"var(--tablero)"}));
-
-  // radios (decorativos, camino hacia el centro)
-  for(let s=0;s<6;s++){
-    for(let p=1;p<=PASOS_RADIO;p++){
-      const [x,y]=centroRadio(s,p);
-      const cat=CATS[(s+p)%6];
-      svg.appendChild(el("rect",{x:x-26,y:y-26,width:52,height:52,rx:7,
-        transform:`rotate(${(s*60)} ${x} ${y})`,fill:cat.hex,stroke:"#f4ead8aa","stroke-width":2,opacity:.85}));
-    }
-  }
-
-  // anillo
-  for(let i=0;i<ANILLO;i++){
-    const cat=catDeCasilla(i);
-    svg.appendChild(el("path",{d:casillaAnilloPath(i),fill:cat.hex,
-      stroke:esSede(i)?"#fff":"#f4ead8aa","stroke-width":esSede(i)?5:2,"data-casilla":i}));
-    if(esSede(i)){
-      const [x,y]=centroAnillo(i);
-      svg.appendChild(el("circle",{cx:x,cy:y,r:16,fill:"#ffffffcc",stroke:cat.hex,"stroke-width":5}));
-    }
-  }
-
-  // hub / ruleta
-  const g=el("g",{id:"ruleta",style:"cursor:pointer"});
-  const gr=el("g",{id:"ruletaGiro"});
-  for(let s=0;s<6;s++){
-    const a0=-Math.PI/2+s*(Math.PI/3), a1=a0+Math.PI/3;
-    const [x0,y0]=pol(CX,CY,HUB,a0),[x1,y1]=pol(CX,CY,HUB,a1);
-    gr.appendChild(el("path",{d:`M${CX},${CY} L${x0},${y0} A${HUB},${HUB} 0 0 1 ${x1},${y1} Z`,
-      fill:CATS[s].hex,stroke:"#fff","stroke-width":2}));
-    const [tx,ty]=pol(CX,CY,HUB*0.66,(a0+a1)/2);
-    const t=el("text",{x:tx,y:ty+6,"text-anchor":"middle","font-size":22,"font-weight":"800",fill:"#12201f"});
-    t.textContent=String(s+1); gr.appendChild(t);
-  }
-  g.appendChild(gr);
-  g.appendChild(el("circle",{cx:CX,cy:CY,r:30,fill:"#0b2b2c",stroke:"#fff","stroke-width":3}));
-  const go=el("text",{x:CX,y:CY+7,"text-anchor":"middle","font-size":20,"font-weight":"800",fill:"#f4ead8"});
-  go.textContent="GO"; g.appendChild(go);
-  svg.appendChild(g);
-  svg.appendChild(el("path",{d:`M${CX-16},${CY-HUB-6} L${CX+16},${CY-HUB-6} L${CX},${CY-HUB+22} Z`,fill:"#fff"}));
-  g.addEventListener("click",tirar);
-
-  const tit=el("text",{x:CX,y:CY+R_OUT+2,"text-anchor":"middle","font-size":30,
-    "font-weight":"800",fill:"#f4ead855","letter-spacing":"6"});
-  tit.textContent=t("title").toUpperCase(); svg.appendChild(tit);
-
-  // peones (uno por jugador)
-  S.jugadores.forEach(j=>{
-    const peon=el("g",{id:"peon"+j.i});
-    peon.appendChild(el("circle",{cx:0,cy:0,r:16,fill:j.hex,stroke:"#fff","stroke-width":4}));
-    const n=el("text",{x:0,y:6,"text-anchor":"middle","font-size":17,"font-weight":"800",fill:"#12201f"});
-    n.textContent=String(j.i+1); peon.appendChild(n);
-    svg.appendChild(peon);
-  });
-  colocarPeones();
-}
-
-function posPeon(j){
-  if(j.fase==="centro") return [CX,CY];
-  if(j.fase==="radio") return j.paso<=0 ? centroAnillo(j.sector*7) : centroRadio(j.sector,j.paso);
-  return centroAnillo(j.pos);
-}
-function colocarPeones(){
-  S.jugadores.forEach(j=>{
-    const [x,y]=posPeon(j);
-    // separar peones que comparten casilla
-    const comp=S.jugadores.filter(o=>o.fase===j.fase && (j.fase==="anillo"? o.pos===j.pos : o.paso===j.paso));
-    const k=comp.indexOf(j), off=(k-(comp.length-1)/2)*20;
-    const p=document.getElementById("peon"+j.i);
-    if(!p) return;
-    p.setAttribute("transform",`translate(${x+off},${y})`);
-    p.style.transition="transform .25s ease";
-  });
-}
-
-
-/* ====================== SONIDO ====================== */
-let ac;
-function bip(f=440,ms=110){
-  if(!S.sonido) return;
-  try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
-    const o=ac.createOscillator(),g=ac.createGain();
-    o.frequency.value=f;o.type="triangle";o.connect(g);g.connect(ac.destination);
-    g.gain.setValueAtTime(.14,ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+ms/1000);
-    o.start();o.stop(ac.currentTime+ms/1000);
-  }catch(e){}
-}
-
-/* ====================== JUEGO ====================== */
-function tirar(){
-  if(S.esperando || S.terminada || !S.jugadores.length) return;
-  S.esperando=true;
-  document.getElementById("tableroWrap").classList.add("plano");  // vista 2D sobre la mesa
-  const s=Math.floor(Math.random()*6);              // sector/color de la ruleta
-  const cat=CATS[s];
-  const giro=720 - (s*60+30);                       // deja el color bajo la flecha
-  const gr=document.getElementById("ruletaGiro");
-  gr.style.transition="transform 1s cubic-bezier(.2,.8,.2,1)";
-  gr.style.transformOrigin=`${CX}px ${CY}px`;
-  gr.style.transform=`rotate(${giro}deg)`;
-  bip(660,90);
-  aviso(t("spinResult", {nombre: J().nombre, cat: cat.nombre}));
-  setTimeout(()=>{ mover(cat); },1000);
-}
-
-async function mover(cat){
-  const j=J();
-  // Fase final: subir por el radio central hacia el centro (1 casilla por tirada)
-  if(j.fase==="radio"){
-    if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); }
-    else { j.paso++; colocarPeones(); bip(560,50); await new Promise(r=>setTimeout(r,220));
-      if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); } }
-    if(j.fase==="centro") aviso(t("centerArrived", {nombre: j.nombre}));
-    document.getElementById("tableroWrap").classList.remove("plano");
-    preguntar(); return;
-  }
-  const meta = j.quesitos.size>=6;
-  for(let k=0;k<ANILLO;k++){
-    j.pos=(j.pos+1)%ANILLO;
-    colocarPeones(); bip(520,50);
-    await new Promise(r=>setTimeout(r,150));
-    if(meta && j.pos===j.sector*7) break;                       // se detiene en la salida
-    if(catDeCasilla(j.pos).id===cat.id) break;         // llega al color de la ruleta
-  }
-  if(meta && j.pos===j.sector*7){
-    j.fase="radio"; j.paso=0;
-    aviso(t("startClimb", {nombre: j.nombre}));
-    S.esperando=false; pintarHUD(); document.getElementById("tableroWrap").classList.remove("plano"); return;
-  }
-  document.getElementById("tableroWrap").classList.remove("plano");
-  preguntar();
-}
-
-function catActual(){
-  const j=J();
-  if(j.fase==="centro") return j.catFinal || CATS[0];
-  if(j.fase==="radio") return CATS[j.paso%6];
-  return catDeCasilla(j.pos);
-}
-
-
-function siguientePregunta(cat){
-  // escalera de niveles: intenta el nivel elegido y luego niveles cercanos
-  const orden=[S.nivel, ...NIVELES.map(n=>n.id)];
-  for(const niv of orden){
-    let pool=BANCO.filter(q=>q.categoria===cat.id && q.nivel===niv && !usadas.has(q.pregunta));
-    if(!pool.length){
-      const todas=BANCO.filter(q=>q.categoria===cat.id && q.nivel===niv);
-      if(todas.length){ todas.forEach(q=>usadas.delete(q.pregunta)); pool=todas; }
-    }
-    if(pool.length){
-      const q=pool[Math.floor(Math.random()*pool.length)];
-      usadas.add(q.pregunta);
-      return q;
-    }
-  }
-  const pool=BANCO.filter(q=>q.categoria===cat.id);
-  return pool[Math.floor(Math.random()*pool.length)];
-}
-
-/* ---------- cronómetro por pregunta ---------- */
-let cronoT=null;
-function pararCrono(){ if(cronoT){ clearInterval(cronoT); cronoT=null; } }
-function arrancarCrono(total, alAgotarse){
-  pararCrono();
-  const barra=document.getElementById("mBarra"), i=document.getElementById("mBarraI"),
-        seg=document.getElementById("mSeg");
-  const fin=Date.now()+total*1000;
-  const pinta=()=>{
-    const resta=Math.max(0, fin-Date.now());
-    const s=Math.ceil(resta/1000);
-    seg.textContent=s+"s";
-    i.style.width=(resta/(total*1000)*100)+"%";
-    barra.classList.toggle("urgente", resta<=total*1000*0.25);
-    if(resta<=0){ pararCrono(); alAgotarse(); }
-    else if(s<=5) bip(300,40);
-  };
-  pinta();
-  cronoT=setInterval(pinta,250);
-}
-
-/* ---------- problemas con tablero interactivo ---------- */
-const PUZZLES_BASE = [
-  {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: encuentra el mate en 1.",en:"White to move: find the mate in 1."},
-   fen:"6k1/5ppp/8/8/8/8/8/R6K w", sol:["a1a8"], turno:"w", txt:{es:"Ra8# (mate del pasillo).",en:"Ra8# (back-rank mate)."}},
-  {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: mate en 1 con la dama.",en:"White to move: mate in 1 with the queen."},
-   fen:"6k1/8/6K1/8/8/8/8/7Q w", sol:["h1a8"], turno:"w", txt:{es:"Da8# apoyado por el rey blanco.",en:"Qa8# supported by the white king."}},
-  {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: mate en 1 aprovechando f7.",en:"White to move: mate in 1 exploiting f7."},
-   fen:"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w", sol:["f3f7"], turno:"w",
-   txt:{es:"Dxf7# (mate del pastor), la dama está defendida por el alfil de c4.",en:"Qxf7# (scholar's mate), the queen is protected by the bishop on c4."}},
-  {tipo:{es:"Mejor jugada",en:"Best move"}, enunciado:{es:"Juegan las blancas: ¿cuál es la mejor jugada?",en:"White to move: what is the best move?"},
-   fen:"rnb1kbnr/pppp1ppp/8/6q1/8/5N2/PPPPPPPP/RNBQKB1R w", sol:["f3g5"], turno:"w",
-   txt:{es:"Cxg5 gana la dama negra, que está indefensa.",en:"Nxg5 wins the undefended black queen."}},
-  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Apertura Italiana: juega la tercera jugada de las blancas.",en:"Italian Opening: play White's third move."},
-   fen:"r1bqkb1r/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1c4"], turno:"w",
-   txt:{es:"3.Ac4 — Apertura Italiana (Giuoco Piano).",en:"3.Bc4 — Italian Opening (Giuoco Piano)."}},
-  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Apertura Española (Ruy López): juega la tercera jugada blanca.",en:"Ruy López (Spanish Opening): play White's third move."},
-   fen:"r1bqkb1r/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1b5"], turno:"w",
-   txt:{es:"3.Ab5 — Apertura Española.",en:"3.Bb5 — Ruy López."}},
-  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Defensa Siciliana: juega la respuesta negra a 1.e4.",en:"Sicilian Defense: play Black's reply to 1.e4."},
-   fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b", sol:["c7c5"], turno:"b",
-   txt:{es:"1...c5 — Defensa Siciliana.",en:"1...c5 — Sicilian Defense."}},
-  {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Gambito de Dama: juega la segunda jugada blanca.",en:"Queen's Gambit: play White's second move."},
-   fen:"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w", sol:["c2c4"], turno:"w",
-   txt:{es:"2.c4 — Gambito de Dama.",en:"2.c4 — Queen's Gambit."}},
-];
-function puzzle(p){
-  return {
-    tipo: p.tipo[LANG] || p.tipo.es,
-    enunciado: p.enunciado[LANG] || p.enunciado.es,
-    fen: p.fen,
-    sol: p.sol,
-    turno: p.turno,
-    txt: p.txt[LANG] || p.txt.es
-  };
-}
-function getPuzzles(){ return PUZZLES_BASE.map(puzzle); }
-
-const GLIFO={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-function fenAMatriz(fen){
-  const filas=fen.split(" ")[0].split("/");
-  return filas.map(f=>{
-    const r=[];
-    for(const c of f){ if(/\d/.test(c)) for(let k=0;k<+c;k++) r.push(""); else r.push(c); }
-    return r;
-  });
-}
-function preguntarTablero(cat){
-  const j=J(), niv=nivelDef(), p=getPuzzles()[Math.floor(Math.random()*PUZZLES_BASE.length)];
-  const quien=document.getElementById("mQuien");
-  quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
-  quien.style.color=j.hex;
-  document.getElementById("mCat").textContent=t("boardPuzzle", {cat: cat.nombre, tipo: p.tipo});
-  document.getElementById("mCat").style.color=cat.hex;
-  document.getElementById("mPreg").textContent=p.enunciado;
-  document.getElementById("mFin").textContent=t("makeMove");
-  document.getElementById("mDiag").hidden=true;
-
-  const ops=document.getElementById("mOps"); ops.innerHTML="";
-  const info=document.createElement("p"); info.className="tabinfo";
-  info.textContent = p.turno==="w" ? t("whiteMove") : t("blackMove");
-  ops.appendChild(info);
-  const board=document.createElement("div"); board.className="board";
-  const M=fenAMatriz(p.fen);
-  const q={opciones:[p.txt],correcta:0,pregunta:p.enunciado};
-  let sel=null, hecho=false;
-  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
-    const casilla="abcdefgh"[c]+(8-r);
-    const d=document.createElement("div");
-    d.className=((r+c)%2? "os":"cl")+(M[r][c]? (M[r][c]===M[r][c].toUpperCase()?" bla":" neg"):"");
-    d.textContent=GLIFO[M[r][c]]||"";
-    d.dataset.sq=casilla;
-    d.onclick=()=>{
-      if(hecho) return;
-      if(!sel){
-        const pieza=M[r][c];
-        if(!pieza) return;
-        const esBlanca=pieza===pieza.toUpperCase();
-        if((p.turno==="w")!==esBlanca) return;
-        sel=casilla;
-        [...board.children].forEach(x=>x.classList.remove("sel"));
-        d.classList.add("sel");
-        return;
+      let LANG = "es";
+      function getLang() {
+        try {
+          const urlLang = new URLSearchParams(location.search).get("lang");
+          if (urlLang === "es" || urlLang === "en") return urlLang;
+        } catch (e) {}
+        try {
+          const stored = localStorage.getItem(LANG_KEY);
+          if (stored === "es" || stored === "en") return stored;
+        } catch (e) {}
+        const browser = (navigator.language || "es").slice(0, 2);
+        return browser === "en" ? "en" : "es";
       }
-      if(sel===casilla){ sel=null; d.classList.remove("sel"); return; }
-      const jugada=sel+casilla;
-      hecho=true;
-      const bien=p.sol.includes(jugada);
-      document.getElementById("mFin").textContent=(bien?t("ok"):t("ko"))+" "+p.txt;
-      responder(null,bien,cat,q);
-    };
-    board.appendChild(d);
-  }
-  ops.appendChild(board);
-  document.getElementById("modal").classList.add("on");
-  arrancarCrono(niv.seg, ()=>{ if(!hecho){ hecho=true; responder(null,false,cat,q,true); } });
-}
+      function setLang(l) {
+        if (l !== "es" && l !== "en") return;
+        LANG = l;
+        document.documentElement.lang = l;
+        try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+      }
+      function t(key, reps) {
+        const dict = I18N[LANG] || I18N.es;
+        let s = dict[key];
+        if (s === undefined) s = I18N.es[key] ?? key;
+        if (!reps) return s;
+        for (const [k, v] of Object.entries(reps)) s = s.replaceAll("{{" + k + "}}", v);
+        return s;
+      }
+      function tc(catId) { return (I18N[LANG]?.categories?.[catId] || I18N.es.categories[catId] || catId); }
+      function tl(levelId) { return (I18N[LANG]?.levels?.[levelId] || I18N.es.levels[levelId]); }
+      function tb(bgId) { return (I18N[LANG]?.backgrounds?.[bgId] || I18N.es.backgrounds[bgId]); }
+      setLang(getLang());
 
-async function preguntar(){
-  const j=J(), cat=catActual(), niv0=nivelDef();
-  if(cat.id==="problemas" && PUZZLES_BASE.length && Math.random()<0.5){ preguntarTablero(cat); return; }
-  const q=siguientePregunta(cat), niv=niv0;
-  if(LANG!=="es" && !q.__tr){ aviso(t("translating")||"Translating…"); await traducirPregunta(q); }
-  const modal=document.getElementById("modal");
+      /* ====================== DATOS ====================== */
+      const CATS = [
+        {id:"historia",   nombre:tc("historia"),  color:"var(--historia)",  hex:"#a855f7"},
+        {id:"actuales",   nombre:tc("actuales"),  color:"var(--actuales)",  hex:"#f97316"},
+        {id:"historicos", nombre:tc("historicos"),color:"var(--historicos)",hex:"#3b82f6"},
+        {id:"reglas",     nombre:tc("reglas"),    color:"var(--reglas)",    hex:"#22c55e"},
+        {id:"teoria",     nombre:tc("teoria"),    color:"var(--teoria)",    hex:"#eab308"},
+        {id:"problemas",  nombre:tc("problemas"), color:"var(--problemas)", hex:"#ef4444"},
+      ];
+      /* niveles: dificultad creciente, tiempo por pregunta y trofeo (pieza) */
+      const NIVELES = [
+        {id:"iniciacion", nombre:tl("iniciacion").name, seg:60, trofeo:tl("iniciacion").trophy, pieza:tl("iniciacion").piece, desc:tl("iniciacion").desc},
+        {id:"basico1",    nombre:tl("basico1").name,    seg:50, trofeo:tl("basico1").trophy,    pieza:tl("basico1").piece,    desc:tl("basico1").desc},
+        {id:"basico2",    nombre:tl("basico2").name,    seg:40, trofeo:tl("basico2").trophy,    pieza:tl("basico2").piece,    desc:tl("basico2").desc},
+        {id:"medio",      nombre:tl("medio").name,      seg:40, trofeo:tl("medio").trophy,      pieza:tl("medio").piece,      desc:tl("medio").desc},
+        {id:"avanzado",   nombre:tl("avanzado").name,   seg:30, trofeo:tl("avanzado").trophy,   pieza:tl("avanzado").piece,   desc:tl("avanzado").desc},
+        {id:"experto",    nombre:tl("experto").name,    seg:20, trofeo:tl("experto").trophy,    pieza:tl("experto").piece,    desc:tl("experto").desc},
+      ];
+      const nivelIdx = id => Math.max(0, NIVELES.findIndex(n=>n.id===id));
+      const nivelDef = () => NIVELES[nivelIdx(S.nivel)];
+      const conDiagrama = () => nivelIdx(S.nivel) >= 4;   // avanzado y experto
 
-  const quien=document.getElementById("mQuien");
-  quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
-  quien.style.color=j.hex;
-  const yaTiene = j.quesitos.has(cat.id);
-  const sede = j.fase==="anillo" && esSede(j.pos);
-  const etiqueta = j.fase==="centro" ? t("centerFinal")
-    : sede ? (yaTiene ? t("sedeOwned") : t("sedeWedge"))
-    : (j.racha>=2 && !yaTiene) ? t("streakWedge") : "";
-  document.getElementById("mCat").textContent = cat.nombre + " · " + etiqueta;
+      const FICHAS = [
+        {nombre:t("player")+" 1", hex:"#f6d372"},
+        {nombre:t("player")+" 2", hex:"#7ff0ac"},
+        {nombre:t("player")+" 3", hex:"#8ab4ff"},
+        {nombre:t("player")+" 4", hex:"#ff9ec2"},
+        {nombre:t("player")+" 5", hex:"#c9a7ff"},
+        {nombre:t("player")+" 6", hex:"#ffb27a"},
+      ];
+      let BANCO = [];
+      const usadas = new Set();
 
-  document.getElementById("mCat").style.color=cat.hex;
-  document.getElementById("mPreg").textContent=q.pregunta;
-  document.getElementById("mFin").textContent="";
-  const diag=document.getElementById("mDiag");
-  if(q.fen && conDiagrama()){
-    diag.src="https://lichess1.org/export/fen.gif?fen="+encodeURIComponent(q.fen)+"&color=white";
-    diag.hidden=false;
-  } else diag.hidden=true;
+      /* ====================== VITRINA (persistente) ====================== */
+      const VKEY = "trivialAjedrez.vitrina.v1";
+      let VITRINA = {};
+      function cargarVitrina(){
+        try{ VITRINA = JSON.parse(localStorage.getItem(VKEY)) || {}; }catch(e){ VITRINA = {}; }
+      }
+      function guardarVitrina(){
+        try{ localStorage.setItem(VKEY, JSON.stringify(VITRINA)); }catch(e){}
+      }
+      function darTrofeo(nivelId){
+        VITRINA[nivelId] = (VITRINA[nivelId]||0) + 1;
+        guardarVitrina(); pintarVitrina();
+      }
+      function pintarVitrina(){
+        const v=document.getElementById("vitrina"); v.innerHTML="";
+        NIVELES.forEach(n=>{
+          const cnt=VITRINA[n.id]||0;
+          const d=document.createElement("div");
+          d.className="trofeo"+(cnt?" ganado":"");
+          d.innerHTML=`<div class="pieza">${n.pieza}</div><div class="nm">${n.trofeo}</div>`+
+            `<div class="cnt">${n.nombre}${cnt?` · x${cnt}`:t("blocked")}</div>`;
+          v.appendChild(d);
+        });
+      }
 
-  const ops=document.getElementById("mOps"); ops.innerHTML="";
-  const idx=q.opciones.map((_,i)=>i).sort(()=>Math.random()-.5);
-  idx.forEach(i=>{
-    const b=document.createElement("button");
-    b.textContent=q.opciones[i];
-    b.onclick=()=>responder(b,i===q.correcta,cat,q);
-    ops.appendChild(b);
-  });
-  modal.classList.add("on");
-  arrancarCrono(niv.seg, ()=>responder(null,false,cat,q,true));
-}
+      /* ====================== ESTADO ====================== */
+      const S = {
+        nivel:"iniciacion", sonido:true,
+        numJug:1, jugadores:[], turno:0,
+        esperando:false, terminada:false, inicio:0,
+      };
+      const ANILLO = 42;          // 6 sectores x 7 casillas
+      const PASOS_RADIO = 5;      // casillas de cada radio (decorativas)
 
+      function nuevoJugador(i){
+        const sector = i % 6;
+        return { i, nombre:FICHAS[i].nombre, hex:CATS[sector].hex, sector, pos:sector*7,
+          quesitos:new Set(), aciertos:0, intentos:0,
+          racha:0, fase:"anillo", paso:0, catFinal:null };
+      }
 
-function responder(btn,bien,cat,q,porTiempo){
-  const ops=document.getElementById("mOps");
-  if([...ops.children].every(b=>b.disabled) && ops.children.length) return;
-  pararCrono();
-  [...ops.children].forEach(b=>b.disabled=true);
-  const j=J();
-  j.intentos++;
-  let repite=false, final=false;
-  if(bien){
-    if(btn) btn.classList.add("ok");
-    j.aciertos++; bip(880,150);
-    j.racha=(j.racha||0)+1;
-    repite=true;
-    const sede = j.fase==="anillo" && esSede(j.pos);
-    let msg;
-    if(j.fase==="centro"){
-      final=true; msg=t("finalCorrect", {nombre: j.nombre});
-    } else if(sede && !j.quesitos.has(cat.id)){
-      j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
-      msg=t("wedgeWon", {cat: cat.nombre, nombre: j.nombre, n: j.quesitos.size});
-    } else if(j.racha>=3 && !j.quesitos.has(cat.id)){
-      j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
-      msg=t("streakWedgeWon", {cat: cat.nombre, n: j.quesitos.size});
-    } else {
-      const rachaTxt = j.racha>0 ? t("streakCount", {n: j.racha}) : "";
-      msg=t("correct", {nombre: j.nombre, racha: rachaTxt});
-    }
-    document.getElementById("mFin").textContent=msg;
-  } else {
-    if(btn) btn.classList.add("no");
-    bip(180,260);
-    j.racha=0;
-    const okBtn=[...ops.children].find(b=>b.textContent===q.opciones[q.correcta]);
-    if(okBtn) okBtn.classList.add("ok");
-    const cab = porTiempo ? t("timeUp") : t("wrong");
-    const mFin=document.getElementById("mFin");
-    mFin.textContent = cab + " " + (S.numJug>1 ? t("nextPlayer") : t("spinAgain"));
-  }
-  pintarHUD();
-  S.cierreT=setTimeout(()=>{
-    S.cierreT=null;
-    document.getElementById("modal").classList.remove("on");
-    if(final){ ganar(j); return; }
-    if(!repite && S.numJug>1) S.turno=(S.turno+1)%S.numJug;
-    S.esperando=false;
-    pintarHUD();
-    const jj=J();
-    if(jj.fase==="anillo" && jj.quesitos.size>=6)
-      aviso(t("turnGoToExit", {nombre: jj.nombre}));
-    else if(jj.fase==="radio")
-      aviso(t("turnClimb", {nombre: jj.nombre, paso: jj.paso, total: PASOS_RADIO}));
-    else aviso(t("turnSpin", {nombre: jj.nombre}));
-  }, bien?900:1700);
-}
+      function J(){ return S.jugadores[S.turno]; }
 
-function ganar(j){
-  S.terminada=true; S.esperando=true;
-  pararCrono();
-  const niv=nivelDef();
-  const seg=Math.round((Date.now()-S.inicio)/1000);
-  const mm=String(Math.floor(seg/60)).padStart(2,"0"), ss=String(seg%60).padStart(2,"0");
-  darTrofeo(niv.id);
-  aviso(t("won", {nombre: j.nombre, time: mm+":"+ss, pieza: niv.pieza, trofeo: niv.trofeo, nivel: niv.nombre}));
-  bip(990,200); setTimeout(()=>bip(1320,300),220);
-  pintarHUD();
-  document.getElementById("modalVitrina").classList.add("on");
-}
+      function catDeCasilla(i){
+        if(i % 7 === 0) return CATS[(i/7)|0];
+        return CATS[(i*5 + 1) % 6];
+      }
+      const esSede = i => i % 7 === 0;
 
-function aviso(t){ document.getElementById("aviso").textContent=t; }
-function pintarHUD(){
-  const j=J();
-  if(!j) return;
-  const cat=catActual(), niv=nivelDef();
+      /* ====================== TABLERO SVG ====================== */
+      const svg = document.getElementById("tablero");
+      const CX=500, CY=520, R_OUT=430, R_IN=300, HUB=78;
+      const NS="http://www.w3.org/2000/svg";
+      const el=(t,a)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
+      const pol=(cx,cy,r,ang)=>[cx+r*Math.cos(ang), cy+r*Math.sin(ang)];
 
-  document.getElementById("estado").innerHTML =
-    t("hudSquare", {cat: cat.nombre}) + " · " +
-    t("hudScore", {nombre: j.nombre, aciertos: j.aciertos, intentos: j.intentos}) + " · " +
-    t("hudStreak", {racha: j.racha||0}) + " · " +
-    t("hudLevel", {nivel: niv.nombre, seg: niv.seg}) + " · " +
-    t("hudPrize", {pieza: niv.pieza, trofeo: niv.trofeo}) +
-    (j.fase!=="anillo" ? " · <b>" + t("hudCenterPath", {paso: j.paso, total: PASOS_RADIO}) + "</b>" : (j.quesitos.size>=6 ? " · <b>" + t("hudGoExit") + "</b>" : ""));
+      function casillaAnilloPath(i){
+        const paso = (Math.PI*2)/ANILLO, a0 = -Math.PI/2 + i*paso + paso*0.08, a1 = -Math.PI/2 + (i+1)*paso - paso*0.08;
+        const [x0,y0]=pol(CX,CY,R_OUT,a0), [x1,y1]=pol(CX,CY,R_OUT,a1);
+        const [x2,y2]=pol(CX,CY,R_IN,a1),  [x3,y3]=pol(CX,CY,R_IN,a0);
+        return `M${x0},${y0} A${R_OUT},${R_OUT} 0 0 1 ${x1},${y1} L${x2},${y2} A${R_IN},${R_IN} 0 0 0 ${x3},${y3} Z`;
+      }
+      function centroAnillo(i){
+        const paso=(Math.PI*2)/ANILLO, a=-Math.PI/2+(i+0.5)*paso;
+        return pol(CX,CY,(R_OUT+R_IN)/2,a);
+      }
+      function centroRadio(sector,paso){
+        const ang=-Math.PI/2 + (sector*7+0.5)*((Math.PI*2)/ANILLO);
+        const r = R_IN - (paso)*((R_IN-HUB-20)/(PASOS_RADIO+0.2));
+        return pol(CX,CY,r,ang);
+      }
 
-  const box=document.getElementById("jugadores"); box.innerHTML="";
-  S.jugadores.forEach(p=>{
-    const d=document.createElement("div");
-    d.className="jug"+(p.i===S.turno && !S.terminada ? " turno":"");
-    const f=document.createElement("span"); f.className="ficha"; f.style.background=p.hex;
-    d.appendChild(f);
-    const n=document.createElement("b"); n.textContent=t("playerWedges", {nombre: p.nombre, n: p.quesitos.size});
-    d.appendChild(n);
-    const qs=document.createElement("span"); qs.className="qs";
-    CATS.forEach(c=>{
-      const i=document.createElement("i");
-      i.style.background=p.quesitos.has(c.id)?c.hex:"transparent";
-      i.style.borderColor=c.hex; qs.appendChild(i);
-    });
-    d.appendChild(qs);
-    box.appendChild(d);
-  });
-}
+      function dibujarTablero(){
+        svg.innerHTML="";
+        svg.appendChild(el("circle",{cx:CX,cy:CY,r:R_OUT+34,fill:"var(--tablero-2)",stroke:"#f4ead855","stroke-width":3}));
+        svg.appendChild(el("circle",{cx:CX,cy:CY,r:R_OUT+10,fill:"var(--tablero)"}));
 
-/* ====================== UI ====================== */
-document.getElementById("btnSonido").onclick=e=>{
-  S.sonido=!S.sonido; e.target.textContent=S.sonido?t("soundOn"):t("soundOff");
-};
-document.getElementById("btnNivel").onclick=()=>{
-  const k=(nivelIdx(S.nivel)+1)%NIVELES.length;
-  S.nivel=NIVELES[k].id;
-  actualizarBtnNivel(); pintarSetup(); pintarHUD();
-  const n=nivelDef();
-  aviso(t("levelTime", {nivel: n.nombre, desc: n.desc, seg: n.seg}) + " " + t("prize") + ": " + n.pieza + " " + n.trofeo + ".");
-};
-function actualizarBtnNivel(){
-  document.getElementById("btnNivel").textContent=t("level")+": "+nivelDef().nombre;
-}
-const FONDOS=[
-  {id:"ninguno"},
-  {id:"casa"},
-  {id:"camping"},
-  {id:"playa"},
-];
-const FKEY="trivialAjedrez.fondo.v1";
-let fondoIdx=0;
-function aplicarFondo(){
-  const f=tb(FONDOS[fondoIdx].id);
-  const w=document.getElementById("tableroWrap");
-  w.className="d3"; w.classList.add("fondo-"+FONDOS[fondoIdx].id);
-  document.getElementById("btnFondo").textContent=f.icon+" "+f.name;
-  try{ localStorage.setItem(FKEY,FONDOS[fondoIdx].id); }catch(e){}
-}
-function cargarFondo(){
-  let id="casa";
-  try{ id=localStorage.getItem(FKEY)||"casa"; }catch(e){}
-  const k=FONDOS.findIndex(f=>f.id===id); fondoIdx=k<0?0:k; aplicarFondo();
-}
-document.getElementById("btnFondo").onclick=()=>{
-  fondoIdx=(fondoIdx+1)%FONDOS.length; aplicarFondo();
-  aviso(tb(FONDOS[fondoIdx].id).name);
-};
-document.getElementById("btnLeyenda").onclick=()=>{
-  const l=document.getElementById("leyenda");
-  l.classList.toggle("on");
-};
-document.getElementById("btnNueva").onclick=()=>{
-  pararCrono();
-  document.getElementById("modal").classList.remove("on");
-  document.getElementById("modalIni").classList.add("on");
-  pintarSetup();
-};
-document.getElementById("btnEmpezar").onclick=()=>{
-  if(FONDOS[fondoIdx].id==="ninguno"){
-    fondoIdx=FONDOS.findIndex(f=>f.id==="casa");
-    aplicarFondo();
-  }
-  document.getElementById("leyenda").classList.remove("on");
-  document.getElementById("modalIni").classList.remove("on");
-  empezar();
-};
-const abrirVitrina=()=>{ pintarVitrina(); document.getElementById("modalVitrina").classList.add("on"); };
-document.getElementById("btnVitrina").onclick=abrirVitrina;
-document.getElementById("btnVitrina2").onclick=abrirVitrina;
-document.getElementById("btnCerrarVitrina").onclick=()=>
-  document.getElementById("modalVitrina").classList.remove("on");
-document.getElementById("btnResetVitrina").onclick=()=>{
-  VITRINA={}; guardarVitrina(); pintarVitrina();
-};
+        // radios (decorativos, camino hacia el centro)
+        for(let s=0;s<6;s++){
+          for(let p=1;p<=PASOS_RADIO;p++){
+            const [x,y]=centroRadio(s,p);
+            const cat=CATS[(s+p)%6];
+            svg.appendChild(el("rect",{x:x-26,y:y-26,width:52,height:52,rx:7,
+              transform:`rotate(${(s*60)} ${x} ${y})`,fill:cat.hex,stroke:"#f4ead8aa","stroke-width":2,opacity:.85}));
+          }
+        }
 
-function aplicarIdiomaUI(){
-  document.title = t("title") + " — " + t("subtitle");
-  
-  document.getElementById("btnSonido").textContent = S.sonido===false ? t("soundOff") : t("soundOn");
-  document.getElementById("estado").innerHTML = t("hudInit");
-  document.getElementById("btnNueva").textContent = t("newGame");
-  document.getElementById("btnVitrina").textContent = t("trophyCase");
-  document.getElementById("btnFondo").textContent = tb(FONDOS[fondoIdx].id).icon + " " + tb(FONDOS[fondoIdx].id).name;
-  document.getElementById("btnLeyenda").textContent = t("legend");
-  document.getElementById("aviso").textContent = t("spin");
-  document.getElementById("tablero").setAttribute("aria-label", t("boardLabel"));
-  document.querySelector("#modalIni h2").textContent = t("setupTitle");
-  document.querySelector("#modalIni .sub").innerHTML = t("setupDesc");
-  document.getElementById("btnEmpezar").textContent = t("startGame");
-  document.getElementById("btnVitrina2").textContent = t("viewTrophies");
-  document.querySelector("#modalVitrina h2").textContent = t("trophyRoom");
-  document.querySelector("#modalVitrina .sub").textContent = t("trophyDesc");
-  document.getElementById("btnCerrarVitrina").textContent = t("close");
-  document.getElementById("btnResetVitrina").textContent = t("emptyTrophies");
-}
+        // anillo
+        for(let i=0;i<ANILLO;i++){
+          const cat=catDeCasilla(i);
+          svg.appendChild(el("path",{d:casillaAnilloPath(i),fill:cat.hex,
+            stroke:esSede(i)?"#fff":"#f4ead8aa","stroke-width":esSede(i)?5:2,"data-casilla":i}));
+          if(esSede(i)){
+            const [x,y]=centroAnillo(i);
+            svg.appendChild(el("circle",{cx:x,cy:y,r:16,fill:"#ffffffcc",stroke:cat.hex,"stroke-width":5}));
+          }
+        }
 
-function pintarSetup(){
-  const fj=document.getElementById("filaJug"); fj.innerHTML="";
-  [1,2,3,4,5,6].forEach(n=>{
-    const b=document.createElement("button");
-    b.textContent = n===1 ? t("onePlayer") : t("nPlayers", {n});
-    if(S.numJug===n) b.classList.add("sel");
-    b.onclick=()=>{ S.numJug=n; pintarSetup(); };
-    fj.appendChild(b);
-  });
-  const fn=document.getElementById("filaNivel"); fn.innerHTML="";
-  NIVELES.forEach(n=>{
-    const b=document.createElement("button");
-    b.textContent=`${n.nombre} · ${n.seg}s ${n.pieza}`;
-    if(S.nivel===n.id) b.classList.add("sel");
-    b.onclick=()=>{ S.nivel=n.id; actualizarBtnNivel(); pintarSetup(); };
-    fn.appendChild(b);
-  });
-  const nv=nivelDef();
-  document.getElementById("infoNivel").innerHTML =
-    t("levelInfo", {nivel: nv.nombre, desc: nv.desc, seg: nv.seg, pieza: nv.pieza, trofeo: nv.trofeo});
-}
+        // hub / ruleta
+        const g=el("g",{id:"ruleta",style:"cursor:pointer"});
+        const gr=el("g",{id:"ruletaGiro"});
+        for(let s=0;s<6;s++){
+          const a0=-Math.PI/2+s*(Math.PI/3), a1=a0+Math.PI/3;
+          const [x0,y0]=pol(CX,CY,HUB,a0),[x1,y1]=pol(CX,CY,HUB,a1);
+          gr.appendChild(el("path",{d:`M${CX},${CY} L${x0},${y0} A${HUB},${HUB} 0 0 1 ${x1},${y1} Z`,
+            fill:CATS[s].hex,stroke:"#fff","stroke-width":2}));
+          const [tx,ty]=pol(CX,CY,HUB*0.66,(a0+a1)/2);
+          const t=el("text",{x:tx,y:ty+6,"text-anchor":"middle","font-size":22,"font-weight":"800",fill:"#12201f"});
+          t.textContent=String(s+1); gr.appendChild(t);
+        }
+        g.appendChild(gr);
+        g.appendChild(el("circle",{cx:CX,cy:CY,r:30,fill:"#0b2b2c",stroke:"#fff","stroke-width":3}));
+        const go=el("text",{x:CX,y:CY+7,"text-anchor":"middle","font-size":20,"font-weight":"800",fill:"#f4ead8"});
+        go.textContent="GO"; g.appendChild(go);
+        svg.appendChild(g);
+        svg.appendChild(el("path",{d:`M${CX-16},${CY-HUB-6} L${CX+16},${CY-HUB-6} L${CX},${CY-HUB+22} Z`,fill:"#fff"}));
+        g.addEventListener("click",tirar);
 
-function empezar(){
-  S.jugadores=Array.from({length:S.numJug},(_,i)=>nuevoJugador(i));
-  S.turno=0; S.esperando=false; S.terminada=false; S.inicio=Date.now();
-  usadas.clear();
-  dibujarTablero(); ajustarEscena(); pintarHUD();
-  aviso(S.numJug>1
-    ? t("startMulti", {nombre: J().nombre, nivel: nivelDef().nombre, seg: nivelDef().seg})
-    : t("startSingle", {nivel: nivelDef().nombre, seg: nivelDef().seg, pieza: nivelDef().pieza, trofeo: nivelDef().trofeo}));
-}
+        const tit=el("text",{x:CX,y:CY+R_OUT+2,"text-anchor":"middle","font-size":30,
+          "font-weight":"800",fill:"#f4ead855","letter-spacing":"6"});
+        tit.textContent=t("title").toUpperCase(); svg.appendChild(tit);
 
-function pintarLeyenda(){
-  const l=document.getElementById("leyenda");
-  l.innerHTML="<b>"+t("legendTitle")+"</b>"+CATS.map(c=>
-    `<div><i style="background:${c.hex}"></i>${c.nombre}</div>`).join("");
-}
+        // peones (uno por jugador)
+        S.jugadores.forEach(j=>{
+          const peon=el("g",{id:"peon"+j.i});
+          peon.appendChild(el("circle",{cx:0,cy:0,r:16,fill:j.hex,stroke:"#fff","stroke-width":4}));
+          const n=el("text",{x:0,y:6,"text-anchor":"middle","font-size":17,"font-weight":"800",fill:"#12201f"});
+          n.textContent=String(j.i+1); peon.appendChild(n);
+          svg.appendChild(peon);
+        });
+        colocarPeones();
+      }
+
+      function posPeon(j){
+        if(j.fase==="centro") return [CX,CY];
+        if(j.fase==="radio") return j.paso<=0 ? centroAnillo(j.sector*7) : centroRadio(j.sector,j.paso);
+        return centroAnillo(j.pos);
+      }
+      function colocarPeones(){
+        S.jugadores.forEach(j=>{
+          const [x,y]=posPeon(j);
+          // separar peones que comparten casilla
+          const comp=S.jugadores.filter(o=>o.fase===j.fase && (j.fase==="anillo"? o.pos===j.pos : o.paso===j.paso));
+          const k=comp.indexOf(j), off=(k-(comp.length-1)/2)*20;
+          const p=document.getElementById("peon"+j.i);
+          if(!p) return;
+          p.setAttribute("transform",`translate(${x+off},${y})`);
+          p.style.transition="transform .25s ease";
+        });
+      }
 
 
-/* ============ TRADUCCIÓN DE PREGUNTAS ============ */
-const TR_KEY="trivialAjedrez.tr.v2";
-function trCache(){ try{ return JSON.parse(localStorage.getItem(TR_KEY)||"{}"); }catch(e){ return {}; } }
-function trSave(c){ try{ localStorage.setItem(TR_KEY, JSON.stringify(c)); }catch(e){} }
-async function traducirTextos(textos, lang, onChunk){
-  const unicos=[...new Set(textos.map(x=>String(x||"").trim()).filter(Boolean))];
-  const cache=trCache(); const local=cache[lang]||{}; const out={}; const faltan=[];
-  unicos.forEach(x=>{ if(local[x]) out[x]=local[x]; else faltan.push(x); });
-  if(onChunk && Object.keys(out).length) onChunk(out);
-  for(let i=0;i<faltan.length;i+=120){
-    const chunk=faltan.slice(i,i+120);
-    try{
-      const r=await fetch("/api/public/translate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texts:chunk,lang})});
-      if(!r.ok) continue;
-      const j=await r.json();
-      Object.assign(out, j.items||{}); Object.assign(local, j.items||{});
-      cache[lang]=local; trSave(cache);
-      if(onChunk) onChunk(j.items||{});
-    }catch(e){}
-  }
-  cache[lang]=local; trSave(cache);
-  return out;
-}
-function aplicarTraduccion(map){
-  if(!map || !Object.keys(map).length) return;
-  BANCO.forEach(q=>{
-    const p=map[String(q.pregunta||"").trim()]; if(p) q.pregunta=p;
-    if(Array.isArray(q.opciones)) q.opciones=q.opciones.map(o=>map[String(o||"").trim()]||o);
-  });
-}
-async function traducirPregunta(q){
-  if(LANG==="es" || !q || q.__tr) return;
-  const textos=[q.pregunta, ...(q.opciones||[])];
-  try{
-    const map=await traducirTextos(textos, LANG);
-    const p=map[String(q.pregunta||"").trim()]; if(p) q.pregunta=p;
-    if(Array.isArray(q.opciones)) q.opciones=q.opciones.map(o=>map[String(o||"").trim()]||o);
-  }catch(e){}
-  q.__tr=true;
-}
-async function traducirBanco(){
-  const textos=[];
-  BANCO.forEach(q=>{ textos.push(q.pregunta); (q.opciones||[]).forEach(o=>textos.push(o)); });
-  await traducirTextos(textos, LANG, aplicarTraduccion);
-  BANCO.forEach(q=>{ q.__tr=true; });
-}
+      /* ====================== SONIDO ====================== */
+      let ac;
+      function bip(f=440,ms=110){
+        if(!S.sonido) return;
+        try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+          const o=ac.createOscillator(),g=ac.createGain();
+          o.frequency.value=f;o.type="triangle";o.connect(g);g.connect(ac.destination);
+          g.gain.setValueAtTime(.14,ac.currentTime);
+          g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+ms/1000);
+          o.start();o.stop(ac.currentTime+ms/1000);
+        }catch(e){}
+      }
+
+      /* ====================== JUEGO ====================== */
+      function tirar(){
+        if(S.esperando || S.terminada || !S.jugadores.length) return;
+        S.esperando=true;
+        document.getElementById("tableroWrap").classList.add("plano");  // vista 2D sobre la mesa
+        const s=Math.floor(Math.random()*6);              // sector/color de la ruleta
+        const cat=CATS[s];
+        const giro=720 - (s*60+30);                       // deja el color bajo la flecha
+        const gr=document.getElementById("ruletaGiro");
+        gr.style.transition="transform 1s cubic-bezier(.2,.8,.2,1)";
+        gr.style.transformOrigin=`${CX}px ${CY}px`;
+        gr.style.transform=`rotate(${giro}deg)`;
+        bip(660,90);
+        aviso(t("spinResult", {nombre: J().nombre, cat: cat.nombre}));
+        setTimeout(()=>{ mover(cat); },1000);
+      }
+
+      async function mover(cat){
+        const j=J();
+        // Fase final: subir por el radio central hacia el centro (1 casilla por tirada)
+        if(j.fase==="radio"){
+          if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); }
+          else { j.paso++; colocarPeones(); bip(560,50); await new Promise(r=>setTimeout(r,220));
+            if(j.paso>=PASOS_RADIO){ j.fase="centro"; j.catFinal=cat; colocarPeones(); bip(1200,140); } }
+          if(j.fase==="centro") aviso(t("centerArrived", {nombre: j.nombre}));
+          document.getElementById("tableroWrap").classList.remove("plano");
+          preguntar(); return;
+        }
+        const meta = j.quesitos.size>=6;
+        for(let k=0;k<ANILLO;k++){
+          j.pos=(j.pos+1)%ANILLO;
+          colocarPeones(); bip(520,50);
+          await new Promise(r=>setTimeout(r,150));
+          if(meta && j.pos===j.sector*7) break;                       // se detiene en la salida
+          if(catDeCasilla(j.pos).id===cat.id) break;         // llega al color de la ruleta
+        }
+        if(meta && j.pos===j.sector*7){
+          j.fase="radio"; j.paso=0;
+          aviso(t("startClimb", {nombre: j.nombre}));
+          S.esperando=false; pintarHUD(); document.getElementById("tableroWrap").classList.remove("plano"); return;
+        }
+        document.getElementById("tableroWrap").classList.remove("plano");
+        preguntar();
+      }
+
+      function catActual(){
+        const j=J();
+        if(j.fase==="centro") return j.catFinal || CATS[0];
+        if(j.fase==="radio") return CATS[j.paso%6];
+        return catDeCasilla(j.pos);
+      }
 
 
-/* ====================== CARGA ====================== */
-async function init(){
-  if(window.self !== window.top) document.documentElement.classList.add("embedded");
-  aplicarIdiomaUI();
-  cargarVitrina(); pintarVitrina(); cargarFondo();
-  pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
-  S.jugadores=[nuevoJugador(0)];
-  dibujarTablero(); ajustarEscena();
-  const packId=new URLSearchParams(location.search).get("pack");
-  if(packId){
-    try{
-      const SB="https://xqtddgjzbopcpczirvnn.supabase.co";
-      const KEY="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
-      const rp=await fetch(SB+"/rest/v1/pack_questions?select=categoria,nivel,pregunta,opciones,correcta&order=orden&pack_id=eq."+encodeURIComponent(packId),{headers:{apikey:KEY}});
-      const rows=await rp.json();
-      if(Array.isArray(rows)&&rows.length){
-        BANCO=rows;
+      function siguientePregunta(cat){
+        // escalera de niveles: intenta el nivel elegido y luego niveles cercanos
+        const orden=[S.nivel, ...NIVELES.map(n=>n.id)];
+        for(const niv of orden){
+          let pool=BANCO.filter(q=>q.categoria===cat.id && q.nivel===niv && !usadas.has(q.pregunta));
+          if(!pool.length){
+            const todas=BANCO.filter(q=>q.categoria===cat.id && q.nivel===niv);
+            if(todas.length){ todas.forEach(q=>usadas.delete(q.pregunta)); pool=todas; }
+          }
+          if(pool.length){
+            const q=pool[Math.floor(Math.random()*pool.length)];
+            usadas.add(q.pregunta);
+            return q;
+          }
+        }
+        const pool=BANCO.filter(q=>q.categoria===cat.id);
+        return pool[Math.floor(Math.random()*pool.length)];
+      }
+
+      /* ---------- cronómetro por pregunta ---------- */
+      let cronoT=null;
+      function pararCrono(){ if(cronoT){ clearInterval(cronoT); cronoT=null; } }
+      function arrancarCrono(total, alAgotarse){
+        pararCrono();
+        const barra=document.getElementById("mBarra"), i=document.getElementById("mBarraI"),
+              seg=document.getElementById("mSeg");
+        const fin=Date.now()+total*1000;
+        const pinta=()=>{
+          const resta=Math.max(0, fin-Date.now());
+          const s=Math.ceil(resta/1000);
+          seg.textContent=s+"s";
+          i.style.width=(resta/(total*1000)*100)+"%";
+          barra.classList.toggle("urgente", resta<=total*1000*0.25);
+          if(resta<=0){ pararCrono(); alAgotarse(); }
+          else if(s<=5) bip(300,40);
+        };
+        pinta();
+        cronoT=setInterval(pinta,250);
+      }
+
+      /* ---------- problemas con tablero interactivo ---------- */
+      const PUZZLES_BASE = [
+        {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: encuentra el mate en 1.",en:"White to move: find the mate in 1."},
+         fen:"6k1/5ppp/8/8/8/8/8/R6K w", sol:["a1a8"], turno:"w", txt:{es:"Ra8# (mate del pasillo).",en:"Ra8# (back-rank mate)."}},
+        {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: mate en 1 con la dama.",en:"White to move: mate in 1 with the queen."},
+         fen:"6k1/8/6K1/8/8/8/8/7Q w", sol:["h1a8"], turno:"w", txt:{es:"Da8# apoyado por el rey blanco.",en:"Qa8# supported by the white king."}},
+        {tipo:{es:"Mate en 1",en:"Mate in 1"}, enunciado:{es:"Juegan las blancas: mate en 1 aprovechando f7.",en:"White to move: mate in 1 exploiting f7."},
+         fen:"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w", sol:["f3f7"], turno:"w",
+         txt:{es:"Dxf7# (mate del pastor), la dama está defendida por el alfil de c4.",en:"Qxf7# (scholar's mate), the queen is protected by the bishop on c4."}},
+        {tipo:{es:"Mejor jugada",en:"Best move"}, enunciado:{es:"Juegan las blancas: ¿cuál es la mejor jugada?",en:"White to move: what is the best move?"},
+         fen:"rnb1kbnr/pppp1ppp/8/6q1/8/5N2/PPPPPPPP/RNBQKB1R w", sol:["f3g5"], turno:"w",
+         txt:{es:"Cxg5 gana la dama negra, que está indefensa.",en:"Nxg5 wins the undefended black queen."}},
+        {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Apertura Italiana: juega la tercera jugada de las blancas.",en:"Italian Opening: play White's third move."},
+         fen:"r1bqkb1r/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1c4"], turno:"w",
+         txt:{es:"3.Ac4 — Apertura Italiana (Giuoco Piano).",en:"3.Bc4 — Italian Opening (Giuoco Piano)."}},
+        {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Apertura Española (Ruy López): juega la tercera jugada blanca.",en:"Ruy López (Spanish Opening): play White's third move."},
+         fen:"r1bqkb1r/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w", sol:["f1b5"], turno:"w",
+         txt:{es:"3.Ab5 — Apertura Española.",en:"3.Bb5 — Ruy López."}},
+        {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Defensa Siciliana: juega la respuesta negra a 1.e4.",en:"Sicilian Defense: play Black's reply to 1.e4."},
+         fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b", sol:["c7c5"], turno:"b",
+         txt:{es:"1...c5 — Defensa Siciliana.",en:"1...c5 — Sicilian Defense."}},
+        {tipo:{es:"Apertura",en:"Opening"}, enunciado:{es:"Gambito de Dama: juega la segunda jugada blanca.",en:"Queen's Gambit: play White's second move."},
+         fen:"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w", sol:["c2c4"], turno:"w",
+         txt:{es:"2.c4 — Gambito de Dama.",en:"2.c4 — Queen's Gambit."}},
+      ];
+      function puzzle(p){
+        return {
+          tipo: p.tipo[LANG] || p.tipo.es,
+          enunciado: p.enunciado[LANG] || p.enunciado.es,
+          fen: p.fen,
+          sol: p.sol,
+          turno: p.turno,
+          txt: p.txt[LANG] || p.txt.es
+        };
+      }
+      function getPuzzles(){ return PUZZLES_BASE.map(puzzle); }
+
+      const GLIFO={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+      function fenAMatriz(fen){
+        const filas=fen.split(" ")[0].split("/");
+        return filas.map(f=>{
+          const r=[];
+          for(const c of f){ if(/\d/.test(c)) for(let k=0;k<+c;k++) r.push(""); else r.push(c); }
+          return r;
+        });
+      }
+      function preguntarTablero(cat){
+        const j=J(), niv=nivelDef(), p=getPuzzles()[Math.floor(Math.random()*PUZZLES_BASE.length)];
+        const quien=document.getElementById("mQuien");
+        quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
+        quien.style.color=j.hex;
+        document.getElementById("mCat").textContent=t("boardPuzzle", {cat: cat.nombre, tipo: p.tipo});
+        document.getElementById("mCat").style.color=cat.hex;
+        document.getElementById("mPreg").textContent=p.enunciado;
+        document.getElementById("mFin").textContent=t("makeMove");
+        document.getElementById("mDiag").hidden=true;
+
+        const ops=document.getElementById("mOps"); ops.innerHTML="";
+        const info=document.createElement("p"); info.className="tabinfo";
+        info.textContent = p.turno==="w" ? t("whiteMove") : t("blackMove");
+        ops.appendChild(info);
+        const board=document.createElement("div"); board.className="board";
+        const M=fenAMatriz(p.fen);
+        const q={opciones:[p.txt],correcta:0,pregunta:p.enunciado};
+        let sel=null, hecho=false;
+        for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+          const casilla="abcdefgh"[c]+(8-r);
+          const d=document.createElement("div");
+          d.className=((r+c)%2? "os":"cl")+(M[r][c]? (M[r][c]===M[r][c].toUpperCase()?" bla":" neg"):"");
+          d.textContent=GLIFO[M[r][c]]||"";
+          d.dataset.sq=casilla;
+          d.onclick=()=>{
+            if(hecho) return;
+            if(!sel){
+              const pieza=M[r][c];
+              if(!pieza) return;
+              const esBlanca=pieza===pieza.toUpperCase();
+              if((p.turno==="w")!==esBlanca) return;
+              sel=casilla;
+              [...board.children].forEach(x=>x.classList.remove("sel"));
+              d.classList.add("sel");
+              return;
+            }
+            if(sel===casilla){ sel=null; d.classList.remove("sel"); return; }
+            const jugada=sel+casilla;
+            hecho=true;
+            const bien=p.sol.includes(jugada);
+            document.getElementById("mFin").textContent=(bien?t("ok"):t("ko"))+" "+p.txt;
+            responder(null,bien,cat,q);
+          };
+          board.appendChild(d);
+        }
+        ops.appendChild(board);
+        document.getElementById("modal").classList.add("on");
+        arrancarCrono(niv.seg, ()=>{ if(!hecho){ hecho=true; responder(null,false,cat,q,true); } });
+      }
+
+      async function preguntar(){
+        const j=J(), cat=catActual(), niv0=nivelDef();
+        if(cat.id==="problemas" && PUZZLES_BASE.length && Math.random()<0.5){ preguntarTablero(cat); return; }
+        const q=siguientePregunta(cat), niv=niv0;
+        if(LANG!=="es" && !q.__tr){ aviso(t("translating")||"Translating…"); await traducirPregunta(q); }
+        const modal=document.getElementById("modal");
+
+        const quien=document.getElementById("mQuien");
+        quien.textContent=t("turnStatus", {nombre: j.nombre, quesitos: j.quesitos.size, nivel: niv.nombre, seg: niv.seg});
+        quien.style.color=j.hex;
+        const yaTiene = j.quesitos.has(cat.id);
+        const sede = j.fase==="anillo" && esSede(j.pos);
+        const etiqueta = j.fase==="centro" ? t("centerFinal")
+          : sede ? (yaTiene ? t("sedeOwned") : t("sedeWedge"))
+          : (j.racha>=2 && !yaTiene) ? t("streakWedge") : "";
+        document.getElementById("mCat").textContent = cat.nombre + " · " + etiqueta;
+
+        document.getElementById("mCat").style.color=cat.hex;
+        document.getElementById("mPreg").textContent=q.pregunta;
+        document.getElementById("mFin").textContent="";
+        const diag=document.getElementById("mDiag");
+        if(q.fen && conDiagrama()){
+          diag.src="https://lichess1.org/export/fen.gif?fen="+encodeURIComponent(q.fen)+"&color=white";
+          diag.hidden=false;
+        } else diag.hidden=true;
+
+        const ops=document.getElementById("mOps"); ops.innerHTML="";
+        const idx=q.opciones.map((_,i)=>i).sort(()=>Math.random()-.5);
+        idx.forEach(i=>{
+          const b=document.createElement("button");
+          b.textContent=q.opciones[i];
+          b.onclick=()=>responder(b,i===q.correcta,cat,q);
+          ops.appendChild(b);
+        });
+        modal.classList.add("on");
+        arrancarCrono(niv.seg, ()=>responder(null,false,cat,q,true));
+      }
+
+
+      function responder(btn,bien,cat,q,porTiempo){
+        const ops=document.getElementById("mOps");
+        if([...ops.children].every(b=>b.disabled) && ops.children.length) return;
+        pararCrono();
+        [...ops.children].forEach(b=>b.disabled=true);
+        const j=J();
+        j.intentos++;
+        let repite=false, final=false;
+        if(bien){
+          if(btn) btn.classList.add("ok");
+          j.aciertos++; bip(880,150);
+          j.racha=(j.racha||0)+1;
+          repite=true;
+          const sede = j.fase==="anillo" && esSede(j.pos);
+          let msg;
+          if(j.fase==="centro"){
+            final=true; msg=t("finalCorrect", {nombre: j.nombre});
+          } else if(sede && !j.quesitos.has(cat.id)){
+            j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
+            msg=t("wedgeWon", {cat: cat.nombre, nombre: j.nombre, n: j.quesitos.size});
+          } else if(j.racha>=3 && !j.quesitos.has(cat.id)){
+            j.quesitos.add(cat.id); bip(1100,220); j.racha=0;
+            msg=t("streakWedgeWon", {cat: cat.nombre, n: j.quesitos.size});
+          } else {
+            const rachaTxt = j.racha>0 ? t("streakCount", {n: j.racha}) : "";
+            msg=t("correct", {nombre: j.nombre, racha: rachaTxt});
+          }
+          document.getElementById("mFin").textContent=msg;
+        } else {
+          if(btn) btn.classList.add("no");
+          bip(180,260);
+          j.racha=0;
+          const okBtn=[...ops.children].find(b=>b.textContent===q.opciones[q.correcta]);
+          if(okBtn) okBtn.classList.add("ok");
+          const cab = porTiempo ? t("timeUp") : t("wrong");
+          const mFin=document.getElementById("mFin");
+          mFin.textContent = cab + " " + (S.numJug>1 ? t("nextPlayer") : t("spinAgain"));
+        }
+        pintarHUD();
+        S.cierreT=setTimeout(()=>{
+          S.cierreT=null;
+          document.getElementById("modal").classList.remove("on");
+          if(final){ ganar(j); return; }
+          if(!repite && S.numJug>1) S.turno=(S.turno+1)%S.numJug;
+          S.esperando=false;
+          pintarHUD();
+          const jj=J();
+          if(jj.fase==="anillo" && jj.quesitos.size>=6)
+            aviso(t("turnGoToExit", {nombre: jj.nombre}));
+          else if(jj.fase==="radio")
+            aviso(t("turnClimb", {nombre: jj.nombre, paso: jj.paso, total: PASOS_RADIO}));
+          else aviso(t("turnSpin", {nombre: jj.nombre}));
+        }, bien?900:1700);
+      }
+
+      function ganar(j){
+        S.terminada=true; S.esperando=true;
+        pararCrono();
+        const niv=nivelDef();
+        const seg=Math.round((Date.now()-S.inicio)/1000);
+        const mm=String(Math.floor(seg/60)).padStart(2,"0"), ss=String(seg%60).padStart(2,"0");
+        darTrofeo(niv.id);
+        aviso(t("won", {nombre: j.nombre, time: mm+":"+ss, pieza: niv.pieza, trofeo: niv.trofeo, nivel: niv.nombre}));
+        bip(990,200); setTimeout(()=>bip(1320,300),220);
+        pintarHUD();
+        document.getElementById("modalVitrina").classList.add("on");
+      }
+
+      function aviso(t){ document.getElementById("aviso").textContent=t; }
+      function pintarHUD(){
+        const j=J();
+        if(!j) return;
+        const cat=catActual(), niv=nivelDef();
+
+        document.getElementById("estado").innerHTML =
+          t("hudSquare", {cat: cat.nombre}) + " · " +
+          t("hudScore", {nombre: j.nombre, aciertos: j.aciertos, intentos: j.intentos}) + " · " +
+          t("hudStreak", {racha: j.racha||0}) + " · " +
+          t("hudLevel", {nivel: niv.nombre, seg: niv.seg}) + " · " +
+          t("hudPrize", {pieza: niv.pieza, trofeo: niv.trofeo}) +
+          (j.fase!=="anillo" ? " · <b>" + t("hudCenterPath", {paso: j.paso, total: PASOS_RADIO}) + "</b>" : (j.quesitos.size>=6 ? " · <b>" + t("hudGoExit") + "</b>" : ""));
+
+        const box=document.getElementById("jugadores"); box.innerHTML="";
+        S.jugadores.forEach(p=>{
+          const d=document.createElement("div");
+          d.className="jug"+(p.i===S.turno && !S.terminada ? " turno":"");
+          const f=document.createElement("span"); f.className="ficha"; f.style.background=p.hex;
+          d.appendChild(f);
+          const n=document.createElement("b"); n.textContent=t("playerWedges", {nombre: p.nombre, n: p.quesitos.size});
+          d.appendChild(n);
+          const qs=document.createElement("span"); qs.className="qs";
+          CATS.forEach(c=>{
+            const i=document.createElement("i");
+            i.style.background=p.quesitos.has(c.id)?c.hex:"transparent";
+            i.style.borderColor=c.hex; qs.appendChild(i);
+          });
+          d.appendChild(qs);
+          box.appendChild(d);
+        });
+      }
+
+      /* ====================== UI ====================== */
+      document.getElementById("btnSonido").onclick=e=>{
+        S.sonido=!S.sonido; e.target.textContent=S.sonido?t("soundOn"):t("soundOff");
+      };
+      document.getElementById("btnNivel").onclick=()=>{
+        const k=(nivelIdx(S.nivel)+1)%NIVELES.length;
+        S.nivel=NIVELES[k].id;
+        actualizarBtnNivel(); pintarSetup(); pintarHUD();
+        const n=nivelDef();
+        aviso(t("levelTime", {nivel: n.nombre, desc: n.desc, seg: n.seg}) + " " + t("prize") + ": " + n.pieza + " " + n.trofeo + ".");
+      };
+      function actualizarBtnNivel(){
+        document.getElementById("btnNivel").textContent=t("level")+": "+nivelDef().nombre;
+      }
+      const FONDOS=[
+        {id:"ninguno"},
+        {id:"casa"},
+        {id:"camping"},
+        {id:"playa"},
+      ];
+      const FKEY="trivialAjedrez.fondo.v1";
+      let fondoIdx=0;
+      function aplicarFondo(){
+        const f=tb(FONDOS[fondoIdx].id);
+        const w=document.getElementById("tableroWrap");
+        w.className="d3"; w.classList.add("fondo-"+FONDOS[fondoIdx].id);
+        document.getElementById("btnFondo").textContent=f.icon+" "+f.name;
+        try{ localStorage.setItem(FKEY,FONDOS[fondoIdx].id); }catch(e){}
+      }
+      function cargarFondo(){
+        let id="casa";
+        try{ id=localStorage.getItem(FKEY)||"casa"; }catch(e){}
+        const k=FONDOS.findIndex(f=>f.id===id); fondoIdx=k<0?0:k; aplicarFondo();
+      }
+      document.getElementById("btnFondo").onclick=()=>{
+        fondoIdx=(fondoIdx+1)%FONDOS.length; aplicarFondo();
+        aviso(tb(FONDOS[fondoIdx].id).name);
+      };
+      document.getElementById("btnLeyenda").onclick=()=>{
+        const l=document.getElementById("leyenda");
+        l.classList.toggle("on");
+      };
+      document.getElementById("btnNueva").onclick=()=>{
+        pararCrono();
+        document.getElementById("modal").classList.remove("on");
+        document.getElementById("modalIni").classList.add("on");
+        pintarSetup();
+      };
+      document.getElementById("btnEmpezar").onclick=()=>{
+        if(FONDOS[fondoIdx].id==="ninguno"){
+          fondoIdx=FONDOS.findIndex(f=>f.id==="casa");
+          aplicarFondo();
+        }
+        document.getElementById("leyenda").classList.remove("on");
+        document.getElementById("modalIni").classList.remove("on");
+        empezar();
+      };
+      const abrirVitrina=()=>{ pintarVitrina(); document.getElementById("modalVitrina").classList.add("on"); };
+      document.getElementById("btnVitrina").onclick=abrirVitrina;
+      document.getElementById("btnVitrina2").onclick=abrirVitrina;
+      document.getElementById("btnCerrarVitrina").onclick=()=>
+        document.getElementById("modalVitrina").classList.remove("on");
+      document.getElementById("btnResetVitrina").onclick=()=>{
+        VITRINA={}; guardarVitrina(); pintarVitrina();
+      };
+
+      function aplicarIdiomaUI(){
+        document.title = t("title") + " — " + t("subtitle");
+
+        document.getElementById("btnSonido").textContent = S.sonido===false ? t("soundOff") : t("soundOn");
+        document.getElementById("estado").innerHTML = t("hudInit");
+        document.getElementById("btnNueva").textContent = t("newGame");
+        document.getElementById("btnVitrina").textContent = t("trophyCase");
+        document.getElementById("btnFondo").textContent = tb(FONDOS[fondoIdx].id).icon + " " + tb(FONDOS[fondoIdx].id).name;
+        document.getElementById("btnLeyenda").textContent = t("legend");
+        document.getElementById("aviso").textContent = t("spin");
+        document.getElementById("tablero").setAttribute("aria-label", t("boardLabel"));
+        document.querySelector("#modalIni h2").textContent = t("setupTitle");
+        document.querySelector("#modalIni .sub").innerHTML = t("setupDesc");
+        document.getElementById("btnEmpezar").textContent = t("startGame");
+        document.getElementById("btnVitrina2").textContent = t("viewTrophies");
+        document.querySelector("#modalVitrina h2").textContent = t("trophyRoom");
+        document.querySelector("#modalVitrina .sub").textContent = t("trophyDesc");
+        document.getElementById("btnCerrarVitrina").textContent = t("close");
+        document.getElementById("btnResetVitrina").textContent = t("emptyTrophies");
+      }
+
+      function pintarSetup(){
+        const fj=document.getElementById("filaJug"); fj.innerHTML="";
+        [1,2,3,4,5,6].forEach(n=>{
+          const b=document.createElement("button");
+          b.textContent = n===1 ? t("onePlayer") : t("nPlayers", {n});
+          if(S.numJug===n) b.classList.add("sel");
+          b.onclick=()=>{ S.numJug=n; pintarSetup(); };
+          fj.appendChild(b);
+        });
+        const fn=document.getElementById("filaNivel"); fn.innerHTML="";
+        NIVELES.forEach(n=>{
+          const b=document.createElement("button");
+          b.textContent=`${n.nombre} · ${n.seg}s ${n.pieza}`;
+          if(S.nivel===n.id) b.classList.add("sel");
+          b.onclick=()=>{ S.nivel=n.id; actualizarBtnNivel(); pintarSetup(); };
+          fn.appendChild(b);
+        });
+        const nv=nivelDef();
+        document.getElementById("infoNivel").innerHTML =
+          t("levelInfo", {nivel: nv.nombre, desc: nv.desc, seg: nv.seg, pieza: nv.pieza, trofeo: nv.trofeo});
+      }
+
+      function empezar(){
+        S.jugadores=Array.from({length:S.numJug},(_,i)=>nuevoJugador(i));
+        S.turno=0; S.esperando=false; S.terminada=false; S.inicio=Date.now();
+        usadas.clear();
+        dibujarTablero(); ajustarEscena(); pintarHUD();
+        aviso(S.numJug>1
+          ? t("startMulti", {nombre: J().nombre, nivel: nivelDef().nombre, seg: nivelDef().seg})
+          : t("startSingle", {nivel: nivelDef().nombre, seg: nivelDef().seg, pieza: nivelDef().pieza, trofeo: nivelDef().trofeo}));
+      }
+
+      function pintarLeyenda(){
+        const l=document.getElementById("leyenda");
+        l.innerHTML="<b>"+t("legendTitle")+"</b>"+CATS.map(c=>
+          `<div><i style="background:${c.hex}"></i>${c.nombre}</div>`).join("");
+      }
+
+
+      /* ============ TRADUCCIÓN DE PREGUNTAS ============ */
+      const TR_KEY="trivialAjedrez.tr.v2";
+      function trCache(){ try{ return JSON.parse(localStorage.getItem(TR_KEY)||"{}"); }catch(e){ return {}; } }
+      function trSave(c){ try{ localStorage.setItem(TR_KEY, JSON.stringify(c)); }catch(e){} }
+      async function traducirTextos(textos, lang, onChunk){
+        const unicos=[...new Set(textos.map(x=>String(x||"").trim()).filter(Boolean))];
+        const cache=trCache(); const local=cache[lang]||{}; const out={}; const faltan=[];
+        unicos.forEach(x=>{ if(local[x]) out[x]=local[x]; else faltan.push(x); });
+        if(onChunk && Object.keys(out).length) onChunk(out);
+        for(let i=0;i<faltan.length;i+=120){
+          const chunk=faltan.slice(i,i+120);
+          try{
+            const r=await fetch("/api/public/translate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texts:chunk,lang})});
+            if(!r.ok) continue;
+            const j=await r.json();
+            Object.assign(out, j.items||{}); Object.assign(local, j.items||{});
+            cache[lang]=local; trSave(cache);
+            if(onChunk) onChunk(j.items||{});
+          }catch(e){}
+        }
+        cache[lang]=local; trSave(cache);
+        return out;
+      }
+      function aplicarTraduccion(map){
+        if(!map || !Object.keys(map).length) return;
+        BANCO.forEach(q=>{
+          const p=map[String(q.pregunta||"").trim()]; if(p) q.pregunta=p;
+          if(Array.isArray(q.opciones)) q.opciones=q.opciones.map(o=>map[String(o||"").trim()]||o);
+        });
+      }
+      async function traducirPregunta(q){
+        if(LANG==="es" || !q || q.__tr) return;
+        const textos=[q.pregunta, ...(q.opciones||[])];
+        try{
+          const map=await traducirTextos(textos, LANG);
+          const p=map[String(q.pregunta||"").trim()]; if(p) q.pregunta=p;
+          if(Array.isArray(q.opciones)) q.opciones=q.opciones.map(o=>map[String(o||"").trim()]||o);
+        }catch(e){}
+        q.__tr=true;
+      }
+      async function traducirBanco(){
+        const textos=[];
+        BANCO.forEach(q=>{ textos.push(q.pregunta); (q.opciones||[]).forEach(o=>textos.push(o)); });
+        await traducirTextos(textos, LANG, aplicarTraduccion);
+        BANCO.forEach(q=>{ q.__tr=true; });
+      }
+
+
+      /* ====================== CARGA ====================== */
+      async function init(){
+        if(window.self !== window.top) document.documentElement.classList.add("embedded");
+        aplicarIdiomaUI();
+        cargarVitrina(); pintarVitrina(); cargarFondo();
+        pintarLeyenda(); actualizarBtnNivel(); pintarSetup();
+        S.jugadores=[nuevoJugador(0)];
+        dibujarTablero(); ajustarEscena();
+        const packId=new URLSearchParams(location.search).get("pack");
+        if(packId){
+          try{
+            const SB="https://xqtddgjzbopcpczirvnn.supabase.co";
+            const KEY="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
+            const rp=await fetch(SB+"/rest/v1/pack_questions?select=categoria,nivel,pregunta,opciones,correcta&order=orden&pack_id=eq."+encodeURIComponent(packId),{headers:{apikey:KEY}});
+            const rows=await rp.json();
+            if(Array.isArray(rows)&&rows.length){
+              BANCO=rows;
+              S.jugadores=[];
+              if(LANG!=="es") traducirBanco().catch(()=>{});
+              aviso(t("ready",{n:BANCO.length}));
+              return;
+            }
+          }catch(e){}
+        }
+        try{
+          const r=await fetch("data/preguntas.json",{cache:"no-store"});
+          BANCO=(await r.json()).preguntas;
+        }catch(e){
+          try{ BANCO=(window.PREGUNTAS_EMBEBIDAS||{preguntas:[]}).preguntas; }catch(_){ BANCO=[]; }
+        }
+        try{
+          const SB2="https://xqtddgjzbopcpczirvnn.supabase.co";
+          const KEY2="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
+          const rt=await fetch(SB2+"/rest/v1/pack_questions?select=categoria,nivel,pregunta,opciones,correcta&en_trivial=eq.true&limit=500",{headers:{apikey:KEY2}});
+          const extra=await rt.json();
+          if(Array.isArray(extra)&&extra.length) BANCO=BANCO.concat(extra);
+        }catch(e){}
+        /* preguntas del Trivial editadas desde el creador */
+        try{
+          const SB3="https://xqtddgjzbopcpczirvnn.supabase.co";
+          const KEY3="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
+          const ro=await fetch(SB3+"/rest/v1/trivia_questions?select=base_key,categoria,nivel,pregunta,opciones,correcta,hidden,fen,solucion&limit=2000",{headers:{apikey:KEY3}});
+          const ov=await ro.json();
+          if(Array.isArray(ov)&&ov.length){
+            const bk=(txt)=>String(txt||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim().slice(0,180);
+            const porClave={}; const nuevas=[];
+            ov.forEach(o=>{ if(o.base_key) porClave[o.base_key]=o; else if(!o.hidden) nuevas.push(o); });
+            BANCO=BANCO.map(q=>{
+              const o=porClave[bk(q.pregunta)];
+              if(!o) return q;
+              return o.hidden?null:{categoria:o.categoria,nivel:o.nivel,pregunta:o.pregunta,opciones:o.opciones,correcta:o.correcta,fen:o.fen||null,solucion:o.solucion||null};
+            }).filter(Boolean).concat(nuevas.map(o=>({categoria:o.categoria,nivel:o.nivel,pregunta:o.pregunta,opciones:o.opciones,correcta:o.correcta,fen:o.fen||null,solucion:o.solucion||null})));
+          }
+        }catch(e){}
+        if(LANG!=="es" && BANCO.length){
+          /* traducción en segundo plano: no bloquea el inicio */
+          traducirBanco().catch(()=>{});
+        }
+
+        if(!BANCO.length){ aviso(t("noQuestions")); return; }
         S.jugadores=[];
-        if(LANG!=="es") traducirBanco().catch(()=>{});
-        aviso(t("ready",{n:BANCO.length}));
-        return;
+        aviso(t("ready", {n: BANCO.length}));
       }
-    }catch(e){}
-  }
-  try{
-    const r=await fetch("data/preguntas.json",{cache:"no-store"});
-    BANCO=(await r.json()).preguntas;
-  }catch(e){
-    try{ BANCO=(window.PREGUNTAS_EMBEBIDAS||{preguntas:[]}).preguntas; }catch(_){ BANCO=[]; }
-  }
-  try{
-    const SB2="https://xqtddgjzbopcpczirvnn.supabase.co";
-    const KEY2="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
-    const rt=await fetch(SB2+"/rest/v1/pack_questions?select=categoria,nivel,pregunta,opciones,correcta&en_trivial=eq.true&limit=500",{headers:{apikey:KEY2}});
-    const extra=await rt.json();
-    if(Array.isArray(extra)&&extra.length) BANCO=BANCO.concat(extra);
-  }catch(e){}
-  /* preguntas del Trivial editadas desde el creador */
-  try{
-    const SB3="https://xqtddgjzbopcpczirvnn.supabase.co";
-    const KEY3="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
-    const ro=await fetch(SB3+"/rest/v1/trivia_questions?select=base_key,categoria,nivel,pregunta,opciones,correcta,hidden,fen,solucion&limit=2000",{headers:{apikey:KEY3}});
-    const ov=await ro.json();
-    if(Array.isArray(ov)&&ov.length){
-      const bk=(txt)=>String(txt||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim().slice(0,180);
-      const porClave={}; const nuevas=[];
-      ov.forEach(o=>{ if(o.base_key) porClave[o.base_key]=o; else if(!o.hidden) nuevas.push(o); });
-      BANCO=BANCO.map(q=>{
-        const o=porClave[bk(q.pregunta)];
-        if(!o) return q;
-        return o.hidden?null:{categoria:o.categoria,nivel:o.nivel,pregunta:o.pregunta,opciones:o.opciones,correcta:o.correcta,fen:o.fen||null,solucion:o.solucion||null};
-      }).filter(Boolean).concat(nuevas.map(o=>({categoria:o.categoria,nivel:o.nivel,pregunta:o.pregunta,opciones:o.opciones,correcta:o.correcta,fen:o.fen||null,solucion:o.solucion||null})));
-    }
-  }catch(e){}
-  if(LANG!=="es" && BANCO.length){
-    /* traducción en segundo plano: no bloquea el inicio */
-    traducirBanco().catch(()=>{});
-  }
+      /* ====================== AJUSTE DE TAMAÑO ====================== */
+      function ajustarEscena(){
+        const w=document.getElementById("tableroWrap"), e=document.getElementById("escena");
+        if(!w||!e) return;
+        const W=w.clientWidth, H=w.clientHeight;
+        const apaisado = W/H >= 1;
+        const lado = Math.max(180, Math.min(W*(apaisado?0.62:0.9), H*(apaisado?0.72:0.62)));
+        e.style.width=lado+"px"; e.style.height=lado+"px";
+      }
 
-  if(!BANCO.length){ aviso(t("noQuestions")); return; }
-  S.jugadores=[];
-  aviso(t("ready", {n: BANCO.length}));
-}
-/* ====================== AJUSTE DE TAMAÑO ====================== */
-function ajustarEscena(){
-  const w=document.getElementById("tableroWrap"), e=document.getElementById("escena");
-  if(!w||!e) return;
-  const W=w.clientWidth, H=w.clientHeight;
-  const apaisado = W/H >= 1;
-  const lado = Math.max(180, Math.min(W*(apaisado?0.62:0.9), H*(apaisado?0.72:0.62)));
-  e.style.width=lado+"px"; e.style.height=lado+"px";
-}
-
-window.addEventListener("resize",ajustarEscena);
-window.addEventListener("orientationchange",()=>setTimeout(ajustarEscena,150));
-ajustarEscena();
-init();
-</script>
-</body>
+      window.addEventListener("resize",ajustarEscena);
+      window.addEventListener("orientationchange",()=>setTimeout(ajustarEscena,150));
+      ajustarEscena();
+      init();
+    </script>
+  </body>
 </html>
