@@ -88,14 +88,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
     ],
-    scripts: [
-      {
-        src: "https://quge5.com/88/tag.min.js",
-        "data-zone": "285823",
-        async: true,
-        "data-cfasync": "false",
-      } as any,
-    ],
     links: [
       {
         rel: "stylesheet",
