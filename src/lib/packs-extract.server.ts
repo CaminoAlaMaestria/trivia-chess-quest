@@ -116,7 +116,7 @@ function normalizeCategory(value: string): string {
   if (/(regla|rule)/.test(v)) return "reglas";
   if (/(teor|theor|apertur|opening|final|endgame)/.test(v)) return "teoria";
   if (/(problem|tact|puzzle|mate)/.test(v)) return "problemas";
-  return "problemas";
+  return "";
 }
 
 function systemPrompt(
@@ -296,7 +296,7 @@ export async function generateDraftQuestions(
       };
     })
     .filter((q): q is DraftQuestion => {
-      if (!q) return false;
+      if (!q || !q.categoria) return false;
       const key = normText(q.pregunta);
       if (!key || avoidSet.has(key) || seen.has(key)) return false;
       seen.add(key);
