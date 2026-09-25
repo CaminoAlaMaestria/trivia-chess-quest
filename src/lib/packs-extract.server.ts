@@ -23,6 +23,7 @@ export interface ExtractInput {
   mime?: string | undefined;
   filename?: string | undefined;
   avoid?: string[] | undefined;
+  allowGeneral?: boolean | undefined;
 }
 
 export interface DraftQuestion {
@@ -123,6 +124,7 @@ function systemPrompt(
   count: number,
   avoid: string[],
   category?: string,
+  allowGeneral = false,
 ): string {
   const language = lang === "en" ? "English" : "Spanish";
   const perCategory = Math.floor(count / CATEGORY_KEYS.length);
@@ -136,15 +138,17 @@ function systemPrompt(
           `ALL ${count} questions MUST belong to the single category "${only}" (${CATEGORY_LABELS[only]}); set "categoria" to "${only}" in every question and never use any other category.`,
           only === "problemas"
             ? `Every question must be a tactical/board problem drawn from the positions, diagrams or games in the source: include "fen" and, when asking for the best move, "solucion".`
-            : `Focus strictly on that topic; if the source is thin, complete with well-established chess knowledge about the same topic.`,
+            : allowGeneral
+              ? `Focus strictly on that topic; if the source is thin, complete with well-established chess knowledge about the same topic.`
+              : `Focus strictly on that topic using ONLY the source. If the source has no material for it, return fewer questions or an empty list; NEVER invent or use outside knowledge.`,
         ]
       : [
           `Balance them across these six categories, using the exact key in "categoria": ${CATEGORY_KEYS.map(
             (k) => `"${k}" (${CATEGORY_LABELS[k]})`,
           ).join(", ")}.`,
-          perCategory > 0
+          allowGeneral && perCategory > 0
             ? `Whenever the source allows it, produce exactly ${perCategory} questions per category; if the source lacks material for one category, use general chess knowledge related to the source theme to complete that category instead of leaving it empty.`
-            : `Spread the questions over as many of those categories as possible.`,
+            : `Aim for up to ${Math.max(1, perCategory)} questions per category, but ONLY for categories actually covered by the source. If the source has no material for a category, leave that category with zero questions; NEVER invent questions or use outside knowledge. Returning fewer than ${count} questions is correct in that case.`,
         ]),
     ...(avoid.length
       ? [
@@ -155,7 +159,9 @@ function systemPrompt(
         ]
       : []),
     `Each question must have 4 plausible options and exactly one correct answer.`,
-    `Prefer facts supported by the source; only fall back to well-established chess knowledge when a category cannot be covered by the source.`,
+    allowGeneral
+      ? `Prefer facts supported by the source; only fall back to well-established chess knowledge when a category cannot be covered by the source.`
+      : `Every question must be directly supported by the source material.`,
     `When the source contains chess diagrams, positions or annotated games, build board questions: include "fen" with the FEN of the position (board placement plus side to move) and, when the question asks for the best move, "solucion" with that move in coordinate form (from-square + to-square, e.g. "e2e4"). Make sure the move matches the FEN. Omit "fen" and "solucion" for purely textual questions.`,
     `Return ONLY JSON: {"questions":[{"pregunta":string,"opciones":[string,string,string,string],"correcta":number,"categoria":string,"nivel":"iniciacion"|"avanzado","fen":string|null,"solucion":string|null}]}`,
     `"correcta" is the 0-based index of the correct option. "categoria" MUST be one of the six keys above.`,
@@ -234,7 +240,7 @@ export async function generateDraftQuestions(
       messages: [
         {
           role: "system",
-          content: systemPrompt(input.lang, input.count, input.avoid ?? [], input.category),
+          content: systemPrompt(input.lang, input.count, input.avoid ?? [], input.category, input.allowGeneral === true),
         },
         { role: "user", content },
       ],

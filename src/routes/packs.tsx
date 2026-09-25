@@ -139,6 +139,38 @@ function PacksPage() {
     return null;
   }
 
+  async function fillMissingCategories(
+    base: Record<string, unknown>,
+    current: DraftQuestion[],
+  ): Promise<DraftQuestion[]> {
+    const cats = genCategory
+      ? [genCategory]
+      : ["historia", "historicos", "actuales", "reglas", "teoria", "problemas"];
+    const missing = cats.filter((c) => !current.some((q) => q.categoria === c));
+    if (!missing.length || typeof window === "undefined") return [];
+    const labels = missing.map((c) => t(`cat.${c}`) || c).join(", ");
+    const ok = window.confirm(
+      locale === "en"
+        ? `The document has no material for: ${labels}.\n\nDo you want to add general (random) chess questions for these sections? If you press Cancel, they will stay empty.`
+        : `El documento no tiene material para: ${labels}.\n\n¿Quieres añadir preguntas generales (aleatorias) de ajedrez para esas secciones? Si pulsas Cancelar, se quedarán sin preguntas.`,
+    );
+    if (!ok) return [];
+    const extra: DraftQuestion[] = [];
+    for (const cat of missing) {
+      const res = await extract({
+        data: {
+          ...base,
+          category: cat,
+          count: 4,
+          allowGeneral: true,
+          avoid: [...current, ...extra].map((q) => q.pregunta),
+        },
+      });
+      extra.push(...(res.questions as DraftQuestion[]));
+    }
+    return extra;
+  }
+
   async function handleGenerate() {
     setError("");
     setNotice("");
@@ -156,8 +188,11 @@ function PacksPage() {
     setBusy("ai");
     try {
       const res = await extract({ data: payload });
-      setQuestions(res.questions as DraftQuestion[]);
-      if (!res.questions.length) setError(t("pack.aiError"));
+      const first = res.questions as DraftQuestion[];
+      const extra = await fillMissingCategories(payload, first);
+      const all = [...first, ...extra];
+      setQuestions(all);
+      if (!all.length) setError(t("pack.aiError"));
     } catch (e) {
       const msg = String((e as Error)?.message ?? "");
       setError(
@@ -185,22 +220,23 @@ function PacksPage() {
     setBusy("ai");
     try {
       const source = await buildSourcePayload();
-      const res = await extract({
-        data: {
-          lang: locale,
-          count: 24,
-          topic: topic.trim() || name.trim() || undefined,
-          category: genCategory || undefined,
-          avoid,
-          ...(source ?? {
-            kind: "texto",
-            text: `${name}. ${description}`.trim() || name,
-          }),
-        },
-      });
+      const moreBase: Record<string, unknown> = {
+        lang: locale,
+        count: 24,
+        topic: topic.trim() || name.trim() || undefined,
+        category: genCategory || undefined,
+        avoid,
+        ...(source ?? {
+          kind: "texto",
+          text: `${name}. ${description}`.trim() || name,
+        }),
+      };
+      const res = await extract({ data: moreBase });
+      const got = res.questions as DraftQuestion[];
+      const extra = await fillMissingCategories(moreBase, [...questions, ...got]);
 
       const existing = new Set(avoid.map(normKey));
-      const fresh = (res.questions as DraftQuestion[]).filter(
+      const fresh = [...got, ...extra].filter(
         (q) => !existing.has(normKey(q.pregunta)),
       );
       if (fresh.length) {
