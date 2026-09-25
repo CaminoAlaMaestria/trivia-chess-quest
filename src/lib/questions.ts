@@ -37,7 +37,7 @@ export function shuffle<T>(arr: T[]): T[] {
 }
 
 export function pickQuestions(all: Question[], n: number): Question[] {
-  return shuffle(all).slice(0, n);
+  return shuffle(all).slice(0, n).map((q) => shuffleOptions(q));
 }
 
 /** Deterministic PRNG so every device in an online room gets the same questions. */
@@ -61,5 +61,21 @@ export function seededShuffle<T>(arr: T[], seed: number): T[] {
 }
 
 export function pickQuestionsSeeded(all: Question[], n: number, seed: number): Question[] {
-  return seededShuffle(all, seed).slice(0, n);
+  return seededShuffle(all, seed)
+    .slice(0, n)
+    .map((q, i) => shuffleOptions(q, (seed + i * 7919) >>> 0));
+}
+
+/** Shuffle answer options of a question, remapping the correct index. */
+export function shuffleOptions<T extends { opciones: string[]; correcta: number }>(
+  q: T,
+  seed?: number,
+): T {
+  const idx = q.opciones.map((_, i) => i);
+  const order = seed === undefined ? shuffle(idx) : seededShuffle(idx, seed);
+  return {
+    ...q,
+    opciones: order.map((i) => q.opciones[i]!),
+    correcta: Math.max(0, order.indexOf(q.correcta)),
+  };
 }

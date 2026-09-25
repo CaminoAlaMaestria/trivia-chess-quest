@@ -5,7 +5,7 @@ import { ChessDiagram } from "../components/ChessDiagram";
 import { useI18n } from "../lib/i18n";
 import { translateQuestions } from "../lib/translate";
 import { TIME_OPTIONS, useQuestionTimer } from "../lib/timer";
-import { shuffle } from "../lib/questions";
+import { shuffle, shuffleOptions } from "../lib/questions";
 import {
   backgroundUrl,
   listPackQuestions,
@@ -73,7 +73,9 @@ function ThemedPage() {
       .then(async ([qs, url]) => {
         const localized = (await translateQuestions(qs as never, locale)) as typeof qs;
         setPack(found);
-        setQuestions(shuffle(localized));
+        setQuestions(
+          shuffle(localized).map((x) => (x.fen && x.solucion ? x : shuffleOptions(x))),
+        );
         setBg(url);
         setIndex(0);
         setPicked(null);
