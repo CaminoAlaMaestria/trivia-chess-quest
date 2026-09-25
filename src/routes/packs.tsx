@@ -82,6 +82,10 @@ function PacksPage() {
   const [busy, setBusy] = useState<"idle" | "ai" | "save">("idle");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [askMissing, setAskMissing] = useState<{
+    labels: string;
+    resolve: (ok: boolean) => void;
+  } | null>(null);
   const [saved, setSaved] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -147,13 +151,9 @@ function PacksPage() {
       ? [genCategory]
       : ["historia", "historicos", "actuales", "reglas", "teoria", "problemas"];
     const missing = cats.filter((c) => !current.some((q) => q.categoria === c));
-    if (!missing.length || typeof window === "undefined") return [];
+    if (!missing.length) return [];
     const labels = missing.map((c) => t(`cat.${c}`) || c).join(", ");
-    const ok = window.confirm(
-      locale === "en"
-        ? `The document has no material for: ${labels}.\n\nDo you want to add general (random) chess questions for these sections? If you press Cancel, they will stay empty.`
-        : `El documento no tiene material para: ${labels}.\n\n¿Quieres añadir preguntas generales (aleatorias) de ajedrez para esas secciones? Si pulsas Cancelar, se quedarán sin preguntas.`,
-    );
+    const ok = await new Promise<boolean>((resolve) => setAskMissing({ labels, resolve }));
     if (!ok) return [];
     const extra: DraftQuestion[] = [];
     for (const cat of missing) {
@@ -380,6 +380,47 @@ function PacksPage() {
 
   return (
     <main className="min-h-screen bg-[#071b1d] text-[#f4ead8]">
+      {askMissing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-5" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-xl border border-[#e0a63c]/40 bg-[#0d2a2d] p-5 shadow-xl">
+            <h2 className="text-lg font-bold text-[#e0a63c]">
+              {locale === "en" ? "Sections without material" : "Secciones sin material"}
+            </h2>
+            <p className="mt-3 text-sm">
+              {locale === "en"
+                ? `The document has no material for: ${askMissing.labels}.`
+                : `El documento no tiene material para: ${askMissing.labels}.`}
+            </p>
+            <p className="mt-2 text-sm">
+              {locale === "en"
+                ? "Add general (random) chess questions for these sections? If you say No, they will stay empty."
+                : "¿Quieres añadir preguntas generales (aleatorias) de ajedrez para esas secciones? Si dices No, se quedarán sin preguntas."}
+            </p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                className="rounded-lg border border-[#f4ead8]/30 px-4 py-2 font-semibold"
+                onClick={() => {
+                  askMissing.resolve(false);
+                  setAskMissing(null);
+                }}
+              >
+                {locale === "en" ? "No, leave empty" : "No, dejar vacías"}
+              </button>
+              <button
+                type="button"
+                className="rounded-lg bg-[#e0a63c] px-4 py-2 font-semibold text-[#071b1d]"
+                onClick={() => {
+                  askMissing.resolve(true);
+                  setAskMissing(null);
+                }}
+              >
+                {locale === "en" ? "Yes, add" : "Sí, añadir"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <section className="mx-auto max-w-3xl px-5 py-10">
         <nav className="flex flex-wrap gap-3 text-sm font-semibold">
           <Link to="/" className="text-[#e0a63c] hover:underline">
