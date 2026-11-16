@@ -561,3 +561,25 @@ export async function submitRoomResultServer(input: unknown) {
   }
   return { ok: true as const };
 }
+
+export async function listClubsServer() {
+  const { data, error } = await supabaseAdmin
+    .from("clubs")
+    .select("id, name, city, country")
+    .order("name")
+    .limit(1000);
+  if (error) throw new Error("Could not list clubs");
+  return data ?? [];
+}
+
+export async function listScoresServer(input: unknown) {
+  const i = (input ?? {}) as Record<string, unknown>;
+  const limit = Math.max(1, Math.min(500, Math.round(Number(i["limit"]) || 500)));
+  const { data, error } = await supabaseAdmin
+    .from("scores")
+    .select("id, club_id, player_name, points, mode, created_at")
+    .order("points", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error("Could not list scores");
+  return data ?? [];
+}

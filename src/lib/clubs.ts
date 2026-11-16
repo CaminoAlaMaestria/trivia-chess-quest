@@ -1,5 +1,3 @@
-import { supabase } from "@/integrations/supabase/client";
-
 export interface Club {
   id: string;
   name: string;
@@ -27,12 +25,8 @@ export interface ScoreRow {
 }
 
 export async function listClubs(): Promise<Club[]> {
-  const { data, error } = await supabase
-    .from("clubs")
-    .select("id, name, city, country")
-    .order("name");
-  if (error) throw error;
-  return data ?? [];
+  const { listClubsFn } = await import("./writes.functions");
+  return (await listClubsFn()) as Club[];
 }
 
 export async function createClub(input: {
@@ -63,13 +57,8 @@ export async function submitScore(input: {
 
 
 export async function listScores(limit = 500): Promise<ScoreRow[]> {
-  const { data, error } = await supabase
-    .from("scores")
-    .select("id, club_id, player_name, points, mode, created_at")
-    .order("points", { ascending: false })
-    .limit(limit);
-  if (error) throw error;
-  return data ?? [];
+  const { listScoresFn } = await import("./writes.functions");
+  return (await listScoresFn({ data: { limit } })) as ScoreRow[];
 }
 
 export function buildClubRanking(clubs: Club[], scores: ScoreRow[]): ClubRanking[] {

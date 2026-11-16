@@ -138,3 +138,15 @@ export const submitRoomResultFn = createServerFn({ method: "POST" })
     const { submitRoomResultServer } = await import("./writes.server");
     return submitRoomResultServer(data);
   });
+
+export const listClubsFn = createServerFn({ method: "GET" }).handler(async () => {
+  const { listClubsServer } = await import("./writes.server");
+  return listClubsServer();
+});
+
+export const listScoresFn = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => (input ?? {}) as Record<string, unknown>)
+  .handler(async ({ data }) => {
+    const { listScoresServer } = await import("./writes.server");
+    return listScoresServer(data);
+  });
