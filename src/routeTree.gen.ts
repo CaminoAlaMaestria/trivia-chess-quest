@@ -17,6 +17,7 @@ import { Route as PreguntasRouteImport } from './routes/preguntas'
 import { Route as TematicoRouteImport } from './routes/tematico'
 import { Route as TorneoRouteImport } from './routes/torneo'
 import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
+import { Route as ApiPublicTriviaOverridesRouteImport } from './routes/api/public/trivia-overrides'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,12 @@ const ApiPublicTranslateRoute = ApiPublicTranslateRouteImport.update({
   path: '/api/public/translate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTriviaOverridesRoute =
+  ApiPublicTriviaOverridesRouteImport.update({
+    id: '/api/public/trivia-overrides',
+    path: '/api/public/trivia-overrides',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/tematico': typeof TematicoRoute
   '/torneo': typeof TorneoRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/api/public/trivia-overrides': typeof ApiPublicTriviaOverridesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +86,7 @@ export interface FileRoutesByTo {
   '/tematico': typeof TematicoRoute
   '/torneo': typeof TorneoRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/api/public/trivia-overrides': typeof ApiPublicTriviaOverridesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +98,7 @@ export interface FileRoutesById {
   '/tematico': typeof TematicoRoute
   '/torneo': typeof TorneoRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/api/public/trivia-overrides': typeof ApiPublicTriviaOverridesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +111,7 @@ export interface FileRouteTypes {
     | '/tematico'
     | '/torneo'
     | '/api/public/translate'
+    | '/api/public/trivia-overrides'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +122,7 @@ export interface FileRouteTypes {
     | '/tematico'
     | '/torneo'
     | '/api/public/translate'
+    | '/api/public/trivia-overrides'
   id:
     | '__root__'
     | '/'
@@ -121,6 +133,7 @@ export interface FileRouteTypes {
     | '/tematico'
     | '/torneo'
     | '/api/public/translate'
+    | '/api/public/trivia-overrides'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +145,7 @@ export interface RootRouteChildren {
   TematicoRoute: typeof TematicoRoute
   TorneoRoute: typeof TorneoRoute
   ApiPublicTranslateRoute: typeof ApiPublicTranslateRoute
+  ApiPublicTriviaOverridesRoute: typeof ApiPublicTriviaOverridesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +206,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTranslateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/trivia-overrides': {
+      id: '/api/public/trivia-overrides'
+      path: '/api/public/trivia-overrides'
+      fullPath: '/api/public/trivia-overrides'
+      preLoaderRoute: typeof ApiPublicTriviaOverridesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +225,7 @@ const rootRouteChildren: RootRouteChildren = {
   TematicoRoute: TematicoRoute,
   TorneoRoute: TorneoRoute,
   ApiPublicTranslateRoute: ApiPublicTranslateRoute,
+  ApiPublicTriviaOverridesRoute: ApiPublicTriviaOverridesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

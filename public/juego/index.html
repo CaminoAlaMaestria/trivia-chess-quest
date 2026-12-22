@@ -1157,9 +1157,7 @@
         }catch(e){}
         /* preguntas del Trivial editadas desde el creador */
         try{
-          const SB3="https://xqtddgjzbopcpczirvnn.supabase.co";
-          const KEY3="sb_publishable_GxG5gHFjWoaC2VVl9wQ8ww_vFViWDwW";
-          const ro=await fetch(SB3+"/rest/v1/trivia_questions?select=base_key,categoria,nivel,pregunta,opciones,correcta,hidden,fen,solucion&limit=2000",{headers:{apikey:KEY3}});
+          const ro=await fetch("/api/public/trivia-overrides",{cache:"no-store"});
           const ov=await ro.json();
           if(Array.isArray(ov)&&ov.length){
             const bk=(txt)=>String(txt||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim().slice(0,180);

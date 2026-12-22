@@ -583,3 +583,21 @@ export async function listScoresServer(input: unknown) {
   if (error) throw new Error("Could not list scores");
   return data ?? [];
 }
+
+/**
+ * Trivia customisations as the public game needs them: visible questions in
+ * full, hidden ones reduced to the key of the original question they switch off.
+ */
+export async function listPublicTriviaOverridesServer() {
+  const { data, error } = await supabaseAdmin
+    .from("trivia_questions")
+    .select("base_key, categoria, nivel, pregunta, opciones, correcta, hidden, fen, solucion")
+    .limit(2000);
+  if (error) throw new Error("Could not list trivia questions");
+  const out: Record<string, unknown>[] = [];
+  for (const row of data ?? []) {
+    if (!row.hidden) out.push(row);
+    else if (row.base_key) out.push({ base_key: row.base_key, hidden: true });
+  }
+  return out;
+}
