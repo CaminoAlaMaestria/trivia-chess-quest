@@ -22,6 +22,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           country?: string | null
@@ -49,12 +50,13 @@ export type Database = {
           id: string
           intentos: number
           nivel: string
-          opciones: Json
+          opciones: NonNullable<Json>
           orden: number
           pack_id: string
           pregunta: string
           solucion: string | null
         }
+        ComputedFields: never
         Insert: {
           aciertos?: number
           categoria?: string
@@ -65,7 +67,7 @@ export type Database = {
           id?: string
           intentos?: number
           nivel?: string
-          opciones: Json
+          opciones: NonNullable<Json>
           orden?: number
           pack_id: string
           pregunta: string
@@ -81,7 +83,7 @@ export type Database = {
           id?: string
           intentos?: number
           nivel?: string
-          opciones?: Json
+          opciones?: NonNullable<Json>
           orden?: number
           pack_id?: string
           pregunta?: string
@@ -111,6 +113,7 @@ export type Database = {
           nivel: string
           source_type: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string | null
           background_key?: string
@@ -157,6 +160,7 @@ export type Database = {
           player_name: string
           points: number
         }
+        ComputedFields: never
         Insert: {
           club_id: string
           created_at?: string
@@ -198,6 +202,7 @@ export type Database = {
           room_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           correct?: number
@@ -250,6 +255,7 @@ export type Database = {
           time_limit: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           club_id?: string | null
           code: string
@@ -309,6 +315,7 @@ export type Database = {
           source: string
           texto: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hash: string
@@ -336,11 +343,12 @@ export type Database = {
           id: string
           lang: string
           nivel: string
-          opciones: Json
+          opciones: NonNullable<Json>
           pregunta: string
           solucion: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           base_key?: string | null
           categoria: string
@@ -351,7 +359,7 @@ export type Database = {
           id?: string
           lang?: string
           nivel?: string
-          opciones: Json
+          opciones: NonNullable<Json>
           pregunta: string
           solucion?: string | null
           updated_at?: string
@@ -366,7 +374,7 @@ export type Database = {
           id?: string
           lang?: string
           nivel?: string
-          opciones?: Json
+          opciones?: NonNullable<Json>
           pregunta?: string
           solucion?: string | null
           updated_at?: string
@@ -380,6 +388,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
