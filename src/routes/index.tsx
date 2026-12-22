@@ -132,6 +132,27 @@ function Index() {
         </div>
 
         <p className="mt-6 text-sm text-[#f4ead8]/60">{t("footer")}</p>
+
+        <footer className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-[#f4ead8]/20 pt-4 text-sm">
+          <a
+            href="https://shadow-codes-estudio.vercel.app/privacidad/trivial-chess"
+            className="text-[#e0a63c] underline-offset-4 hover:underline"
+          >
+            Política de privacidad
+          </a>
+          <a
+            href="https://shadow-codes-estudio.vercel.app/terminos/trivial-chess"
+            className="text-[#e0a63c] underline-offset-4 hover:underline"
+          >
+            Términos de uso
+          </a>
+          <a
+            href="mailto:shadow.codes.estudio@gmail.com"
+            className="text-[#e0a63c] underline-offset-4 hover:underline"
+          >
+            Contacto
+          </a>
+        </footer>
       </section>
     </main>
   );

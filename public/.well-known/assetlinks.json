@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "caminoalamaestria.aflx",
+      "sha256_cert_fingerprints": [
+        "61:A3:D1:17:61:CE:FE:E8:D7:10:5C:BA:1C:18:F1:D0:2C:27:82:45:9A:ED:3C:55:52:8B:A9:AE:01:CA:FD:E9",
+        "50:2B:A8:FA:C5:FB:87:E0:D9:3E:43:D1:A2:DC:92:45:38:95:5D:DC:A6:E4:4F:50:26:43:50:40:C0:3D:15:32",
+        "83:3D:36:EA:7A:C4:DD:E2:3D:62:55:0E:C5:DA:EC:E8:7D:10:8C:12:09:E0:75:F6:27:9C:C9:B9:73:60:B5:E9"
+      ]
+    }
+  }
+]
