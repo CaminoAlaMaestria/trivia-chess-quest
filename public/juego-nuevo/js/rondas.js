@@ -113,7 +113,7 @@ export function pantallaPregunta({ partida, catId, q, etiqueta, segundos, cabece
       if (orden[k] === q.correcta) b.classList.add("correcta");
       else if (orden[k] === i) b.classList.add("erronea");
     });
-    m.entregar({ bien, porTiempo, fraccion, solucion: t("laCorrecta", { r: q.opciones[q.correcta] }) });
+    m.entregar({ bien, porTiempo, fraccion, tardado: segundos * (1 - fraccion), solucion: t("laCorrecta", { r: q.opciones[q.correcta] }) });
   }
 
   pantalla.poner(
@@ -170,7 +170,7 @@ export function pantallaVF({ partida, q, propuesta, segundos, cabecera, titulo }
     botonSi.disabled = botonNo.disabled = true;
     (verdadera ? botonSi : botonNo).classList.add("correcta");
     if (!bien && dice !== null) (dice ? botonSi : botonNo).classList.add("erronea");
-    m.entregar({ bien, porTiempo, fraccion, solucion: t("laCorrecta", { r: q.opciones[q.correcta] }) });
+    m.entregar({ bien, porTiempo, fraccion, tardado: segundos * (1 - fraccion), solucion: t("laCorrecta", { r: q.opciones[q.correcta] }) });
   }
 
   pantalla.poner(
@@ -215,7 +215,7 @@ export function pantallaReto({ partida, problema, titulo, etiqueta, segundos, ca
     };
     if (jugada) tab.marcar(jugada.from, jugada.to, bien ? "bien" : "mal");
     if (!bien) setTimeout(verSolucion, jugada ? 900 : 0);
-    m.entregar({ bien, porTiempo, fraccion, solucion: t("solucion", { r: explicacion }) });
+    m.entregar({ bien, porTiempo, fraccion, tardado: segundos * (1 - fraccion), solucion: t("solucion", { r: explicacion }) });
   }
 
   function jugar(mov) {

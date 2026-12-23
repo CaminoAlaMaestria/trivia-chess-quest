@@ -56,8 +56,9 @@ button{cursor:pointer}
 .barra h1{margin:0;font-size:1.3rem;text-align:center;flex:1;text-shadow:0 2px 6px #000}
 .hueco{width:44px}
 .actos{list-style:none;display:flex;gap:4px;margin:0;padding:4px;background:var(--vidrio);border-radius:999px}
-.actos li{font-size:.74rem;font-weight:800;padding:5px 9px;border-radius:999px;color:#cfc8f5;white-space:nowrap}
+.actos li{font-size:clamp(.6rem,2.75vw,.74rem);font-weight:800;padding:5px clamp(3px,1.6vw,9px);border-radius:999px;color:#cfc8f5;white-space:nowrap}
 .actos li.hecho{color:var(--oro)}
+@media (max-width:340px){ .barra{gap:4px} .actos{gap:2px;padding:2px} }
 .actos li.actual{background:linear-gradient(#ffe7a6,var(--oro2));color:var(--tinta)}
 
 /* ---------- presentadora ---------- */
@@ -88,8 +89,8 @@ button{cursor:pointer}
   background:repeating-conic-gradient(#4a3f9a 0 25%,#2b2a63 0 50%) 0 0/28px 28px;box-shadow:0 8px 18px rgba(0,0,0,.45);
 }
 .menu{display:flex;flex-direction:column;gap:12px}
-.menu-fila{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.menu-fila .boton{flex-direction:column;gap:0;font-size:.86rem;padding:8px 4px}
+.menu-fila{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.menu-fila .boton{gap:6px;font-size:.9rem;padding:8px 4px}
 .enlaces{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:.9rem}
 
 /* ---------- paneles ---------- */
@@ -110,6 +111,45 @@ button{cursor:pointer}
 .pack-activo{margin:0 0 8px;font-weight:800;color:var(--oro)}
 .cargando{text-align:center;font-weight:800;font-size:1.1rem;text-shadow:0 2px 6px #000}
 
+/* ---------- jugadores: nombre, dibujo y bots ---------- */
+.campo{width:100%;min-width:0;border-radius:12px;border:2px solid #6e66b8;background:var(--crema);color:var(--tinta);font-weight:700;padding:10px 12px}
+.asientos{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.asientos li{display:flex;align-items:center;gap:10px}
+.retrato-asiento{position:relative;flex:none;width:58px;height:58px;padding:3px;border-radius:50%;border:3px solid var(--c);background:var(--azul)}
+.retrato-asiento .bicho{display:block;width:100%;height:100%}
+.retrato-asiento>span{position:absolute;right:-6px;bottom:-4px;font-size:.95rem;background:var(--crema);border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+.lista-bots{list-style:none;display:flex;justify-content:center;gap:6px;margin:6px 0 0;padding:0}
+.lista-bots li{flex:1;max-width:64px;text-align:center;font-size:.72rem;font-weight:700;opacity:.9}
+.lista-bots .bicho{display:block;width:100%;height:42px}
+
+/* ---------- foto ---------- */
+.foto-dialogo{width:min(94vw,440px);max-height:94dvh}
+.foto{display:flex;flex-direction:column;align-items:stretch;gap:10px;text-align:center}
+.foto h2{margin:0}
+.foto .nota{margin:0}
+.foto .boton.secundario{background:#e8e0fa;color:var(--tinta)}
+.foto-lienzo{display:block;margin:0 auto;max-width:100%;max-height:52dvh;border-radius:12px;touch-action:manipulation;cursor:crosshair}
+.foto-guia{margin:0;font-weight:800;font-size:1.1rem}
+.foto-error{margin:0;color:var(--mal);font-weight:800}
+.foto-espera{font-size:3rem;animation:late .6s ease-in-out infinite}
+.foto-resultado{width:min(100%,260px);aspect-ratio:1;border-radius:50%;margin:0 auto;border:6px solid var(--oro2)}
+
+/* ---------- clasificación ---------- */
+.pestanas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ranking{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ranking li{display:flex;align-items:center;gap:8px;background:var(--vidrio);border-radius:14px;padding:8px 10px;border-left:6px solid #5a52a0}
+.ranking li.p1{border-left-color:#ffd23f}
+.ranking li.p2{border-left-color:#d7dbe6}
+.ranking li.p3{border-left-color:#e08f52}
+.ranking .puesto{flex:none;width:28px}
+.ranking .bicho{flex:none;width:44px;height:42px}
+.ranking .datos{flex:1}
+.ranking strong{overflow-wrap:anywhere}
+.ranking small{flex:none;font-weight:800;color:var(--oro);text-align:right}
+.ranking li.vacio{justify-content:center;font-weight:700;border-left:0}
+.apuntado{text-align:center;font-weight:800;color:var(--oro);text-shadow:0 1px 3px #000}
+.apuntado:empty{display:none}
+
 /* ---------- presentación ---------- */
 .rotulo{margin:4px 0;text-align:center;font-size:1.45rem;color:var(--oro);text-shadow:0 3px 8px #000}
 .rotulo.grande{font-size:clamp(2rem,10vw,3rem);margin-top:4vh;animation:entra .6s both}
@@ -119,7 +159,10 @@ button{cursor:pointer}
 .desfile .bicho{display:block;width:100%;height:110px;margin-bottom:-4px}
 .desfile .peana{background:linear-gradient(var(--c),#2b2a63 120%);border-radius:10px 10px 4px 4px;padding:8px 2px;font-weight:800;border-top:4px solid #fff;text-shadow:0 1px 3px #000}
 .presentacion>.boton,.cartel>.boton{align-self:center;min-width:200px;margin-bottom:6px}
-.cartel>.boton{margin-top:auto}
+.cartel>.boton{margin-top:auto;position:sticky;bottom:6px;z-index:3}
+.cartel .clasificacion{gap:6px}
+.cartel .clasificacion li{grid-template-columns:24px 48px 1fr auto;padding:3px 10px}
+.cartel .clasificacion .bicho{width:48px;height:44px}
 @keyframes entra{from{opacity:0;transform:translateY(50px) scale(.8)}to{opacity:1;transform:none}}
 
 /* ---------- tablero ---------- */
@@ -206,6 +249,9 @@ button{cursor:pointer}
 .podios strong{font-size:1.02rem;font-variant-numeric:tabular-nums;line-height:1.1}
 .podios span{font-size:.7rem;color:#d8d2ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .podios li.turno{transform:translateY(-6px)}
+.podios li.bot{position:relative}
+.podios li.bot::after,.desfile li.bot::after{content:"🤖";position:absolute;right:0;top:0;font-size:.85rem;filter:drop-shadow(0 1px 2px #000)}
+.desfile li{position:relative}
 .podios li.turno .peana{background:var(--crema);color:var(--tinta);box-shadow:0 0 0 2px var(--oro),0 0 18px var(--c)}
 .podios li.turno span{color:var(--tinta)}
 .podios.n4 .peana,.podios.n5 .peana,.podios.n6 .peana{grid-template-columns:1fr;justify-items:center;text-align:center}

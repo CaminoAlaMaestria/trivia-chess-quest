@@ -11,10 +11,14 @@ async function json(url, opciones = {}, ms = 8000) {
   try {
     const r = await fetch(url, { ...opciones, signal: ctl.signal });
     if (!r.ok) throw new Error(r.status);
-    return await r.json();
+    return r.status === 204 ? null : await r.json();
   } finally { clearTimeout(reloj); }
 }
 const sb = (ruta) => json(`${SB}/${ruta}`, { headers: { apikey: KEY } });
+/** Funciones de la base de datos (clasificación). Ver entrega/trivial-chess/clasificacion.sql. */
+export const rpc = (funcion, datos = {}) => json(`${SB}/rpc/${funcion}`, {
+  method: "POST", headers: { apikey: KEY, "content-type": "application/json" }, body: JSON.stringify(datos),
+});
 
 const CAMPOS = "categoria,nivel,pregunta,opciones,correcta,fen";
 

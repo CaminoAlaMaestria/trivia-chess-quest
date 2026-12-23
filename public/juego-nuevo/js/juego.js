@@ -9,16 +9,40 @@ export const esSede = (i) => i % 7 === 0;
 export const catDeCasilla = (i) => (esSede(i) ? CATS[i / 7] : CATS[(i * 5 + 1) % 6]);
 export const catDeRadio = (paso) => CATS[paso % 6];
 
-export function nuevaPartida({ numJug, nivelId, pack = null }) {
-  const jugadores = ANIMALES.slice(0, numJug).map((a, i) => ({
-    i, animal: a.id, color: a.color, sector: i % 6, pos: (i % 6) * 7, fase: "anillo", paso: 0,
-    quesitos: new Set(), racha: 0, aciertos: 0, intentos: 0, puntos: 0,
-    porCat: Object.fromEntries(CATS.map((c) => [c.id, [0, 0]])),
-  }));
+export const MESA = 6;
+export const BOTS = ["Tal", "Polgar", "Carlsen", "Anand", "Lasker"];
+
+/** Nombre escrito por un jugador, limpio; vacío si no llega a las dos letras. */
+export function limpiarNombre(s) {
+  const n = String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 20).trim();
+  return n.length >= 2 ? n : "";
+}
+
+/** numJug personas; con bots, se completa la mesa hasta seis. perfiles: nombre y dibujo de cada persona. */
+export function nuevaPartida({ numJug, nivelId, pack = null, bots = false, perfiles = [] }) {
+  const total = bots ? MESA : numJug;
+  const jugadores = ANIMALES.slice(0, total).map((a, i) => {
+    const bot = i >= numJug ? BOTS[i - numJug] : null;
+    const perfil = (!bot && perfiles[i]) || {};
+    return {
+      i, animal: a.id, color: a.color, sector: i % 6, pos: (i % 6) * 7, fase: "anillo", paso: 0,
+      bot, alias: limpiarNombre(perfil.nombre), foto: perfil.foto || null, tiempo: 0,
+      quesitos: new Set(), racha: 0, aciertos: 0, intentos: 0, puntos: 0,
+      porCat: Object.fromEntries(CATS.map((c) => [c.id, [0, 0]])),
+    };
+  });
   return { jugadores, turno: 0, nivelId, pack, acto: 0, inicio: Date.now(), ganador: null, marcas: {} };
 }
 
-export const nombre = (j) => ANIMALES.find((a) => a.id === j.animal)[LANG];
+export const personas = (p) => p.jugadores.filter((j) => !j.bot);
+export const nombre = (j) => j.bot || j.alias || ANIMALES.find((a) => a.id === j.animal)[LANG];
+
+/** Probabilidad de que un bot acierte: sigue a las personas de la mesa y se queda algo por debajo. */
+export function aciertoBot(p) {
+  const [bien, total] = personas(p).reduce(([b, t], j) => [b + j.aciertos, t + j.intentos], [0, 0]);
+  const humano = (bien + 2) / (total + 4); // al empezar, 50 %
+  return Math.min(0.75, Math.max(0.25, 0.1 + humano * 0.7));
+}
 export const actual = (p) => p.jugadores[p.turno];
 export const completo = (j) => j.quesitos.size >= 6;
 

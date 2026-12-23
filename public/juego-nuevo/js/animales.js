@@ -40,3 +40,23 @@ export function bicho(id, { titulo = "", gestos = true } = {}) {
   }
   return caja;
 }
+
+let medallas = 0;
+/** El personaje de un jugador: su animal o, si puso una foto, su dibujo en una medalla con el animal de mascota. */
+export function figura(j, { titulo = "", gestos = true } = {}) {
+  if (!j.foto) return bicho(j.animal, { titulo, gestos });
+  const caja = svg("svg", { class: "bicho medalla", viewBox: "0 0 100 100", preserveAspectRatio: "xMidYMax meet" });
+  if (titulo) { caja.setAttribute("role", "img"); caja.setAttribute("aria-label", titulo); }
+  else caja.setAttribute("aria-hidden", "true");
+  caja.style.setProperty("--d", `${(-Math.random() * 40).toFixed(2)}s`);
+  const recorte = `medalla-${++medallas}`;
+  svg("circle", { cx: 50, cy: 50, r: 45 }, svg("clipPath", { id: recorte }, caja));
+  const aire = svg("g", { class: "aire" }, caja);
+  svg("circle", { cx: 50, cy: 50, r: 46, fill: "#fff" }, aire);
+  svg("image", { href: j.foto, x: 5, y: 5, width: 90, height: 90, "clip-path": `url(#${recorte})` }, aire);
+  svg("circle", { cx: 50, cy: 50, r: 45.5, fill: "none", stroke: j.color, "stroke-width": 7 }, aire);
+  const mascota = bicho(j.animal, { gestos: false });
+  for (const [k, v] of Object.entries({ x: 60, y: 56, width: 42, height: 44 })) mascota.setAttribute(k, v);
+  aire.append(mascota);
+  return caja;
+}

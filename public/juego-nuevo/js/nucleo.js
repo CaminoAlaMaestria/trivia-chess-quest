@@ -1,6 +1,6 @@
 // Piezas comunes: cambio de pantalla, presentadora, micrófono, cronómetro, podios y diálogos.
 import { ondas } from "./ondas.js";
-import { bicho } from "./animales.js";
+import { figura } from "./animales.js";
 import { t } from "./textos.js";
 import { AJ } from "./ajustes.js";
 import { decir, callar, escuchar, alHablar, soportaEscucha } from "./voz.js";
@@ -172,9 +172,9 @@ export function crearCrono(segundos, alAgotar) {
 /* ---------- podios ---------- */
 export function podios(partida) {
   return h("ul", { class: `podios n${partida.jugadores.length}` }, partida.jugadores.map((j) =>
-    h("li", { class: j.i === partida.turno ? "turno" : "", style: `--c:${j.color}`,
-      "aria-label": `${nombre(j)}: ${j.puntos} ${t("puntos")}, ${j.quesitos.size}/6` },
-      bicho(j.animal),
+    h("li", { class: `${j.i === partida.turno ? "turno" : ""}${j.bot ? " bot" : ""}`, style: `--c:${j.color}`,
+      "aria-label": `${nombre(j)}${j.bot ? " (bot)" : ""}: ${j.puntos} ${t("puntos")}, ${j.quesitos.size}/6` },
+      figura(j),
       h("div", { class: "peana" }, quesera(j.quesitos, 30), h("strong", {}, `${j.puntos}`), h("span", {}, nombre(j))))));
 }
 

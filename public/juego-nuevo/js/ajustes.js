@@ -5,6 +5,7 @@ const VKEY = "trivialAjedrez.vitrina.v1";
 const porDefecto = {
   vozPresentadora: true, leerPreguntas: false, responderVoz: false, velocidad: 1,
   sonido: true, relampago: true, piezas: "cburnett", tapete: "ondas", nivel: "iniciacion", numJug: 1,
+  conBots: true, perfiles: [], club: "",
 };
 
 function leer(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }

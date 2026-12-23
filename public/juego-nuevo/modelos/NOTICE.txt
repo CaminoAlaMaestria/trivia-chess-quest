@@ -1,0 +1,6 @@
+dibujante-3d.onnx
+DCT-Net «3D» (cartoon_h), de Alibaba DAMO Academy.
+https://github.com/menyifang/DCT-Net
+https://modelscope.cn/models/damo/cv_unet_person-image-cartoon-3d_compound-models
+Licencia: Apache License 2.0 (ver LICENSE.txt).
+Cambios: convertida de TensorFlow (.pb) a ONNX para ejecutarla en el navegador.

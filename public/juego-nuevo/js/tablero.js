@@ -1,7 +1,7 @@
 // Tablero en anillo con radios, visto en perspectiva (SVG), y ruleta de categorías.
 import { CATS, ANIMALES, t } from "./textos.js";
 import { ANILLO, catDeCasilla, catDeRadio, esSede, nombre } from "./juego.js";
-import { bicho } from "./animales.js";
+import { figura as personaje } from "./animales.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const TH = (46 * Math.PI) / 180;
@@ -133,7 +133,7 @@ export function crearTablero(partida) {
     const g = el("g", { class: "ficha" }, capaFichas);
     el("ellipse", { rx: 40, ry: 24, fill: j.color, stroke: "#fff", "stroke-width": 5 }, g);
     const cuerpo = el("g", { class: "cuerpo" }, g);
-    const figura = bicho(j.animal);
+    const figura = personaje(j);
     for (const [k, v] of Object.entries({ x: -62, y: -122, width: 124, height: 130 })) figura.setAttribute(k, v);
     cuerpo.append(figura);
     el("title", {}, g).textContent = nombre(j);

@@ -3,16 +3,17 @@ import { LANG, setLang, t, azar, CATS, cat, nombreCat, NIVELES, nivel, nombreNiv
 import { AJ, guardar, vitrina, darTrofeo, vaciarVitrina } from "./ajustes.js";
 import { callar, decir, pedirMicro } from "./voz.js";
 import { comando, numeroJugadores, nivelHablado } from "./interprete.js";
-import { cargarBanco, siguientePregunta, traducir, listarPacks, contarPorPack, datosPack } from "./preguntas.js";
-import { nuevaPartida, nombre, actual, completo, tirada, enJuego, resolver, pasarTurno, actoDe, clasificacion } from "./juego.js";
+import { cargarBanco, siguientePregunta, traducir, listarPacks, contarPorPack, datosPack, rpc } from "./preguntas.js";
+import { nuevaPartida, nombre, actual, completo, tirada, enJuego, resolver, pasarTurno, actoDe, clasificacion, MESA, BOTS, personas, aciertoBot, limpiarNombre } from "./juego.js";
 import { crearTablero, crearRuleta, quesera } from "./tablero.js";
 import { PROBLEMAS, srcPieza, matriz } from "./ajedrez.js";
 import { h, espera, barajar, nuevaPantalla, anfitriona, indicadorMicro, oir, quitarOido, podios, dialogo, vozTotal, cuandoLibre } from "./nucleo.js";
 import { pantallaPregunta, pantallaVF, pantallaReto } from "./rondas.js";
 import { SFX } from "./sonido.js";
-import { bicho } from "./animales.js";
+import { bicho, figura } from "./animales.js";
+import { pedirDibujo } from "./foto.js";
 
-// El creador de packs, el torneo y la clasificación siguen en la web de Lovable.
+// El creador de packs sigue en la web de Lovable.
 const WEB = location.hostname.endsWith("lovable.app") ? "" : "https://trivia-chess-quest.lovable.app";
 const PRIVACIDAD = "https://shadow-codes-estudio.vercel.app/privacidad/trivial-chess";
 const CONTACTO = "shadow.codes.estudio@gmail.com";
@@ -58,6 +59,8 @@ function cabecera() {
     voz);
 }
 
+const concursantes = (n) => t(n === 1 ? "concursante1" : "jugadoresN", { n });
+
 /* ---------- portada ---------- */
 function inicio() {
   partida = null;
@@ -73,11 +76,8 @@ function inicio() {
       h("button", { type: "button", class: "boton grande", onclick: () => { SFX.toque(); pack = null; preparar(); } }, t("jugar")),
       h("button", { type: "button", class: "boton grande voz", onclick: activarVoz },
         h("span", {}, `🎙 ${t("jugarVoz")}`), h("small", {}, t("jugarVozDesc"))),
-      h("div", { class: "menu-fila" }, menu("🗂", t("packs"), verPacks), menu("🏆", t("vitrina"), verVitrina), menu("⚙️", t("ajustes"), verAjustes)),
-      h("div", { class: "enlaces" },
-        h("button", { type: "button", class: "enlace", onclick: reglas }, t("comoSeJuega")),
-        h("a", { class: "enlace", href: `${WEB}/torneo` }, t("torneo")),
-        h("a", { class: "enlace", href: `${WEB}/clasificacion` }, t("clasificacion")))));
+      h("div", { class: "menu-fila" }, menu("🏅", t("clasificacion"), () => verClasificacion()), menu("🗂", t("packs"), verPacks), menu("🏆", t("vitrina"), verVitrina), menu("⚙️", t("ajustes"), verAjustes)),
+      h("div", { class: "enlaces" }, h("button", { type: "button", class: "enlace", onclick: reglas }, t("comoSeJuega")))));
   a.decir(t("bienvenida"), { leer: false });
 }
 
@@ -99,23 +99,67 @@ function preparar() {
   const p = nuevaPantalla("preparar");
   const a = anfitriona({ mini: true });
   const micro = indicadorMicro();
-  let n = AJ.numJug, nv = AJ.nivel;
+  let n = AJ.numJug, nv = AJ.nivel, bots = AJ.conBots;
+  // Nombre y dibujo de cada asiento: se recuerdan para la próxima partida.
+  const perfiles = Array.from({ length: MESA }, (_, i) => ({ nombre: "", foto: null, ...AJ.perfiles?.[i] }));
+  const recordar = () => { AJ.perfiles = perfiles; AJ.conBots = bots; guardar(); };
   const zonaJug = h("div", { class: "selector-jug", role: "radiogroup", "aria-label": t("cuantos") });
-  const elenco = h("div", { class: "elenco" });
+  const zonaBots = h("div", { class: "zona-bots" });
+  const asientos = h("ul", { class: "asientos" });
   const zonaNivel = h("div", { class: "selector-nivel", role: "radiogroup", "aria-label": t("nivel") });
   const info = h("p", { class: "nota" });
-  const pintar = () => {
+  const clubes = h("datalist", { id: "clubes" });
+  const club = h("input", {
+    type: "text", class: "campo", list: "clubes", maxlength: "60", autocomplete: "off", value: AJ.club,
+    placeholder: t("club"), "aria-label": t("club"), oninput: (e) => { AJ.club = e.target.value; guardar(); },
+  });
+
+  const asiento = (i) => {
+    const x = ANIMALES[i];
+    const retrato = h("button", { type: "button", class: "retrato-asiento" });
+    const pintarRetrato = () => {
+      retrato.setAttribute("aria-label", t("fotoDe", { nombre: limpiarNombre(perfiles[i].nombre) || x[LANG] }));
+      retrato.replaceChildren(figura({ animal: x.id, color: x.color, foto: perfiles[i].foto }, { gestos: false }), h("span", { "aria-hidden": "true" }, "📷"));
+    };
+    retrato.addEventListener("click", async () => {
+      quitarOido();
+      const dibujo = await pedirDibujo({ actual: perfiles[i].foto });
+      if (!p.vigente() || dibujo === null) return;
+      perfiles[i].foto = dibujo || null;
+      recordar();
+      pintarRetrato();
+    });
+    pintarRetrato();
+    return h("li", { style: `--c:${x.color}` }, retrato, h("input", {
+      type: "text", class: "campo", maxlength: "20", autocomplete: "off", value: perfiles[i].nombre,
+      placeholder: t("tuNombre"), "aria-label": t("nombreDe", { animal: x[LANG] }),
+      oninput: (e) => { perfiles[i].nombre = e.target.value; recordar(); },
+    }));
+  };
+
+  const pintarMesa = () => {
     zonaJug.replaceChildren(...[1, 2, 3, 4, 5, 6].map((k) => h("button", {
       type: "button", class: `chip${k === n ? " sel" : ""}`, role: "radio", "aria-checked": String(k === n),
-      "aria-label": t("jugadoresN", { n: k }), onclick: () => { n = k; SFX.toque(); pintar(); },
+      "aria-label": concursantes(k), onclick: () => { n = k; SFX.toque(); pintarMesa(); },
     }, `${k}`)));
-    elenco.replaceChildren(...ANIMALES.slice(0, n).map((x) => bicho(x.id, { titulo: x[LANG] })));
+    asientos.replaceChildren(...Array.from({ length: n }, (_, i) => asiento(i)));
+    zonaBots.replaceChildren();
+    if (n === MESA) return;
+    zonaBots.append(h("label", { class: "ajuste" }, h("span", {}, `🤖 ${t("conBots", { n: MESA - n })}`),
+      h("input", { type: "checkbox", checked: bots, onchange: (e) => { bots = e.target.checked; recordar(); pintarMesa(); } })));
+    if (bots) {
+      zonaBots.append(h("ul", { class: "lista-bots", "aria-label": "Bots" }, ANIMALES.slice(n).map((x, k) =>
+        h("li", {}, bicho(x.id, { gestos: false }), h("span", {}, BOTS[k])))));
+    }
+  };
+  const pintarNivel = () => {
     zonaNivel.replaceChildren(...NIVELES.map((x) => h("button", {
       type: "button", class: `nivel${x.id === nv ? " sel" : ""}`, role: "radio", "aria-checked": String(x.id === nv),
-      onclick: () => { nv = x.id; SFX.toque(); pintar(); },
+      onclick: () => { nv = x.id; SFX.toque(); pintarNivel(); },
     }, h("img", { src: srcPieza(x.pieza), alt: "" }), h("span", {}, nombreNivel(x.id)), h("small", {}, `${x.seg} s`))));
     info.textContent = t("infoNivel", { desc: descNivel(nv), seg: nivel(nv).seg, trofeo: trofeoNivel(nv) });
   };
+  const comenzar = () => { recordar(); empezar(n, nv, bots); };
   const modo = h("input", {
     type: "checkbox", checked: AJ.responderVoz,
     onchange: async (e) => {
@@ -130,28 +174,36 @@ function preparar() {
     a.el,
     h("section", { class: "panel" },
       pack && h("p", { class: "pack-activo" }, t("packActivo", { n: pack.name })),
-      h("h2", {}, t("cuantos")), zonaJug, elenco,
+      h("h2", {}, t("cuantos")), zonaJug, zonaBots,
+      h("h2", {}, t("tusJugadores")), asientos, club, clubes,
+      h("p", { class: "nota" }, t(pack ? "sinRankingPack" : "avisoRanking"))),
+    h("section", { class: "panel" },
       h("h2", {}, t("nivel")), zonaNivel, info,
       h("label", { class: "ajuste" }, h("span", {}, `🎙 ${t("modoVoz")}`), modo)),
     micro,
-    h("button", { type: "button", class: "boton grande", onclick: () => empezar(n, nv) }, t("empezar")));
-  pintar();
+    h("button", { type: "button", class: "boton grande", onclick: comenzar }, t("empezar")));
+  pintarMesa();
+  pintarNivel();
+  rpc("clasificacion_clubes").then((filas) => clubes.replaceChildren(...filas.map((c) => h("option", { value: c.nombre })))).catch(() => {});
 
   const voz = (alts) => {
     const k = numeroJugadores(alts), x = nivelHablado(alts), c = comando(alts);
-    if (!k && !x && (c === "empezar" || c === "continuar")) return empezar(n, nv);
+    const conBots = alts.some((s) => /\b(sin|no|without) bots?\b/i.test(s)) ? false : alts.some((s) => /\b(con|with) bots?\b/i.test(s)) ? true : null;
+    if (!k && !x && conBots === null && (c === "empezar" || c === "continuar")) return comenzar();
     if (k) n = k;
     if (x) nv = x;
-    pintar();
+    if (conBots !== null) { bots = conBots; recordar(); }
+    pintarMesa();
+    pintarNivel();
     quitarOido();
-    const dicho = [k && t("jugadoresN", { n: k }), x && t("nivelElegido", { n: nombreNivel(x) })].filter(Boolean).join(". ");
+    const dicho = [k && concursantes(k), x && t("nivelElegido", { n: nombreNivel(x) }), conBots !== null && t(conBots ? "botsSi" : "botsNo")].filter(Boolean).join(". ");
     a.decir(dicho || t("modoVozOn"), { leer: true }).then(escucharAqui);
   };
   const escucharAqui = () => { if (p.vigente()) oir(voz); };
   a.decir(AJ.responderVoz ? t("modoVozOn") : t("cuantos")).then(escucharAqui);
 }
 
-async function empezar(n, nv) {
+async function empezar(n, nv, bots) {
   AJ.numJug = n;
   AJ.nivel = nv;
   guardar();
@@ -169,7 +221,7 @@ async function empezar(n, nv) {
   }
   usadas = new Set();
   problemas = [];
-  partida = nuevaPartida({ numJug: n, nivelId: nv, pack });
+  partida = nuevaPartida({ numJug: n, nivelId: nv, pack, bots: bots && n < MESA, perfiles: AJ.perfiles });
   presentacion();
 }
 
@@ -184,7 +236,7 @@ function presentacion() {
     cabecera(), a.el,
     h("h2", { class: "rotulo" }, t("presentacion")),
     h("ul", { class: `desfile n${partida.jugadores.length}` }, partida.jugadores.map((j, i) =>
-      h("li", { style: `--c:${j.color};--i:${i}` }, bicho(j.animal), h("div", { class: "peana" }, h("span", {}, nombre(j)))))),
+      h("li", { class: j.bot ? "bot" : "", style: `--c:${j.color};--i:${i}` }, figura(j), h("div", { class: "peana" }, h("span", {}, nombre(j)))))),
     micro,
     h("button", { type: "button", class: "boton", onclick: seguir }, t("saltar")));
   SFX.aplauso(2);
@@ -207,9 +259,13 @@ function turnoTablero(aviso = "") {
   const micro = indicadorMicro();
   const tb = crearTablero(partida);
   const ruleta = crearRuleta();
-  let girando = false;
-  const boton = h("button", { type: "button", class: "boton grande girar", onclick: girar }, h("span", { class: "mini-ruleta", "aria-hidden": "true" }), t("girar"));
-  p.poner(cabecera(), a.el, h("div", { class: "mesa" }, tb.el, ruleta.el), micro, boton, h("div", { class: "caja-podios" }, podios(partida)));
+  let girando = false, rapido = false;
+  const deBots = !!actual(partida).bot;
+  const boton = deBots
+    ? h("button", { type: "button", class: "boton secundario girar", onclick: () => { rapido = true; boton.disabled = true; } }, t("saltarBots"))
+    : h("button", { type: "button", class: "boton grande girar", onclick: girar }, h("span", { class: "mini-ruleta", "aria-hidden": "true" }), t("girar"));
+  const caja = h("div", { class: "caja-podios" }, podios(partida));
+  p.poner(cabecera(), a.el, h("div", { class: "mesa" }, tb.el, ruleta.el), micro, boton, caja);
 
   const mensaje = [aviso, mensajeTurno(actual(partida))].filter(Boolean).join(" ");
   const voz = (alts) => {
@@ -261,7 +317,55 @@ function turnoTablero(aviso = "") {
     else turnoPregunta(r.cat);
   }
 
-  contar(mensaje);
+  if (deBots) jugarBots();
+  else contar(mensaje);
+
+  // Los turnos de los bots se ven en el propio tablero, sin abrir la pregunta.
+  async function jugarBots() {
+    const pausa = async (ms) => {
+      if (!rapido) await espera(ms);
+      while (p.vigente() && (document.hidden || document.querySelector("dialog[open]"))) await espera(300);
+    };
+    if (aviso) a.escribir(aviso);
+    await pausa(aviso ? 1600 : 500);
+    while (p.vigente() && actual(partida).bot) {
+      const j = actual(partida);
+      const elegido = azar(CATS).id;
+      a.escribir(t("botGira", { nombre: nombre(j), cat: nombreCat(elegido) }));
+      const r = tirada(j, elegido);
+      for (const estado of r.recorrido) {
+        Object.assign(j, estado);
+        tb.colocar();
+        tb.saltar(j.i);
+        SFX.paso();
+        await pausa(estado.fase ? 260 : 110);
+        if (!p.vigente()) return;
+      }
+      if (r.tipo === "salida") continue;
+      await pausa(650);
+      if (!p.vigente()) return;
+      const bien = Math.random() < aciertoBot(partida);
+      const res = resolver(partida, j, r.cat, bien, bien ? Math.floor(Math.random() * 40) : 0);
+      let msg = t(bien ? "botBien" : "botMal", { nombre: nombre(j), cat: nombreCat(r.cat) });
+      if (res.quesito) msg += " " + t(res.porRacha ? "racha" : "quesito", { cat: nombreCat(res.quesito), nombre: nombre(j) });
+      if (bien) { SFX.acierto(); if (res.quesito) SFX.quesito(); } else SFX.fallo();
+      if (!res.final) pasarTurno(partida, bien);
+      tb.colocar();
+      tb.marcas();
+      caja.replaceChildren(podios(partida));
+      if ((res.quesito || res.final) && !rapido) await a.decir(msg);
+      else a.escribir(msg);
+      await pausa(1200);
+      if (!p.vigente()) return;
+      if (res.final) return resultados();
+      const acto = actoDe(partida);
+      if (acto > partida.acto) {
+        partida.acto = acto;
+        return cambioDeActo(acto);
+      }
+    }
+    if (p.vigente()) turnoTablero();
+  }
 }
 
 /* ---------- preguntas y retos del turno ---------- */
@@ -298,6 +402,7 @@ function turnoReto(catId) {
 async function cerrarTurno(ronda, j, catId) {
   const r = await ronda.respuesta;
   if (!ronda.vigente()) return;
+  j.tiempo += r.tardado;
   const res = resolver(partida, j, catId, r.bien, r.bien ? Math.round(r.fraccion * 50) : 0);
   let msg = r.bien ? azar(t("bien")) : `${r.porTiempo ? t("tiempo") : azar(t("mal"))} ${r.solucion}`;
   if (res.quesito) msg += " " + t(res.porRacha ? "racha" : "quesito", { cat: nombreCat(res.quesito), nombre: nombre(j) });
@@ -330,11 +435,11 @@ function cambioDeActo(acto) {
 
 function cartel(titulo, texto, continuar, cuerpo = null, pausa = 4500) {
   const p = nuevaPantalla("cartel");
-  const a = anfitriona();
+  const a = anfitriona({ mini: Boolean(cuerpo) }); // con marcador hace falta el sitio
   const micro = indicadorMicro();
   let hecho = false;
   const seguir = cuandoLibre(() => { if (hecho || !p.vigente()) return; hecho = true; continuar(); });
-  p.poner(cabecera(), a.el, h("h2", { class: "rotulo grande" }, titulo), cuerpo, micro,
+  p.poner(cabecera(), a.el, h("h2", { class: cuerpo ? "rotulo" : "rotulo grande" }, titulo), cuerpo, micro,
     h("button", { type: "button", class: "boton", onclick: seguir }, t("continuar")));
   SFX.aplauso(1.4);
   const dicho = a.decir(texto);
@@ -350,15 +455,17 @@ async function puntuar(ronda, j, valor) {
   if (!ronda.vigente()) return new Promise(() => {});
   const puntos = r.bien ? valor : 0;
   j.puntos += puntos;
+  j.tiempo += r.tardado;
   if (r.bien) SFX.acierto(); else SFX.fallo();
   await ronda.despedir(r.bien ? azar(t("bien")) : `${r.porTiempo ? t("tiempo") : azar(t("mal"))} ${r.solucion}`, { bien: r.bien, puntos });
 }
 
 async function rondaRelampago() {
   const esta = partida, turno = partida.turno;
-  const porCabeza = partida.jugadores.length <= 3 ? 3 : 2;
+  const porCabeza = personas(partida).length <= 3 ? 3 : 2;
   for (const j of desdeElTurno()) {
     for (let k = 0; k < porCabeza; k++) {
+      if (j.bot) { if (Math.random() < aciertoBot(partida) + 0.15) j.puntos += 50; continue; }
       partida.turno = j.i;
       const q = { ...siguientePregunta(banco, azar(CATS).id, partida.nivelId, usadas) };
       if (LANG === "en") await traducir(q);
@@ -375,6 +482,7 @@ async function rondaRelampago() {
 async function rondaReto() {
   const turno = partida.turno;
   for (const j of desdeElTurno()) {
+    if (j.bot) { if (Math.random() < aciertoBot(partida) - 0.1) j.puntos += 150; continue; }
     partida.turno = j.i;
     await puntuar(pantallaReto({
       partida, problema: siguienteProblema(), titulo: `${t("reto")} · ${nombre(j)}`,
@@ -389,11 +497,11 @@ function marcador(final) {
   return h("ol", { class: "clasificacion" }, clasificacion(partida).map((j, k) =>
     h("li", { style: `--c:${j.color}` },
       h("span", { class: "puesto" }, `${k + 1}`),
-      bicho(j.animal, { gestos: false }),
-      h("div", { class: "datos" }, h("strong", {}, nombre(j)),
+      figura(j, { gestos: false }),
+      h("div", { class: "datos" }, h("strong", {}, nombre(j), j.bot && " 🤖"),
         h("span", {}, `${j.puntos} ${t("puntos")}${final ? ` · ${t("aciertos")} ${j.aciertos}/${j.intentos}` : ""}`)),
       quesera(j.quesitos, 46),
-      final && h("div", { class: "barras" }, CATS.map((c) => {
+      final && !j.bot && h("div", { class: "barras" }, CATS.map((c) => {
         const [ok, total] = j.porCat[c.id];
         const pct = total ? Math.round((ok / total) * 100) : 0;
         return h("div", { role: "img", "aria-label": `${nombreCat(c.id)}: ${ok}/${total}`, title: `${nombreCat(c.id)}: ${ok}/${total}` },
@@ -403,7 +511,13 @@ function marcador(final) {
 }
 
 function parcial() {
-  const texto = `${t("clasificacionT")}. ${clasificacion(partida).map((j) => `${nombre(j)}: ${j.puntos} ${t("puntos")}`).join(". ")}.`;
+  const orden = clasificacion(partida);
+  const linea = (j) => `${nombre(j)}: ${j.puntos} ${t("puntos")}`;
+  // Con la mesa llena solo se dice quién va en cabeza y cómo van las personas: el marcador ya está en pantalla.
+  const dichos = orden.length > 3
+    ? [t("enCabeza", { nombre: nombre(orden[0]), n: orden[0].puntos }), ...orden.slice(1).filter((j) => !j.bot).map(linea)]
+    : orden.map(linea);
+  const texto = `${[t("clasificacionT"), ...dichos].join(". ")}.`;
   cartel(t("clasificacionT"), texto, () => turnoTablero(), marcador(false), 5000);
 }
 
@@ -414,31 +528,91 @@ function confeti() {
 }
 
 function resultados() {
-  const j = partida.jugadores[partida.ganador];
-  const niv = nivel(partida.nivelId);
-  partida.terminada = true;
-  darTrofeo(niv.id);
-  const seg = Math.round((Date.now() - partida.inicio) / 1000);
+  const esta = partida;
+  const j = esta.jugadores[esta.ganador];
+  const niv = nivel(esta.nivelId);
+  esta.terminada = true;
+  if (!j.bot) darTrofeo(niv.id);
+  const seg = Math.round((Date.now() - esta.inicio) / 1000);
   const dur = `${String(Math.floor(seg / 60)).padStart(2, "0")}:${String(seg % 60).padStart(2, "0")}`;
   const p = nuevaPantalla("resultados");
   const a = anfitriona({ mini: true });
-  const texto = t("gana", { nombre: nombre(j), trofeo: trofeoNivel(niv.id) });
+  const texto = t(j.bot ? "ganaBot" : "gana", { nombre: nombre(j), trofeo: trofeoNivel(niv.id) });
+  const apuntado = h("div", { class: "apuntado", role: "status" });
   p.poner(
     barraSimple(t("resultados")),
     h("div", { class: "campeon" },
-      bicho(j.animal, { titulo: nombre(j) }),
-      h("img", { class: "pieza", src: srcPieza(niv.pieza), alt: trofeoNivel(niv.id) })),
+      figura(j, { titulo: nombre(j) }),
+      !j.bot && h("img", { class: "pieza", src: srcPieza(niv.pieza), alt: trofeoNivel(niv.id) })),
     a.el,
+    apuntado,
     marcador(true),
     h("p", { class: "nota" }, t("tiempoPartida", { t: dur })),
     h("div", { class: "acciones" },
       h("button", { type: "button", class: "boton grande", onclick: () => preparar() }, t("otraVez")),
+      h("button", { type: "button", class: "boton secundario", onclick: () => verClasificacion() }, t("clasificacion")),
       h("button", { type: "button", class: "boton secundario", onclick: verVitrina }, t("vitrina")),
       h("button", { type: "button", class: "boton secundario", onclick: inicio }, t("inicio"))),
     confeti());
+  apuntar(esta, apuntado);
   SFX.fanfarria();
   setTimeout(() => { if (p.vigente()) a.decir(texto); }, 2300);
   a.escribir(texto);
+}
+
+/** Manda a la clasificación el resultado de quienes escribieron su nombre (los packs no puntúan). */
+async function apuntar(esta, zona) {
+  if (esta.pack) return zona.replaceChildren(t("sinRankingPack"));
+  const jugaron = personas(esta).filter((j) => j.intentos || j.puntos);
+  const conNombre = jugaron.filter((j) => j.alias);
+  if (!conNombre.length) return zona.replaceChildren(jugaron.length ? t("sinNombre") : "");
+  zona.replaceChildren(t("guardando"));
+  const envios = await Promise.allSettled(conNombre.filter((j) => !j.apuntado).map(async (j) => {
+    await rpc("apuntar_resultado", {
+      p_nombre: j.alias, p_animal: j.animal, p_quesitos: j.quesitos.size, p_puntos: j.puntos,
+      p_tiempo: Math.max(1, Math.round(j.tiempo)), p_nivel: esta.nivelId, p_lang: LANG, p_club: AJ.club.trim() || null,
+    });
+    j.apuntado = true;
+  }));
+  if (envios.every((e) => e.status === "fulfilled")) zona.replaceChildren(t("guardado", { nombres: conNombre.map(nombre).join(", ") }));
+  else zona.replaceChildren(t("noGuardado"), h("button", { type: "button", class: "enlace", onclick: () => apuntar(esta, zona) }, t("reintentar")));
+}
+
+/* ---------- clasificación ---------- */
+const reloj = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+async function verClasificacion(pestana = "individual") {
+  apilar();
+  partida = null;
+  const p = nuevaPantalla("clasificacion-pantalla");
+  const individual = pestana === "individual";
+  const lista = h("ol", { class: "ranking" }, h("li", { class: "vacio" }, t("cargando")));
+  p.poner(
+    barraSimple(t("clasificacion")),
+    h("div", { class: "pestanas" }, ["individual", "clubes"].map((k) => h("button", {
+      type: "button", class: `boton${k === pestana ? "" : " secundario"}`, "aria-pressed": String(k === pestana),
+      onclick: () => { if (k !== pestana) { SFX.toque(); verClasificacion(k); } },
+    }, t(k)))),
+    h("p", { class: "nota" }, t(individual ? "rankingD" : "clubesD")),
+    lista,
+    h("p", { class: "legal" }, h("a", { href: `mailto:${CONTACTO}?subject=${encodeURIComponent(t("denunciarNombre"))}` }, `⚑ ${t("denunciarNombre")}`)));
+  const vacio = (clave) => lista.replaceChildren(h("li", { class: "vacio" }, t(clave)));
+  try {
+    let filas = await rpc(individual ? "clasificacion_individual" : "clasificacion_clubes");
+    if (!p.vigente()) return;
+    if (!individual) filas = filas.filter((c) => c.partidas);
+    if (!filas.length) return vacio("rankingVacio");
+    lista.replaceChildren(...filas.map((f, k) => h("li", { class: k < 3 ? `podio p${k + 1}` : "" },
+      h("span", { class: "puesto" }, `${k + 1}`),
+      individual && bicho(f.animal, { gestos: false }),
+      h("div", { class: "datos" }, h("strong", {}, f.nombre),
+        h("span", {}, individual
+          ? [t(f.quesitos === 1 ? "quesito1" : "quesitosN", { n: f.quesitos }), reloj(f.tiempo), nombreNivel(f.nivel)].join(" · ")
+          : [f.ciudad, t(f.jugadores === 1 ? "jugadorClub1" : "jugadoresClub", { n: f.jugadores }), t("mejor", { n: f.mejor })].filter(Boolean).join(" · "))),
+      h("small", {}, `${individual ? f.puntos : f.total} ${t("puntos")}`))));
+  } catch {
+    if (p.vigente()) vacio("sinRanking");
+  }
 }
 
 /* ---------- vitrina, ajustes y packs ---------- */
