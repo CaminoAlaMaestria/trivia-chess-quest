@@ -22,6 +22,13 @@
       "when": 1798073923772,
       "tag": "0002_pack_edit_keys_and_known_texts",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798074498941,
+      "tag": "0003_harden_creator_role_and_ranking_input",
+      "breakpoints": true
     }
   ]
 }

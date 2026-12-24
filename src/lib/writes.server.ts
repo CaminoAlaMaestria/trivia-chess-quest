@@ -56,11 +56,14 @@ export async function submitScoreServer(input: unknown) {
   const i = input as Record<string, unknown>;
   const club_id = uuid(i["clubId"], "club");
   const player_name = str(i["playerName"], 2, 40, "player name");
-  const points = Math.max(0, Math.min(10000, Math.round(Number(i["points"]) || 0)));
   const mode = String(i["mode"] ?? "partida");
   if (!["partida", "torneo_bracket", "torneo_liga"].includes(mode)) {
     throw new Error("Invalid mode");
   }
+  // Tournament scores are ten points per correct answer plus a placement bonus,
+  // so they stay far below the cap of a full board game.
+  const cap = mode === "partida" ? 10000 : 1500;
+  const points = Math.max(0, Math.min(cap, Math.round(Number(i["points"]) || 0)));
 
   const { error } = await supabaseAdmin
     .from("scores")
@@ -100,7 +103,8 @@ export async function signBackgroundServer(input: unknown) {
     .maybeSingle();
   if (!pack) throw new Error("Unknown background");
 
-  const { data } = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
+  // Short-lived link: it stops working minutes after it is issued.
+  const { data } = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(path, 5 * 60);
   return { url: data?.signedUrl ?? null };
 }
 
@@ -267,9 +271,24 @@ export async function deletePackServer(input: unknown, isCreator: boolean) {
   const i = input as Record<string, unknown>;
   const id = uuid(i["id"], "pack");
   await assertPackEditor(id, i["editKey"], isCreator);
+  const { data: pack } = await supabaseAdmin
+    .from("packs")
+    .select("background_url")
+    .eq("id", id)
+    .maybeSingle();
   await supabaseAdmin.from("pack_questions").delete().eq("pack_id", id);
   const { error } = await supabaseAdmin.from("packs").delete().eq("id", id);
   if (error) throw new Error("Could not delete pack");
+
+  // Remove the pack's own background image too, unless another pack still uses it.
+  const path = pack?.background_url ?? "";
+  if (/^[0-9a-f-]{36}\.(jpg|png|webp|gif)$/i.test(path)) {
+    const { count } = await supabaseAdmin
+      .from("packs")
+      .select("id", { count: "exact", head: true })
+      .eq("background_url", path);
+    if ((count ?? 0) === 0) await supabaseAdmin.storage.from(BUCKET).remove([path]);
+  }
   return { ok: true as const };
 }
 
@@ -404,10 +423,10 @@ function clientToken(value: unknown): string {
 
 function roomCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  // Unpredictable codes: 32 symbols divide 256 evenly, so there is no bias.
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
   let out = "";
-  for (let i = 0; i < 5; i++) {
-    out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
+  for (const b of bytes) out += alphabet[b % alphabet.length];
   return out;
 }
 
@@ -585,16 +604,34 @@ export async function submitRoomResultServer(input: unknown) {
   const i = input as Record<string, unknown>;
   const roomId = uuid(i["roomId"], "room");
   const client_id = clientToken(i["clientId"]);
-  const points = Math.max(0, Math.min(10000, Math.round(Number(i["points"]) || 0)));
-  const correct = Math.max(0, Math.min(500, Math.round(Number(i["correct"]) || 0)));
-  const ms_total = Math.max(0, Math.min(36000000, Math.round(Number(i["msTotal"]) || 0)));
 
-  const { error } = await supabaseAdmin
+  const { data: room } = await supabaseAdmin
+    .from("tournament_rooms")
+    .select("status, questions, time_limit")
+    .eq("id", roomId)
+    .maybeSingle();
+  if (!room || room.status !== "playing") throw new Error("Room not in play");
+
+  // Keep the result inside what this room allows: no more correct answers than
+  // questions, ten points per correct answer, and a time a person could do.
+  const correct = Math.max(0, Math.min(room.questions, Math.round(Number(i["correct"]) || 0)));
+  const points = correct * 10;
+  const perQuestionMs = room.time_limit > 0 ? (room.time_limit + 5) * 1000 : 600_000;
+  const ms_total = Math.max(
+    room.questions * 300,
+    Math.min(room.questions * perQuestionMs, Math.round(Number(i["msTotal"]) || 0)),
+  );
+
+  // A result is recorded once: a row that is already finished is left alone.
+  const { data: updated, error } = await supabaseAdmin
     .from("tournament_players")
     .update({ points, correct, finished: true, ms_total })
     .eq("room_id", roomId)
-    .eq("client_id", client_id);
+    .eq("client_id", client_id)
+    .eq("finished", false)
+    .select("id");
   if (error) throw new Error("Could not submit result");
+  if (!updated?.length) return { ok: true as const };
 
   const { count: pending } = await supabaseAdmin
     .from("tournament_players")
