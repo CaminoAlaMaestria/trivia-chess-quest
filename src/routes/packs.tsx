@@ -19,6 +19,7 @@ import {
   fileToBase64,
   listPackQuestions,
   listPacks,
+  ownedPackIds,
   updatePack,
   type BackgroundKey,
   type DraftQuestion,
@@ -88,6 +89,13 @@ function PacksPage() {
   } | null>(null);
   const [saved, setSaved] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  // Packs created on this device; only these (or any, for the creator) can be
+  // edited or deleted. The server enforces the same rule.
+  const [owned, setOwned] = useState<string[]>([]);
+  useEffect(() => {
+    setOwned(ownedPackIds());
+  }, [packs]);
 
   useEffect(() => {
     listPacks().then(setPacks).catch(() => setPacks([]));
@@ -932,18 +940,22 @@ function PacksPage() {
                     >
                       {t("pack.play")}
                     </Link>
-                    <button
-                      onClick={() => handleEdit(p)}
-                      className="rounded-lg border border-[#f4ead8]/30 bg-[#0d2c2f] px-3 py-1.5 text-sm font-semibold"
-                    >
-                      {t("pack.edit")}
-                    </button>
-                    <button
-                      onClick={() => handleDelete(p)}
-                      className="rounded-lg border border-red-400/40 bg-red-900/30 px-3 py-1.5 text-sm font-semibold text-red-200"
-                    >
-                      {t("pack.delete")}
-                    </button>
+                    {(isCreator || owned.includes(p.id)) && (
+                      <>
+                        <button
+                          onClick={() => handleEdit(p)}
+                          className="rounded-lg border border-[#f4ead8]/30 bg-[#0d2c2f] px-3 py-1.5 text-sm font-semibold"
+                        >
+                          {t("pack.edit")}
+                        </button>
+                        <button
+                          onClick={() => handleDelete(p)}
+                          className="rounded-lg border border-red-400/40 bg-red-900/30 px-3 py-1.5 text-sm font-semibold text-red-200"
+                        >
+                          {t("pack.delete")}
+                        </button>
+                      </>
+                    )}
                   </div>
                 </li>
               ))}

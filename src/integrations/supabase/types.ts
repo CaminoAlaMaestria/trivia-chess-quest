@@ -39,6 +39,33 @@ export type Database = {
         }
         Relationships: []
       }
+      pack_edit_keys: {
+        Row: {
+          created_at: string
+          key_hash: string
+          pack_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          key_hash: string
+          pack_id: string
+        }
+        Update: {
+          created_at?: string
+          key_hash?: string
+          pack_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pack_edit_keys_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: true
+            referencedRelation: "packs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pack_questions: {
         Row: {
           aciertos: number
@@ -487,6 +514,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      known_question_texts: { Args: { _texts: string[] }; Returns: string[] }
       record_pack_answer: {
         Args: { _correct: boolean; _question_id: string }
         Returns: undefined

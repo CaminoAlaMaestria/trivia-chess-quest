@@ -55,15 +55,17 @@ export const signBackgroundFn = createServerFn({ method: "POST" })
 export const updatePackFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => input as Record<string, unknown>)
   .handler(async ({ data }) => {
+    const { requestIsCreator } = await import("./auth.server");
     const { updatePackServer } = await import("./writes.server");
-    return updatePackServer(data);
+    return updatePackServer(data, await requestIsCreator());
   });
 
 export const deletePackFn = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => input as Record<string, unknown>)
   .handler(async ({ data }) => {
+    const { requestIsCreator } = await import("./auth.server");
     const { deletePackServer } = await import("./writes.server");
-    return deletePackServer(data);
+    return deletePackServer(data, await requestIsCreator());
   });
 
 export const recordPackAnswerFn = createServerFn({ method: "POST" })

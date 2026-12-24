@@ -132,6 +132,23 @@ export async function backgroundUrl(pack: {
   return BACKGROUND_PRESETS[key] ?? null;
 }
 
+const PACK_KEYS = "trivial-pack-keys";
+
+/** Edit keys of the packs created on this device (pack id -> key). */
+function readPackKeys(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    return JSON.parse(window.localStorage.getItem(PACK_KEYS) || "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+/** Ids of the packs this device created and may therefore edit or delete. */
+export function ownedPackIds(): string[] {
+  return Object.keys(readPackKeys());
+}
+
 export async function createPack(input: {
   name: string;
   description?: string;
@@ -145,7 +162,17 @@ export async function createPack(input: {
   questions: DraftQuestion[];
 }): Promise<Pack> {
   const { createPackFn } = await import("./writes.functions");
-  return (await createPackFn({ data: { ...input } })) as Pack;
+  const { edit_key, ...pack } = (await createPackFn({ data: { ...input } })) as Pack & {
+    edit_key: string | null;
+  };
+  if (edit_key) {
+    const keys = readPackKeys();
+    keys[pack.id] = edit_key;
+    try {
+      window.localStorage.setItem(PACK_KEYS, JSON.stringify(keys));
+    } catch {}
+  }
+  return pack;
 }
 
 
@@ -187,12 +214,14 @@ export async function updatePack(input: {
   questions: DraftQuestion[];
 }): Promise<Pack> {
   const { updatePackFn } = await import("./writes.functions");
-  return (await updatePackFn({ data: { ...input } })) as Pack;
+  return (await updatePackFn({
+    data: { ...input, editKey: readPackKeys()[input.id] ?? null },
+  })) as Pack;
 }
 
 export async function deletePack(id: string): Promise<void> {
   const { deletePackFn } = await import("./writes.functions");
-  await deletePackFn({ data: { id } });
+  await deletePackFn({ data: { id, editKey: readPackKeys()[id] ?? null } });
 }
 
 export async function recordPackAnswer(questionId: string, correct: boolean): Promise<void> {

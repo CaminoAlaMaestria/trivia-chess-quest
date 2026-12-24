@@ -166,6 +166,27 @@ function packFields(i: Record<string, unknown>) {
 const PACK_COLS =
   "id, name, description, lang, nivel, club_id, author_name, source_type, background_key, background_url, created_at";
 
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * A pack may be changed or deleted only by the creator, or by whoever holds the
+ * edit key handed out when the pack was created.
+ */
+async function assertPackEditor(packId: string, editKey: unknown, isCreator: boolean) {
+  if (isCreator) return;
+  const key = String(editKey ?? "");
+  if (key.length < 32 || key.length > 128) throw new Error("Not allowed");
+  const { data } = await supabaseAdmin
+    .from("pack_edit_keys")
+    .select("key_hash")
+    .eq("pack_id", packId)
+    .maybeSingle();
+  if (!data || data.key_hash !== (await sha256Hex(key))) throw new Error("Not allowed");
+}
+
 export async function createPackServer(input: unknown) {
   const i = input as Record<string, unknown>;
   const fields = packFields(i);
@@ -188,12 +209,17 @@ export async function createPackServer(input: unknown) {
     await supabaseAdmin.from("packs").delete().eq("id", data.id);
     throw new Error("Could not create pack questions");
   }
-  return data;
+  const editKey = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, "");
+  const { error: kError } = await supabaseAdmin
+    .from("pack_edit_keys")
+    .insert({ pack_id: data.id, key_hash: await sha256Hex(editKey) });
+  return { ...data, edit_key: kError ? null : editKey };
 }
 
-export async function updatePackServer(input: unknown) {
+export async function updatePackServer(input: unknown, isCreator: boolean) {
   const i = input as Record<string, unknown>;
   const id = uuid(i["id"], "pack");
+  await assertPackEditor(id, i["editKey"], isCreator);
   const fields = packFields(i);
   const questions = normalizeQuestions(i["questions"]);
 
@@ -237,9 +263,10 @@ export async function updatePackServer(input: unknown) {
 
 }
 
-export async function deletePackServer(input: unknown) {
+export async function deletePackServer(input: unknown, isCreator: boolean) {
   const i = input as Record<string, unknown>;
   const id = uuid(i["id"], "pack");
+  await assertPackEditor(id, i["editKey"], isCreator);
   await supabaseAdmin.from("pack_questions").delete().eq("pack_id", id);
   const { error } = await supabaseAdmin.from("packs").delete().eq("id", id);
   if (error) throw new Error("Could not delete pack");
@@ -347,6 +374,23 @@ interface RoomRow {
   is_public: boolean;
 }
 
+interface RoomPlayerRow {
+  id: string;
+  room_id: string;
+  name: string;
+  client_id: string;
+  points: number;
+  correct: number;
+  finished: boolean;
+  ms_total: number;
+}
+
+/** The device id is each player's credential: it never leaves the server. */
+function publicPlayer(row: RoomPlayerRow, viewerClientId: string) {
+  const { client_id, ...rest } = row;
+  return { ...rest, is_me: client_id === viewerClientId };
+}
+
 function difficulty(value: unknown): "facil" | "normal" | "dificil" {
   const v = String(value ?? "normal");
   return v === "facil" || v === "dificil" ? v : "normal";
@@ -405,7 +449,7 @@ export async function createRoomServer(input: unknown) {
     .select(ROOM_PLAYER_COLS)
     .single();
   if (pError || !player) throw new Error("Could not join room");
-  return { room, player };
+  return { room, player: publicPlayer(player, client_id) };
 }
 
 export async function listPublicRoomsServer() {
@@ -457,14 +501,15 @@ export async function getRoomServer(input: unknown) {
 export async function listRoomPlayersServer(input: unknown) {
   const i = input as Record<string, unknown>;
   const roomId = uuid(i["roomId"], "room");
-  if (!(await isRoomMember(roomId, clientToken(i["clientId"])))) return [];
+  const viewer = clientToken(i["clientId"]);
+  if (!(await isRoomMember(roomId, viewer))) return [];
   const { data, error } = await supabaseAdmin
     .from("tournament_players")
     .select(ROOM_PLAYER_COLS)
     .eq("room_id", roomId)
     .order("created_at");
   if (error) throw new Error("Could not list players");
-  return data ?? [];
+  return (data ?? []).map((row) => publicPlayer(row, viewer));
 }
 
 export async function joinRoomServer(input: unknown) {
@@ -496,7 +541,7 @@ export async function joinRoomServer(input: unknown) {
       .eq("id", existing.id)
       .select(ROOM_PLAYER_COLS)
       .single();
-    return { room, player: renamed ?? existing };
+    return { room, player: publicPlayer(renamed ?? existing, client_id) };
   }
 
   const { count } = await supabaseAdmin
@@ -511,7 +556,7 @@ export async function joinRoomServer(input: unknown) {
     .select(ROOM_PLAYER_COLS)
     .single();
   if (error || !player) throw new Error("Could not join room");
-  return { room, player };
+  return { room, player: publicPlayer(player, client_id) };
 }
 
 export async function startRoomServer(input: unknown) {

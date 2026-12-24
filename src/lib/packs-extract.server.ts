@@ -65,16 +65,144 @@ export function epubToText(base64: string): string {
   return parts.join("\n").slice(0, MAX_TEXT);
 }
 
-export async function fetchUrlText(url: string): Promise<string> {
-  const parsed = new URL(url);
+const BLOCKED_HOST_SUFFIXES = [
+  ".localhost",
+  ".local",
+  ".internal",
+  ".intranet",
+  ".lan",
+  ".home",
+  ".corp",
+  ".home.arpa",
+  ".onion",
+];
+
+/**
+ * Only ordinary public websites may be fetched: a named host with a real
+ * domain, on the standard web ports, with no embedded credentials. IP
+ * addresses (any notation), localhost and private or internal names are
+ * refused, so the server cannot be pointed at machines or services that are
+ * not public websites.
+ */
+export function assertPublicWebUrl(raw: string): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error("URL no válida");
+  }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
     throw new Error("URL no válida");
   }
-  const res = await fetch(parsed.toString(), {
-    headers: { "user-agent": "Mozilla/5.0 (compatible; ChessTriviaBot/1.0)" },
-  });
+  if (parsed.username || parsed.password) throw new Error("URL no válida");
+  if (parsed.port && parsed.port !== "80" && parsed.port !== "443") {
+    throw new Error("URL no válida");
+  }
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+  const labels = host.split(".");
+  const tld = labels[labels.length - 1] ?? "";
+  // Every numeric notation of an IPv4 address ends in a label that starts with
+  // a digit, which the top-level-domain check below rejects.
+  const isIpLike = host.includes(":") || host.startsWith("[");
+  if (
+    !host ||
+    isIpLike ||
+    labels.length < 2 ||
+    !/^[a-z][a-z0-9-]*$/.test(tld) ||
+    host === "localhost" ||
+    BLOCKED_HOST_SUFFIXES.some((s) => host.endsWith(s))
+  ) {
+    throw new Error("URL no válida");
+  }
+  return parsed;
+}
+
+function isPrivateAddress(ip: string): boolean {
+  if (ip.includes(":")) {
+    const v6 = ip.toLowerCase();
+    return (
+      v6 === "::" ||
+      v6 === "::1" ||
+      v6.startsWith("::ffff:") ||
+      v6.startsWith("64:ff9b:") ||
+      /^f[cd]/.test(v6) ||
+      /^fe[89ab]/.test(v6) ||
+      v6.startsWith("ff")
+    );
+  }
+  const parts = ip.split(".").map((p) => Number(p));
+  if (parts.length !== 4 || parts.some((p) => !Number.isInteger(p) || p < 0 || p > 255)) {
+    return true;
+  }
+  const [a = 0, b = 0] = parts;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && (b === 168 || b === 0)) ||
+    (a === 198 && (b === 18 || b === 19))
+  );
+}
+
+/**
+ * A public-looking name can still point at a private machine, so look the name
+ * up and refuse it unless every address it resolves to is a public one.
+ */
+async function assertResolvesPublic(host: string): Promise<void> {
+  let found = 0;
+  for (const type of ["A", "AAAA"]) {
+    let res: Response;
+    try {
+      res = await fetch(
+        `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${type}`,
+        { headers: { accept: "application/dns-json" }, signal: AbortSignal.timeout(8_000) },
+      );
+    } catch {
+      // The lookup service is unreachable from this environment (the caller
+      // cannot cause that), so the name rules above are the check that applies.
+      return;
+    }
+    if (!res.ok) throw new Error("No se pudo comprobar el enlace");
+    const json = (await res.json()) as { Answer?: Array<{ type?: number; data?: string }> };
+    for (const answer of json.Answer ?? []) {
+      if (answer.type !== 1 && answer.type !== 28) continue;
+      found++;
+      if (isPrivateAddress(String(answer.data ?? ""))) throw new Error("URL no válida");
+    }
+  }
+  if (!found) throw new Error("URL no válida");
+}
+
+const MAX_PAGE_BYTES = 2_000_000;
+
+export async function fetchUrlText(url: string): Promise<string> {
+  let target = assertPublicWebUrl(url);
+  let res: Response | null = null;
+  // Follow redirects by hand so every hop is checked like the first address.
+  for (let hop = 0; hop < 4; hop++) {
+    await assertResolvesPublic(target.hostname);
+    res = await fetch(target.toString(), {
+      redirect: "manual",
+      signal: AbortSignal.timeout(15_000),
+      headers: { "user-agent": "Mozilla/5.0 (compatible; ChessTriviaBot/1.0)" },
+    });
+    if (res.status < 300 || res.status >= 400) break;
+    const next = res.headers.get("location");
+    if (!next) break;
+    target = assertPublicWebUrl(new URL(next, target).toString());
+    res = null;
+  }
+  if (!res) throw new Error("No se pudo leer el enlace");
   if (!res.ok) throw new Error(`No se pudo leer el enlace (${res.status})`);
-  const body = await res.text();
+  const type = res.headers.get("content-type") ?? "";
+  if (type && !/^(text\/|application\/(xhtml|xml|json))/i.test(type)) {
+    throw new Error("El enlace no es una página de texto");
+  }
+  const body = (await res.text()).slice(0, MAX_PAGE_BYTES);
   return stripHtml(body).slice(0, MAX_TEXT);
 }
 

@@ -29,7 +29,6 @@ import {
   DIFFICULTIES,
 } from "../lib/tournament";
 import {
-  clientId,
   createRoom,
   joinRoom,
   joinPublicRoom,
@@ -1095,7 +1094,7 @@ function TournamentPage() {
                     .map((p, i) => (
                       <li
                         key={p.id}
-                        className={p.client_id === clientId() ? "font-bold text-[#e0a63c]" : ""}
+                        className={p.is_me ? "font-bold text-[#e0a63c]" : ""}
                       >
                         {i + 1}. {p.name} —{" "}
                         {p.finished

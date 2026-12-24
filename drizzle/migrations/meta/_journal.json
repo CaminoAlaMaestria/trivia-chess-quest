@@ -15,6 +15,13 @@
       "when": 1797979141916,
       "tag": "0001_restrict_trivia_questions_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798073923772,
+      "tag": "0002_pack_edit_keys_and_known_texts",
+      "breakpoints": true
     }
   ]
 }

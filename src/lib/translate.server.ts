@@ -79,6 +79,37 @@ async function aiTranslate(texts: string[], lang: string): Promise<string[]> {
   return out;
 }
 
+/**
+ * Texts the app is willing to pay to translate: questions and answers of the
+ * built-in bank, of saved packs and of the Trivial editor. Anything else is
+ * returned untranslated, so the endpoint cannot be used as a free translator.
+ */
+async function knownTexts(candidates: string[]): Promise<Set<string>> {
+  const known = new Set<string>();
+  if (!candidates.length) return known;
+
+  const bank = (await import("../../public/juego/data/preguntas.json")).default as {
+    preguntas?: Array<{ pregunta?: string; opciones?: string[] }>;
+  };
+  const builtIn = new Set<string>();
+  for (const q of bank.preguntas ?? []) {
+    builtIn.add(String(q.pregunta ?? "").trim());
+    for (const o of q.opciones ?? []) builtIn.add(String(o ?? "").trim());
+  }
+  const rest: string[] = [];
+  for (const t of candidates) {
+    if (builtIn.has(t)) known.add(t);
+    else rest.push(t);
+  }
+
+  if (rest.length) {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin.rpc("known_question_texts", { _texts: rest });
+    for (const t of (data ?? []) as string[]) known.add(t);
+  }
+  return known;
+}
+
 const MAX_TEXTS = 400;
 const BATCH = 40;
 
@@ -105,8 +136,10 @@ export async function translateTextsServer(
     .in("hash", hashes);
 
   const bySource = new Map((cached ?? []).map((r) => [r.source, r.texto]));
-  const missing = unique.filter((t) => !bySource.has(t));
   for (const [src, tr] of bySource) result[src] = tr;
+  const uncached = unique.filter((t) => !bySource.has(t));
+  const allowed = await knownTexts(uncached);
+  const missing = uncached.filter((t) => allowed.has(t));
 
   for (let i = 0; i < missing.length; i += BATCH) {
     const chunk = missing.slice(i, i + BATCH);
