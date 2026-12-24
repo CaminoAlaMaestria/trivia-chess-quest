@@ -150,6 +150,43 @@ export type Database = {
           },
         ]
       }
+      ranking_individual: {
+        Row: {
+          animal: string
+          created_at: string
+          id: string
+          lang: string
+          nivel: string
+          nombre: string
+          puntos: number
+          quesitos: number
+          tiempo: number
+        }
+        ComputedFields: never
+        Insert: {
+          animal: string
+          created_at?: string
+          id?: string
+          lang?: string
+          nivel: string
+          nombre: string
+          puntos: number
+          quesitos: number
+          tiempo: number
+        }
+        Update: {
+          animal?: string
+          created_at?: string
+          id?: string
+          lang?: string
+          nivel?: string
+          nombre?: string
+          puntos?: number
+          quesitos?: number
+          tiempo?: number
+        }
+        Relationships: []
+      }
       scores: {
         Row: {
           club_id: string
@@ -408,6 +445,41 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apuntar_resultado: {
+        Args: {
+          p_animal: string
+          p_club?: string
+          p_lang: string
+          p_nivel: string
+          p_nombre: string
+          p_puntos: number
+          p_quesitos: number
+          p_tiempo: number
+        }
+        Returns: undefined
+      }
+      clasificacion_clubes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ciudad: string
+          jugadores: number
+          mejor: number
+          nombre: string
+          partidas: number
+          total: number
+        }[]
+      }
+      clasificacion_individual: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          animal: string
+          nivel: string
+          nombre: string
+          puntos: number
+          quesitos: number
+          tiempo: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
